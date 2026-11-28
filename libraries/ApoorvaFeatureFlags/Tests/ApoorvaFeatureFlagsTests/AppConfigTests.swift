@@ -35,11 +35,11 @@ struct AppConfigTests {
     @Test func objectFallsBackToCompiledDefaultWhenModuleConfigMissing() {
         let config = AppConfig(service: NoOpRemoteConfigService())
 
-        #expect(config.object(FeatureFlags.suppliers) == SuppliersConfig.compiledDefault)
+        #expect(config.object(FeatureFlags.suppliers) == SuppliersConfig.defaultValue)
     }
 
     @Test func objectReadsRemoteValue() {
-        var remote = BillingConfig.compiledDefault
+        var remote = BillingConfig.defaultValue
         remote.holdBills = false
         let service = NoOpRemoteConfigService()
         service.setDefaults(["billing": .json(try! JSONEncoder().encode(remote))])
@@ -55,13 +55,13 @@ struct AppConfigTests {
         service.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": false]))])
         let config = AppConfig(service: service)
 
-        #expect(config.object(FeatureFlags.billing) == BillingConfig.compiledDefault)
+        #expect(config.object(FeatureFlags.billing) == BillingConfig.defaultValue)
     }
 
     @Test func objectFallsBackToCompiledDefaultWhenGroupMissing() {
         let config = AppConfig(service: NoOpRemoteConfigService())
 
-        #expect(config.object(FeatureFlags.billing) == BillingConfig.compiledDefault)
+        #expect(config.object(FeatureFlags.billing) == BillingConfig.defaultValue)
     }
 
     @Test func numberFallsBackToCompiledDefaultWhenNoRemoteValue() {

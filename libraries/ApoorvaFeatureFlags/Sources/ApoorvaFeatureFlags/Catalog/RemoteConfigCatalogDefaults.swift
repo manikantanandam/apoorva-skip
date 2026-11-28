@@ -10,19 +10,19 @@ import Foundation
 public enum RemoteConfigCatalogDefaults {
     public static func make() -> [String: RemoteConfigDefaultValue] {
         [
-            FeatureFlags.auth.key: .json(encoded(AuthConfig.compiledDefault)),
-            FeatureFlags.billing.key: .json(encoded(BillingConfig.compiledDefault)),
-            FeatureFlags.printing.key: .json(encoded(PrintingConfig.compiledDefault)),
-            FeatureFlags.inventory.key: .json(encoded(InventoryConfig.compiledDefault)),
-            FeatureFlags.insights.key: .json(encoded(InsightsConfig.compiledDefault)),
-            FeatureFlags.staff.key: .json(encoded(StaffConfig.compiledDefault)),
-            FeatureFlags.offers.key: .json(encoded(OffersConfig.compiledDefault)),
-            FeatureFlags.summary.key: .json(encoded(SummaryConfig.compiledDefault)),
-            FeatureFlags.plan.key: .json(encoded(PlanConfig.compiledDefault)),
-            FeatureFlags.kill.key: .json(encoded(KillConfig.compiledDefault)),
-            FeatureFlags.orders.key: .json(encoded(OrdersConfig.compiledDefault)),
-            FeatureFlags.suppliers.key: .json(encoded(SuppliersConfig.compiledDefault)),
-            FeatureFlags.expenses.key: .json(encoded(ExpensesConfig.compiledDefault)),
+            FeatureFlags.auth.key: .json(encoded(AuthConfig.defaultValue)),
+            FeatureFlags.billing.key: .json(encoded(BillingConfig.defaultValue)),
+            FeatureFlags.printing.key: .json(encoded(PrintingConfig.defaultValue)),
+            FeatureFlags.inventory.key: .json(encoded(InventoryConfig.defaultValue)),
+            FeatureFlags.insights.key: .json(encoded(InsightsConfig.defaultValue)),
+            FeatureFlags.staff.key: .json(encoded(StaffConfig.defaultValue)),
+            FeatureFlags.offers.key: .json(encoded(OffersConfig.defaultValue)),
+            FeatureFlags.summary.key: .json(encoded(SummaryConfig.defaultValue)),
+            FeatureFlags.plan.key: .json(encoded(PlanConfig.defaultValue)),
+            FeatureFlags.kill.key: .json(encoded(KillConfig.defaultValue)),
+            FeatureFlags.orders.key: .json(encoded(OrdersConfig.defaultValue)),
+            FeatureFlags.suppliers.key: .json(encoded(SuppliersConfig.defaultValue)),
+            FeatureFlags.expenses.key: .json(encoded(ExpensesConfig.defaultValue)),
             FeatureFlags.minAppVersion.key: .string(FeatureFlags.minAppVersion.defaultValue),
             FeatureFlags.syncIntervalSec.key: .number(FeatureFlags.syncIntervalSec.defaultValue)
         ]

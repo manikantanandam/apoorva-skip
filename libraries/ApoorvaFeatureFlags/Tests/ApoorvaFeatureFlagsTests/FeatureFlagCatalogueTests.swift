@@ -18,7 +18,7 @@ struct FeatureFlagCatalogueTests {
 
     @Test("Object flags carry a decodable compiled default config")
     func objectDefaults() {
-        #expect(FeatureFlags.billing.defaultValue == BillingConfig.compiledDefault)
+        #expect(FeatureFlags.billing.defaultValue == BillingConfig.defaultValue)
     }
 
     @Test("Catalog keys are unique")

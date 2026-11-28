@@ -337,3 +337,17 @@ with `FeatureFlag<Value>.defaultValue`, which already holds the same compiled de
 - Trade-off: an override changes only the app layer, so an org/store/role "off" can still win; forcing a flag on past those layers is no longer possible.
 - New flags are created only in `FeatureFlag` and the Firebase console against the same key.
 - Setting an override equal to the current remote/default value clears it instead of storing it, so the "Overridden" badge disappears when a row is set back to its remote value.
+
+## Update 2026-11-28 (continued): per-`Value`-type extensions replaced with a `FeatureFlags` container; keys and defaults no longer hand-duplicated
+
+**Problem found:** each flag was declared as its own `extension FeatureFlag where Value == X { static let x = ... }` — 15 near-identical extension blocks in `Catalog/RemoteConfigCatalog.swift`, one per flag's `Value` type, purely to get `.x` dot-shorthand at call sites. Each declaration also repeated its own string key literal and, for object flags, `defaultValue: .compiledDefault` by hand.
+
+**Decision:**
+- `RemoteConfigCatalog.swift` — the 15 extensions are gone. A single `FeatureFlags` enum now holds every flag as an explicitly-typed static constant (`FeatureFlags.billing`, `FeatureFlags.minAppVersion`, ...). Call sites that used the `.x` dot-shorthand (inferred against `FeatureFlag<Value>`) now spell it `FeatureFlags.x`.
+- New `RemoteConfigKey: String` enum (`RemoteConfigCatalog.swift`) owns every parameter's literal key once; `FeatureFlags` entries read `RemoteConfigKey.x.rawValue` instead of repeating the string. `FeatureFlag.key` itself stays `String` — `RemoteConfigServicing`, `RemoteConfigCatalogDefaults`, and the rest of the read path are unchanged.
+- New `FeatureFlagDefaultValue` protocol (`static var defaultValue: Self { get }`, `RemoteConfigCatalog.swift`) plus a `FeatureFlag` init overload for `Value: FeatureFlagDefaultValue` that fills `defaultValue` from `Value.defaultValue` internally. Every object config (`AuthConfig`, `BillingConfig`, ...) conforms, so `FeatureFlags.billing` no longer passes `defaultValue: .compiledDefault` by hand — just `key:`, `title:`, `kind:`.
+  - Named `FeatureFlagDefaultValue`, not `RemoteConfigDefaultValue` — that name was already taken by the unrelated raw bool/string/number/json enum in `RemoteConfig/RemoteConfigServicing.swift` used by `setDefaults(_:)`; reusing it would have been a duplicate-symbol compile error.
+  - The two scalar flags (`minAppVersion: String`, `syncIntervalSec: Double`) deliberately do **not** conform and keep passing `defaultValue:` explicitly — their defaults ("1.0.0", 30) are flag-specific, not type-specific, so a shared `String.defaultValue`/`Double.defaultValue` would silently break if a second scalar flag of the same type were ever added.
+  - Each object config's `compiledDefault` static was renamed to `defaultValue` (the protocol's requirement name) across `Catalog/*.swift` and the test suite.
+- `Catalog/RemoteConfigGroupValues.swift` (the 13-struct file) deleted; each `*Config` struct now lives in its own file (`Catalog/AuthConfig.swift`, `Catalog/BillingConfig.swift`, etc.) alongside `RemoteConfigCatalog.swift`.
+- **Not yet run:** `scripts/build.sh ApoorvaFeatureFlags test` not yet executed against this change.

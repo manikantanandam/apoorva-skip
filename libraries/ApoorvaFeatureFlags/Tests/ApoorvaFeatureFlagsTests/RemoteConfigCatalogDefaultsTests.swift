@@ -44,7 +44,7 @@ struct RemoteConfigCatalogDefaultsTests {
             return
         }
         let decoded = try! JSONDecoder().decode(BillingConfig.self, from: data)
-        #expect(decoded == BillingConfig.compiledDefault)
+        #expect(decoded == BillingConfig.defaultValue)
 
         // No flat "billing.hold_bills" key exists — Remote Config rejects dots in parameter names.
         #expect(defaults["billing.hold_bills"] == nil)
