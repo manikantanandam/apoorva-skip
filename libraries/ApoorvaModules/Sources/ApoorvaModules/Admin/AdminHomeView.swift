@@ -29,12 +29,18 @@ public struct AdminHomeView: View {
     /// Count of "on" fields across the user-facing groups (auth/kill are security/ops-sensitive and
     /// excluded, same as before).
     private var featuresOn: Int {
-        [session.billingFlags.trueFieldCount, session.printingFlags.trueFieldCount,
-         session.inventoryFlags.trueFieldCount, session.insightsFlags.trueFieldCount,
-         session.staffFlags.trueFieldCount, session.offersFlags.trueFieldCount,
-         session.summaryFlags.trueFieldCount, session.planFlags.trueFieldCount,
-         session.ordersFlags.trueFieldCount, session.suppliersFlags.trueFieldCount,
-         session.expensesFlags.trueFieldCount].reduce(0, +)
+        [trueFieldCount(session.billingFlags), trueFieldCount(session.printingFlags),
+         trueFieldCount(session.inventoryFlags), trueFieldCount(session.insightsFlags),
+         trueFieldCount(session.staffFlags), trueFieldCount(session.offersFlags),
+         trueFieldCount(session.summaryFlags), trueFieldCount(session.planFlags),
+         trueFieldCount(session.ordersFlags), trueFieldCount(session.suppliersFlags),
+         trueFieldCount(session.expensesFlags)].reduce(0, +)
+    }
+
+    /// How many `Bool` properties on a config value are currently `true` — via `Mirror`, so this
+    /// works for any config struct without a shared protocol or a hand-maintained field list.
+    private func trueFieldCount(_ config: Any) -> Int {
+        Mirror(reflecting: config).children.compactMap { $0.value as? Bool }.filter { $0 }.count
     }
 
     public var body: some View {

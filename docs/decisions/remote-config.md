@@ -305,6 +305,32 @@ only `key`/`title`/`kind`/`defaultValue`.
 - **Not yet run:** same build/test caveat as every update above in this session — verify with
   `scripts/build.sh ApoorvaFeatureFlags test` / `ApoorvaModules test` before trusting this further.
 
+## Update 2026-11-28 (last for this session): `FeatureFlag<Value>` constrained to `Decodable`, `RemoteConfigObjectValue` removed
+
+**Problem found:** `AppConfig.object<V: RemoteConfigObjectValue>(_:)` required a bespoke protocol
+(`RemoteConfigObjectValue`, with its own `compiledDefault` static) just to decode `Value` — redundant
+with `FeatureFlag<Value>.defaultValue`, which already holds the same compiled default per-instance.
+
+**Decision:**
+- `FeatureFlag<Value: Decodable & Sendable>` (`Catalog/RemoteConfigCatalog.swift`) — `Value` itself now
+  carries the `Decodable` constraint, so any `Decodable` type works as a flag's value with no
+  conformance of its own beyond that.
+- `RemoteConfigObjectValue` protocol deleted. Every `*Config` struct (`Catalog/RemoteConfigGroupValues.swift`)
+  is now plain `Codable, Sendable, Equatable` — `compiledDefault` is just a regular `static let`, not a
+  protocol requirement, used only when constructing that flag's catalogue entry
+  (`FeatureFlag(key: "billing", ..., defaultValue: .compiledDefault)`).
+- `AppConfig.object<V: Decodable>(_:)` decodes via `service.jsonValue(forKey:as:)` (already
+  `JSONDecoder`-based) and falls back to `flag.defaultValue` directly — the redundant `V.compiledDefault`
+  lookup is gone.
+- `trueFieldCount` (previously a `RemoteConfigObjectValue` extension using `Mirror`) moved to a private
+  helper in `AdminHomeView.swift` — the only call site — since it has no protocol to hang off any more
+  and isn't otherwise part of this package's public surface.
+- Scalar flags (`FeatureFlag<String>.minAppVersion`, `FeatureFlag<Double>.syncIntervalSec`) stay on
+  `AppConfig.string(_:)`/`.number(_:)` (Firebase's raw string/number getters, not JSON decode) — Firebase
+  stores a string parameter's raw text directly (e.g. `1.0.0`), which isn't valid bare JSON, so routing
+  scalars through `JSONDecoder` would break reading them. Only object-kind (group) flags decode via JSON.
+- **Not yet run:** same build/test caveat as every update above in this session.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.

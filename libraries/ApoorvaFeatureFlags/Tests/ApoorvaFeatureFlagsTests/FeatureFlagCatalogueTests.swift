@@ -26,13 +26,4 @@ struct FeatureFlagCatalogueTests {
         let keys = RemoteConfigCatalog.entries.map(\.key)
         #expect(Set(keys).count == keys.count)
     }
-
-    @Test("trueFieldCount counts bool properties currently on")
-    func trueFieldCount() {
-        var config = BillingConfig.compiledDefault
-        config.warranty = true // compiled default ships off; flip it on for this check
-        #expect(config.trueFieldCount == 8)
-        config.creditSales = false
-        #expect(config.trueFieldCount == 7)
-    }
 }

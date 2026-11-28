@@ -6,19 +6,12 @@
 import Foundation
 
 /// A Remote Config group's decoded JSON object (e.g. `billing` → `{"credit_sales": true, ...}`).
-public protocol RemoteConfigObjectValue: Codable, Sendable, Equatable {
-    static var compiledDefault: Self { get }
-}
+/// Each type is plain `Codable` — `FeatureFlag<Value>` only requires `Decodable` to read it back via
+/// `JSONDecoder`; `Encodable` is used by `RemoteConfigCatalogDefaults` and tests to build the
+/// compiled-default JSON. `compiledDefault` is a plain static constant, not a protocol requirement —
+/// it's also exactly what `FeatureFlag<Value>.defaultValue` is built from.
 
-public extension RemoteConfigObjectValue {
-    /// How many of this config's bool properties are currently on — via `Mirror`, so adding a field
-    /// never needs a second, hand-maintained list of its properties.
-    var trueFieldCount: Int {
-        Mirror(reflecting: self).children.compactMap { $0.value as? Bool }.filter { $0 }.count
-    }
-}
-
-public struct AuthConfig: RemoteConfigObjectValue {
+public struct AuthConfig: Codable, Sendable, Equatable {
     public var phoneOTP: Bool
     public var emailPassword: Bool
     public var google: Bool
@@ -39,7 +32,7 @@ public struct AuthConfig: RemoteConfigObjectValue {
                                                     apple: false, emailVerificationRequired: true, registrationsOpen: true)
 }
 
-public struct BillingConfig: RemoteConfigObjectValue {
+public struct BillingConfig: Codable, Sendable, Equatable {
     public var creditSales: Bool
     public var returns: Bool
     public var holdBills: Bool
@@ -65,38 +58,38 @@ public struct BillingConfig: RemoteConfigObjectValue {
                                                        calculatorMode: true, wholesalePrice: true, warranty: false)
 }
 
-public struct PrintingConfig: RemoteConfigObjectValue {
+public struct PrintingConfig: Codable, Sendable, Equatable {
     public var bluetooth: Bool
 
     public static let compiledDefault = PrintingConfig(bluetooth: false)
 }
 
-public struct InventoryConfig: RemoteConfigObjectValue {
+public struct InventoryConfig: Codable, Sendable, Equatable {
     public var edit: Bool
 
     public static let compiledDefault = InventoryConfig(edit: true)
 }
 
-public struct InsightsConfig: RemoteConfigObjectValue {
+public struct InsightsConfig: Codable, Sendable, Equatable {
     public var view: Bool
     public var export: Bool
 
     public static let compiledDefault = InsightsConfig(view: true, export: false)
 }
 
-public struct StaffConfig: RemoteConfigObjectValue {
+public struct StaffConfig: Codable, Sendable, Equatable {
     public var attendance: Bool
 
     public static let compiledDefault = StaffConfig(attendance: true)
 }
 
-public struct OffersConfig: RemoteConfigObjectValue {
+public struct OffersConfig: Codable, Sendable, Equatable {
     public var messages: Bool
 
     public static let compiledDefault = OffersConfig(messages: true)
 }
 
-public struct SummaryConfig: RemoteConfigObjectValue {
+public struct SummaryConfig: Codable, Sendable, Equatable {
     public var whatsAppAuto: Bool
 
     enum CodingKeys: String, CodingKey {
@@ -106,7 +99,7 @@ public struct SummaryConfig: RemoteConfigObjectValue {
     public static let compiledDefault = SummaryConfig(whatsAppAuto: false)
 }
 
-public struct PlanConfig: RemoteConfigObjectValue {
+public struct PlanConfig: Codable, Sendable, Equatable {
     public var staffAccounts: Bool
     public var reportsExport: Bool
     public var packages: Bool
@@ -120,7 +113,7 @@ public struct PlanConfig: RemoteConfigObjectValue {
     public static let compiledDefault = PlanConfig(staffAccounts: false, reportsExport: false, packages: false)
 }
 
-public struct KillConfig: RemoteConfigObjectValue {
+public struct KillConfig: Codable, Sendable, Equatable {
     public var syncWrites: Bool
 
     enum CodingKeys: String, CodingKey {
@@ -133,19 +126,19 @@ public struct KillConfig: RemoteConfigObjectValue {
 /// A standalone app module's one-field config — structurally identical to `SuppliersConfig`/
 /// `ExpensesConfig`, but each module is still its own named, decodable type and its own Remote
 /// Config parameter, so one module growing a second field later never touches the others.
-public struct OrdersConfig: RemoteConfigObjectValue {
+public struct OrdersConfig: Codable, Sendable, Equatable {
     public var enabled: Bool
 
     public static let compiledDefault = OrdersConfig(enabled: true)
 }
 
-public struct SuppliersConfig: RemoteConfigObjectValue {
+public struct SuppliersConfig: Codable, Sendable, Equatable {
     public var enabled: Bool
 
     public static let compiledDefault = SuppliersConfig(enabled: true)
 }
 
-public struct ExpensesConfig: RemoteConfigObjectValue {
+public struct ExpensesConfig: Codable, Sendable, Equatable {
     public var enabled: Bool
 
     public static let compiledDefault = ExpensesConfig(enabled: true)

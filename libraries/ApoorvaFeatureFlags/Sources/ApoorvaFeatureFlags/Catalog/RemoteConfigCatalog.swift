@@ -15,8 +15,9 @@ public enum RemoteConfigValueKind: String, Sendable, CaseIterable {
 /// `BillingConfig` just happens to carry several properties. App-level only: org/store/role
 /// permissioning is a separate concern (a permission matrix), not handled here. Create the matching
 /// parameter in the Firebase console with this `key` after adding it here; `defaultValue` keeps the
-/// app safe before the console parameter exists or has been fetched.
-public struct FeatureFlag<Value: Sendable>: Sendable {
+/// app safe before the console parameter exists or has been fetched. `Value: Decodable` so
+/// `AppConfig.object(_:)` can decode it straight off `JSONDecoder` — no bespoke protocol needed.
+public struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
     public let key: String
     public let title: String
     public let kind: RemoteConfigValueKind

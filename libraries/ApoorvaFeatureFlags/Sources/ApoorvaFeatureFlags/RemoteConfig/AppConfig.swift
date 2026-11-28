@@ -14,9 +14,11 @@ public final class AppConfig: Sendable {
         self.service = service
     }
 
-    /// The decoded config for a whole group, falling back to its compiled default.
-    public func object<V: RemoteConfigObjectValue>(_ flag: FeatureFlag<V>) -> V {
-        service.jsonValue(forKey: flag.key, as: V.self) ?? V.compiledDefault
+    /// The decoded config for a whole group — `JSONDecoder`-decoded straight into whatever `Value`
+    /// type the caller's `FeatureFlag` declares, falling back to `flag.defaultValue` if there's no
+    /// remote value yet or it fails to decode.
+    public func object<V: Decodable>(_ flag: FeatureFlag<V>) -> V {
+        service.jsonValue(forKey: flag.key, as: V.self) ?? flag.defaultValue
     }
 
     public func string(_ flag: FeatureFlag<String>) -> String {
