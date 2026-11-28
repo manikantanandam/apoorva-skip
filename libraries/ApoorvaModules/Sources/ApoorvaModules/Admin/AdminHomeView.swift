@@ -27,7 +27,7 @@ public struct AdminHomeView: View {
     }
 
     private var featuresOn: Int {
-        FeatureFlag.allCases.filter { !$0.isAppOnly && session.isOn($0) }.count
+        FeatureFlagLeaf.allLeaves.filter { !$0.group.isAppOnly && session.isOn($0) }.count
     }
 
     public var body: some View {

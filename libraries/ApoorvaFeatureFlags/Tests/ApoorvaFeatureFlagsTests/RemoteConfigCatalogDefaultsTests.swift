@@ -8,45 +8,48 @@ import Foundation
 @testable import ApoorvaFeatureFlags
 
 struct RemoteConfigCatalogDefaultsTests {
-    /// `min_app_version` is the only flag left with a flat (non-JSON) parameter — every bool
-    /// flag is grouped, even a standalone one like `orders` (its own one-member JSON group).
-    @Test func buildsFlatDefaultOnlyForMinAppVersion() {
+    /// `min_app_version` and `sync.interval_sec` are the only flags left with a flat (non-JSON)
+    /// parameter — every bool flag lives inside its group's object, even a standalone one like
+    /// `orders` (its own one-member JSON group).
+    @Test func buildsFlatDefaultsOnlyForScalarFlags() {
         let defaults = RemoteConfigCatalogDefaults.make()
         guard case .string(let minVersion) = defaults["min_app_version"] else {
             Issue.record("expected a string default for min_app_version")
             return
         }
         #expect(minVersion == "1.0.0")
-
-        // Nothing maps to "misc" today — it's reserved for a future ungrouped flag.
-        #expect(defaults["misc"] == nil)
+        guard case .number(let syncInterval) = defaults["sync.interval_sec"] else {
+            Issue.record("expected a number default for sync.interval_sec")
+            return
+        }
+        #expect(syncInterval == 30)
     }
 
     @Test func buildsOneJSONDefaultPerStandaloneModule() {
         let defaults = RemoteConfigCatalogDefaults.make()
-        for flag in [FeatureFlag.orders, .suppliers, .expenses] {
-            guard case .json(let data) = defaults[flag.rawValue] else {
-                Issue.record("expected a json default for \(flag.rawValue)")
+        for leaf in [FeatureFlagLeaf.orders, .suppliers, .expenses] {
+            guard case .json(let data) = defaults[leaf.group.key] else {
+                Issue.record("expected a json default for \(leaf.group.key)")
                 continue
             }
             let fields = try! JSONDecoder().decode([String: Bool].self, from: data)
-            #expect(fields == ["enabled": flag.defaultValue])
+            #expect(fields == ["enabled": leaf.field.defaultValue])
         }
     }
 
-    @Test func buildsOneJSONDefaultPerDotNamespaceGroup() {
+    @Test func buildsOneJSONDefaultPerGroup() {
         let defaults = RemoteConfigCatalogDefaults.make()
         guard case .json(let data) = defaults["billing"] else {
             Issue.record("expected a json default for the billing group")
             return
         }
-        let fields = try! JSONDecoder().decode([String: Bool].self, from: data)
-        #expect(fields["hold_bills"] == FeatureFlag.holdBills.defaultValue)
-        #expect(fields["warranty"] == FeatureFlag.warranty.defaultValue)
-        #expect(fields.count == FeatureFlag.allCases.filter { $0.remoteConfigGroupKey == "billing" }.count)
+        let decoded = try! JSONDecoder().decode(BillingFlags.self, from: data)
+        #expect(decoded == BillingFlags.compiledDefault)
+        #expect(decoded.holdBills == FeatureFlagLeaf.holdBills.field.defaultValue)
+        #expect(decoded.warranty == FeatureFlagLeaf.warranty.field.defaultValue)
 
-        // No flat "billing.hold_bills" key exists anymore — it can't, Remote Config rejects dots.
-        #expect(defaults[FeatureFlag.holdBills.rawValue] == nil)
+        // No flat "billing.hold_bills" key exists — Remote Config rejects dots in parameter names.
+        #expect(defaults["billing.hold_bills"] == nil)
     }
 }
 

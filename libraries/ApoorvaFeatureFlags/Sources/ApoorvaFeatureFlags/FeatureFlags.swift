@@ -5,141 +5,92 @@
 
 import Foundation
 
-/// The docs/05 flag catalogue. Raw values are the flag keys used in config docs.
-public enum FeatureFlag: String, Codable, Sendable, CaseIterable, Hashable {
-    // billing — grouped under the "billing" Remote Config parameter
-    case creditSales = "billing.credit_sales"
-    case returns = "billing.returns"
-    case holdBills = "billing.hold_bills"
-    case splitPayment = "billing.split_payment"
-    case staffCommission = "billing.staff_commission"
-    case calculatorMode = "billing.calculator_mode"
-    case wholesalePrice = "billing.wholesale_price"
-    case warranty = "billing.warranty"
+/// One bool-valued field inside an object-kind `FeatureFlag`'s group (e.g. `billing.credit_sales`
+/// inside the `billing` group). `key` is the org/store/role storage key — unchanged from the
+/// pre-grouping flag catalogue, so `OrgSettings.Flags`/`Vertical.defaultFlags` need no migration.
+public struct FeatureFlagLeafField: Sendable, Hashable {
+    public let key: String
+    public let jsonFieldName: String
+    public let title: String
+    public let defaultValue: Bool
 
-    // printing — grouped under "printing"
-    case bluetoothPrinting = "printing.bluetooth"
+    public init(key: String, jsonFieldName: String, title: String, defaultValue: Bool) {
+        self.key = key
+        self.jsonFieldName = jsonFieldName
+        self.title = title
+        self.defaultValue = defaultValue
+    }
+}
 
-    // inventory — grouped under "inventory"
-    case inventoryEdit = "inventory.edit"
+/// Identifies one leaf field within its owning group `FeatureFlag` — what `AppSession.isOn(_:)`/
+/// `.access(_:)` take. Declared as static members below with the exact names the old per-leaf
+/// `FeatureFlag` enum cases used, so existing call sites (`session.isOn(.creditSales)`) keep compiling.
+public struct FeatureFlagLeaf: Sendable, Hashable {
+    public let group: FeatureFlag
+    public let field: FeatureFlagLeafField
 
-    // insights — grouped under "insights"
-    case insightsView = "insights.view"
-    case insightsExport = "insights.export"
-
-    // standalone modules — each its own one-field group, e.g. "orders" → {"enabled": true}
-    case orders
-    case suppliers
-    case expenses
-
-    // staff — grouped under "staff"
-    case staffAttendance = "staff.attendance"
-
-    // offers — grouped under "offers"
-    case offersMessages = "offers.messages"
-
-    // summary — grouped under "summary"
-    case summaryWhatsAppAuto = "summary.whatsapp_auto"
-
-    // plan — grouped under "plan"
-    case planStaffAccounts = "plan.staff_accounts"
-    case planReportsExport = "plan.reports_export"
-    case planPackages = "plan.packages"
-
-    // kill — grouped under "kill"
-    case killSyncWrites = "kill.sync_writes"
-
-    // auth — grouped under "auth"
-    case authPhoneOTP = "auth.phone_otp"
-    case authEmailPassword = "auth.email_password"
-    case authGoogle = "auth.google"
-    case authApple = "auth.apple"
-    case authEmailVerificationRequired = "auth.email_verification_required"
-    case authRegistrationsOpen = "auth.registrations_open"
-
-    // non-bool, ungrouped
-    case minAppVersion = "min_app_version"
-    case syncIntervalSec = "sync.interval_sec"
-
-    /// The shape of this flag's value. Non-bool flags are always app-level only (see `isAppOnly`)
-    /// since `FlagResolver`'s org/store/role layering is bool-only.
-    public var kind: RemoteConfigValueKind {
-        switch self {
-        case .minAppVersion: return .string
-        case .syncIntervalSec: return .number
-        default: return .bool
-        }
+    public init(group: FeatureFlag, field: FeatureFlagLeafField) {
+        self.group = group
+        self.field = field
     }
 
-    /// Compiled default. Google and phone OTP ship off: their SDKs/console setup aren't in place yet.
-    /// Only meaningful when `kind == .bool` — see `defaultStringValue`/`defaultNumberValue` otherwise.
-    public var defaultValue: Bool {
-        switch self {
-        case .warranty, .bluetoothPrinting, .insightsExport, .summaryWhatsAppAuto,
-             .planStaffAccounts, .planReportsExport, .planPackages, .killSyncWrites,
-             .authApple, .authGoogle, .authPhoneOTP:
-            return false
-        default:
-            return true
-        }
-    }
+    public static func == (lhs: FeatureFlagLeaf, rhs: FeatureFlagLeaf) -> Bool { lhs.field.key == rhs.field.key }
+    public func hash(into hasher: inout Hasher) { hasher.combine(field.key) }
+}
 
-    /// Only meaningful when `kind == .string`.
-    public var defaultStringValue: String {
-        switch self {
-        case .minAppVersion: return "1.0.0"
-        default: return ""
-        }
-    }
+public extension FeatureFlagLeaf {
+    static let creditSales = FeatureFlagLeaf(group: .billing, field: BillingFlags.creditSalesField)
+    static let returns = FeatureFlagLeaf(group: .billing, field: BillingFlags.returnsField)
+    static let holdBills = FeatureFlagLeaf(group: .billing, field: BillingFlags.holdBillsField)
+    static let splitPayment = FeatureFlagLeaf(group: .billing, field: BillingFlags.splitPaymentField)
+    static let staffCommission = FeatureFlagLeaf(group: .billing, field: BillingFlags.staffCommissionField)
+    static let calculatorMode = FeatureFlagLeaf(group: .billing, field: BillingFlags.calculatorModeField)
+    static let wholesalePrice = FeatureFlagLeaf(group: .billing, field: BillingFlags.wholesalePriceField)
+    static let warranty = FeatureFlagLeaf(group: .billing, field: BillingFlags.warrantyField)
 
-    /// Only meaningful when `kind == .number`.
-    public var defaultNumberValue: Double {
-        switch self {
-        case .syncIntervalSec: return 30
-        default: return 0
-        }
-    }
+    static let bluetoothPrinting = FeatureFlagLeaf(group: .printing, field: PrintingFlags.bluetoothField)
 
-    /// App-level only: orgs/stores/roles can't change these. Non-bool flags are always app-only —
-    /// `FlagResolver`'s org/store/role layering only understands bool values.
-    public var isAppOnly: Bool {
-        kind != .bool || rawValue.hasPrefix("auth.") || rawValue.hasPrefix("kill.")
-    }
+    static let inventoryEdit = FeatureFlagLeaf(group: .inventory, field: InventoryFlags.editField)
 
-    public var title: String {
-        rawValue.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: ".", with: " · ").capitalized
-    }
+    static let insightsView = FeatureFlagLeaf(group: .insights, field: InsightsFlags.viewField)
+    static let insightsExport = FeatureFlagLeaf(group: .insights, field: InsightsFlags.exportField)
 
-    /// Every bool flag is grouped into a shared JSON-object Remote Config parameter — dot-namespaced
-    /// flags (e.g. `billing.credit_sales`) by their namespace, a standalone app module (`orders`,
-    /// `suppliers`, `expenses`) into its own group named after itself (value `{"enabled": Bool}`,
-    /// see `remoteConfigFieldName`), anything else ungrouped into the `misc` catch-all — so a
-    /// flag's parameter never changes `valueType` later (bool → object) and never needs a forced
-    /// update for legacy clients. Only non-bool flags (just `min_app_version` today) stay flat.
-    public var remoteConfigGroupKey: String? {
-        guard kind == .bool else { return nil }
-        if let dot = rawValue.firstIndex(of: ".") { return String(rawValue[..<dot]) }
-        switch self {
-        case .orders, .suppliers, .expenses: return rawValue
-        default: return "misc"
-        }
-    }
+    static let orders = FeatureFlagLeaf(group: .orders, field: OrdersFlags.enabledField)
+    static let suppliers = FeatureFlagLeaf(group: .suppliers, field: SuppliersFlags.enabledField)
+    static let expenses = FeatureFlagLeaf(group: .expenses, field: ExpensesFlags.enabledField)
 
-    /// This flag's field name within its `remoteConfigGroupKey` JSON object: `"enabled"` for a
-    /// standalone module (its own one-member group), the dot-suffix for a namespaced flag, or the
-    /// rawValue itself for anything else (e.g. inside `misc`).
-    public var remoteConfigFieldName: String {
-        switch self {
-        case .orders, .suppliers, .expenses: return "enabled"
-        default: break
-        }
-        guard let dot = rawValue.firstIndex(of: ".") else { return rawValue }
-        return String(rawValue[rawValue.index(after: dot)...])
-    }
+    static let staffAttendance = FeatureFlagLeaf(group: .staff, field: StaffFlags.attendanceField)
 
-    /// The literal Remote Config parameter name to create in the Firebase console / fetch at
-    /// runtime: the group key for grouped flags, the rawValue otherwise.
-    public var remoteConfigParameterKey: String { remoteConfigGroupKey ?? rawValue }
+    static let offersMessages = FeatureFlagLeaf(group: .offers, field: OffersFlags.messagesField)
+
+    static let summaryWhatsAppAuto = FeatureFlagLeaf(group: .summary, field: SummaryFlags.whatsAppAutoField)
+
+    static let planStaffAccounts = FeatureFlagLeaf(group: .plan, field: PlanFlags.staffAccountsField)
+    static let planReportsExport = FeatureFlagLeaf(group: .plan, field: PlanFlags.reportsExportField)
+    static let planPackages = FeatureFlagLeaf(group: .plan, field: PlanFlags.packagesField)
+
+    static let killSyncWrites = FeatureFlagLeaf(group: .kill, field: KillFlags.syncWritesField)
+
+    static let authPhoneOTP = FeatureFlagLeaf(group: .auth, field: AuthFlags.phoneOTPField)
+    static let authEmailPassword = FeatureFlagLeaf(group: .auth, field: AuthFlags.emailPasswordField)
+    static let authGoogle = FeatureFlagLeaf(group: .auth, field: AuthFlags.googleField)
+    static let authApple = FeatureFlagLeaf(group: .auth, field: AuthFlags.appleField)
+    static let authEmailVerificationRequired = FeatureFlagLeaf(group: .auth, field: AuthFlags.emailVerificationRequiredField)
+    static let authRegistrationsOpen = FeatureFlagLeaf(group: .auth, field: AuthFlags.registrationsOpenField)
+
+    static let allLeaves: [FeatureFlagLeaf] = [
+        .creditSales, .returns, .holdBills, .splitPayment, .staffCommission, .calculatorMode, .wholesalePrice, .warranty,
+        .bluetoothPrinting,
+        .inventoryEdit,
+        .insightsView, .insightsExport,
+        .orders, .suppliers, .expenses,
+        .staffAttendance,
+        .offersMessages,
+        .summaryWhatsAppAuto,
+        .planStaffAccounts, .planReportsExport, .planPackages,
+        .killSyncWrites,
+        .authPhoneOTP, .authEmailPassword, .authGoogle, .authApple, .authEmailVerificationRequired, .authRegistrationsOpen
+    ]
 }
 
 public enum FlagSource: String, Sendable, Equatable {
@@ -155,28 +106,30 @@ public struct FlagResolution: Sendable, Equatable {
 /// turn a flag *off*, never back on — except where the app default is off, in which case the
 /// org may opt in (e.g. `billing.warranty`).
 public enum FlagResolver {
-    public static func resolve(_ flag: FeatureFlag,
+    public static func resolve(leafKey: String,
+                               isAppOnly: Bool,
+                               compiledDefault: Bool,
                                app: [String: Bool] = [:],
                                org: [String: Bool] = [:],
                                store: [String: Bool] = [:],
                                role: [String: Bool] = [:]) -> FlagResolution {
-        var value = flag.defaultValue
+        var value = compiledDefault
         var source = FlagSource.compiled
-        if let appValue = app[flag.rawValue] {
+        if let appValue = app[leafKey] {
             value = appValue
             source = .app
         }
-        guard !flag.isAppOnly else { return FlagResolution(isOn: value, source: source) }
+        guard !isAppOnly else { return FlagResolution(isOn: value, source: source) }
 
-        if let orgValue = org[flag.rawValue], orgValue != value {
+        if let orgValue = org[leafKey], orgValue != value {
             // Orgs can switch off anything. They can switch on an opt-in feature only when the platform left it unset.
-            if !orgValue || (!flag.defaultValue && app[flag.rawValue] == nil) {
+            if !orgValue || (!compiledDefault && app[leafKey] == nil) {
                 value = orgValue
                 source = .org
             }
         }
         for (level, values) in [(FlagSource.store, store), (.role, role)] {
-            if values[flag.rawValue] == false && value {
+            if values[leafKey] == false && value {
                 value = false
                 source = level
             }

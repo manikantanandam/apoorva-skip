@@ -115,6 +115,57 @@
 
 **Not done:** no compatibility re-export from `ApoorvaServices` — every known call site's import was updated directly, since a shim would have let old call sites keep the heavy import without ever adopting the lighter one.
 
+## Update 2026-11-28 (latest): groups become typed, decodable `FeatureFlag` values; `RemoteConfigValueKind` gains `.object`
+
+**Problem found:** `RemoteConfigValueKind` only had `bool`/`string`/`number` — no way to express a real
+custom object. Every group (`auth`, `billing`, ...) was an implicit `[String: Bool]` blob, and the
+group/field split was *derived at runtime* by slicing `FeatureFlag.rawValue` on its first `.`
+(`remoteConfigGroupKey`/`remoteConfigFieldName`). The user asked for: `.object` as a real kind, each
+group modeled as one feature flag whose value can be bool/string/number/object, no hardcoded-string
+derivation, and each custom object as its own named `Decodable` type.
+
+**Constraint confirmed with the user before implementing** (this file already shows 3 prior reverts
+in this exact area from misjudged blast radius — see the 2026-11-28 grouping updates above): org/store/role
+must still be able to override one field inside a group, and the ~25 existing
+`session.isOn(.creditSales)`-style call sites across `ApoorvaModules`/`ApoorvaAppCore` should not need
+to change if an equally-good design exists that avoids it.
+
+**Decision:**
+- `FeatureFlag` is now a `struct` (was an enum of 29 leaf cases) — one instance per Remote Config
+  parameter: a group (`auth`, `billing`, `printing`, `inventory`, `insights`, `staff`, `offers`,
+  `summary`, `plan`, `kill`, `orders`, `suppliers`, `expenses`) or a flat scalar (`minAppVersion`,
+  `syncIntervalSec`). It exposes `key` + a computed `value: RemoteConfigValue` (`.bool`/`.string`/
+  `.number`/`.objectJSON(Data)`). `isAppOnly` is now a declared fact per flag instead of a runtime
+  `rawValue.hasPrefix("auth.")` check.
+- New `RemoteConfigGroupValues.swift`: 13 `Codable, Sendable, Equatable` structs, one per group
+  (`BillingFlags`, `AuthFlags`, `PrintingFlags`, `InventoryFlags`, `InsightsFlags`, `StaffFlags`,
+  `OffersFlags`, `SummaryFlags`, `PlanFlags`, `KillFlags`, `OrdersFlags`, `SuppliersFlags`,
+  `ExpensesFlags`), each conforming to `RemoteConfigObjectValue` and declaring its own leaf fields
+  exactly once as static `FeatureFlagLeafField` constants + a `leafFields`/`compiledDefault` pair —
+  no field name is ever derived by slicing a string at runtime.
+- New `FeatureFlagLeaf` struct identifies one bool field inside a group's object. Its static members
+  keep the **exact same names** the old per-leaf `FeatureFlag` enum cases used (`.creditSales`,
+  `.authGoogle`, `.orders`, ...), so every existing `session.isOn(.creditSales)`/`.access(_:)` call
+  site compiles unchanged — Swift infers the new parameter type from context. `AppSession.isOn(_:)`/
+  `.resolution(of:)`/`.access(_:)` now take `FeatureFlagLeaf`; `FlagResolver.resolve` is generalized
+  to `resolve(leafKey:isAppOnly:compiledDefault:app:org:store:role:)`, same precedence logic as before.
+  `AppSession` also gained per-group resolved convenience properties (`billingFlags`, `authFlags`, ...)
+  for any call site that wants several fields from one group at once — not required by any existing
+  call site, just available.
+- `RemoteConfigKeyDefinition` removed entirely (folded into `FeatureFlag` — it existed only because
+  the old `FeatureFlag` enum was leaf-grained and something else had to be parameter-grained).
+  `RemoteConfigCatalogDefaults.make()` collapsed to a direct map over `FeatureFlag.allCases` — the
+  dot-bucketing loop is gone, since groups are now first-class catalogue entries.
+- `FlagOverridesViewModel` still shows one Developer Settings row per leaf field (same UX as before),
+  now sourced from `flag.objectLeafFields` instead of filtering `RemoteConfigCatalog.all` by a derived
+  group key.
+- **Explicitly not done:** no Firebase console change — the JSON shape of each group parameter is
+  byte-identical to before, and `OrgSettings.Flags`/`Vertical.defaultFlags` in `ApoorvaModels` are
+  untouched (leaf storage keys, e.g. `"billing.credit_sales"`, are unchanged).
+- **Not yet run:** `scripts/build.sh ApoorvaFeatureFlags test` / `scripts/build.sh ApoorvaModules test`
+  — blocked by the auto-mode permission classifier in this session; the user needs to run these
+  themselves and report back before this is considered verified.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.

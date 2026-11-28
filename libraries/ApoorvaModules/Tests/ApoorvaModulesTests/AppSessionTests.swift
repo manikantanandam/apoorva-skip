@@ -99,7 +99,7 @@ struct AppSessionTests {
 
     @Test func flagsResolveThroughOrgSettings() async {
         var settings = OrgSettings()
-        settings.flags.org = [FeatureFlag.orders.rawValue: false]
+        settings.flags.org = [FeatureFlagLeaf.orders.field.key: false]
         let tools = StubDeveloperTools()
         let session = makeSession(settings: settings, tools: tools)
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())

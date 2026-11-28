@@ -142,19 +142,45 @@ public final class AppSession {
         return effective.isActive && effective.status != "invited"
     }
 
-    public func isOn(_ flag: FeatureFlag) -> Bool {
-        resolution(of: flag).isOn
+    public func isOn(_ leaf: FeatureFlagLeaf) -> Bool {
+        resolution(of: leaf).isOn
     }
 
-    public func resolution(of flag: FeatureFlag) -> FlagResolution {
+    public func resolution(of leaf: FeatureFlagLeaf) -> FlagResolution {
         var appFlags = platform.flags
-        appFlags[flag.rawValue] = config.bool(flag)
-        return FlagResolver.resolve(flag,
+        appFlags[leaf.field.key] = config.bool(leaf)
+        return FlagResolver.resolve(leafKey: leaf.field.key,
+                             isAppOnly: leaf.group.isAppOnly,
+                             compiledDefault: leaf.field.defaultValue,
                              app: appFlags,
                              org: settings.flags.org,
                              store: settings.flags.stores[currentStoreId] ?? [:],
                              role: settings.flags.roles[role.rawValue] ?? [:])
     }
+
+    /// The whole group's value, each field resolved through the same org/store/role precedence as
+    /// `isOn(_:)` — for a call site that wants several fields from one group at once.
+    private func resolvedObject<V: RemoteConfigObjectValue>(_ flag: FeatureFlag, as type: V.Type) -> V {
+        var value = config.object(flag, as: V.self)
+        for (field, path) in V.leafFields {
+            value[keyPath: path] = resolution(of: FeatureFlagLeaf(group: flag, field: field)).isOn
+        }
+        return value
+    }
+
+    public var authFlags: AuthFlags { resolvedObject(.auth, as: AuthFlags.self) }
+    public var billingFlags: BillingFlags { resolvedObject(.billing, as: BillingFlags.self) }
+    public var printingFlags: PrintingFlags { resolvedObject(.printing, as: PrintingFlags.self) }
+    public var inventoryFlags: InventoryFlags { resolvedObject(.inventory, as: InventoryFlags.self) }
+    public var insightsFlags: InsightsFlags { resolvedObject(.insights, as: InsightsFlags.self) }
+    public var staffFlags: StaffFlags { resolvedObject(.staff, as: StaffFlags.self) }
+    public var offersFlags: OffersFlags { resolvedObject(.offers, as: OffersFlags.self) }
+    public var summaryFlags: SummaryFlags { resolvedObject(.summary, as: SummaryFlags.self) }
+    public var planFlags: PlanFlags { resolvedObject(.plan, as: PlanFlags.self) }
+    public var killFlags: KillFlags { resolvedObject(.kill, as: KillFlags.self) }
+    public var ordersFlags: OrdersFlags { resolvedObject(.orders, as: OrdersFlags.self) }
+    public var suppliersFlags: SuppliersFlags { resolvedObject(.suppliers, as: SuppliersFlags.self) }
+    public var expensesFlags: ExpensesFlags { resolvedObject(.expenses, as: ExpensesFlags.self) }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {
@@ -166,10 +192,10 @@ public final class AppSession {
         can(permission) ? .allowed : .locked(reason: "\(permission.title) isn't allowed for the \(role.title) role. Ask your owner for access.")
     }
 
-    public func access(_ flag: FeatureFlag) -> AccessDecision {
-        let resolution = resolution(of: flag)
+    public func access(_ leaf: FeatureFlagLeaf) -> AccessDecision {
+        let resolution = resolution(of: leaf)
         guard !resolution.isOn else { return .allowed }
-        if flag.rawValue.hasPrefix("plan.") {
+        if leaf.field.key.hasPrefix("plan.") {
             return .locked(reason: "This is a Pro feature. Upgrade to use it.")
         }
         return .locked(reason: "This feature is turned off for your shop.")
