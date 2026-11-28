@@ -4,10 +4,16 @@ appId: com.apoorva.app
 ---
 - tapOn:
     id: "emailSignIn.email"
+    # Debug builds prefill this field (DebugTestUsers); a plain center tap can land the cursor
+    # mid-string, so eraseText (backspace-only) leaves a trailing fragment that the new text then
+    # gets prepended to (e.g. "uitest@apoorva.app@gmail.com"). Tap near the field's right edge so
+    # the cursor lands after all existing text before erasing.
+    point: "95%,50%"
 - eraseText: 60
 - inputText: ${EMAIL}
 - tapOn:
     id: "emailSignIn.password"
+    point: "95%,50%"
 - eraseText: 60
 - inputText: ${PASSWORD}
 - hideKeyboard
