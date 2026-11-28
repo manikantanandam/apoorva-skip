@@ -64,7 +64,7 @@ public class FlagOverridesViewModel {
 
     /// The live value for one entry, read directly by kind — for `.object` this is the raw JSON
     /// text (`stringValue` works for any Remote Config value type, same as the Firebase console).
-    private static func liveDisplayValue(_ entry: RemoteConfigCatalog.Entry, service: RemoteConfigServicing) -> String {
+    private static func liveDisplayValue(_ entry: AnyFeatureFlag, service: RemoteConfigServicing) -> String {
         switch entry.kind {
         case .bool: return service.boolValue(forKey: entry.key) ? "On" : "Off"
         case .string: return service.stringValue(forKey: entry.key) ?? ""
@@ -80,7 +80,7 @@ public class FlagOverridesViewModel {
     /// An override is stored in the same raw format `RemoteConfigServicing`'s typed getters (and
     /// `DebugRemoteConfigOverrideService`) expect — e.g. `Bool(string:)`-parseable for `.bool` — so
     /// "is this override redundant" compares the *parsed* value, not the display string.
-    private static func isRedundant(_ raw: String, entry: RemoteConfigCatalog.Entry, service: RemoteConfigServicing) -> Bool {
+    private static func isRedundant(_ raw: String, entry: AnyFeatureFlag, service: RemoteConfigServicing) -> Bool {
         switch entry.kind {
         case .bool: return Bool(raw) == service.boolValue(forKey: entry.key)
         case .string: return raw == (service.stringValue(forKey: entry.key) ?? "")
@@ -90,7 +90,7 @@ public class FlagOverridesViewModel {
     }
 
     /// The override display string for one row, only when it differs from the live remote/default baseline.
-    private func overrideDisplayValue(for entry: RemoteConfigCatalog.Entry) -> String? {
+    private func overrideDisplayValue(for entry: AnyFeatureFlag) -> String? {
         guard let raw = remoteConfigOverrides[entry.key],
               !Self.isRedundant(raw, entry: entry, service: remoteConfigService) else { return nil }
         return entry.kind == .bool ? ((Bool(raw) ?? false) ? "On" : "Off") : raw

@@ -349,5 +349,15 @@ with `FeatureFlag<Value>.defaultValue`, which already holds the same compiled de
   - Named `FeatureFlagDefaultValue`, not `RemoteConfigDefaultValue` — that name was already taken by the unrelated raw bool/string/number/json enum in `RemoteConfig/RemoteConfigServicing.swift` used by `setDefaults(_:)`; reusing it would have been a duplicate-symbol compile error.
   - The two scalar flags (`minAppVersion: String`, `syncIntervalSec: Double`) deliberately do **not** conform and keep passing `defaultValue:` explicitly — their defaults ("1.0.0", 30) are flag-specific, not type-specific, so a shared `String.defaultValue`/`Double.defaultValue` would silently break if a second scalar flag of the same type were ever added.
   - Each object config's `compiledDefault` static was renamed to `defaultValue` (the protocol's requirement name) across `Catalog/*.swift` and the test suite.
-- `Catalog/RemoteConfigGroupValues.swift` (the 13-struct file) deleted; each `*Config` struct now lives in its own file (`Catalog/AuthConfig.swift`, `Catalog/BillingConfig.swift`, etc.) alongside `RemoteConfigCatalog.swift`.
-- **Not yet run:** `scripts/build.sh ApoorvaFeatureFlags test` not yet executed against this change.
+- `Catalog/RemoteConfigGroupValues.swift` (the 13-struct file) deleted; each `*Config` struct now lives in its own file under `Catalog/Configs/` (`Configs/AuthConfig.swift`, `Configs/BillingConfig.swift`, etc.), separate from `RemoteConfigCatalog.swift`.
+- `Catalog/RemoteConfigCatalog.swift` itself was a jumbo file holding `RemoteConfigValueKind`, `FeatureFlag`, `FeatureFlagDefaultValue`, `RemoteConfigKey`, and `FeatureFlags` together — split into one file per type (`RemoteConfigValueKind.swift`, `FeatureFlag.swift`, `FeatureFlagDefaultValue.swift`, `RemoteConfigKey.swift`, `FeatureFlags.swift`), leaving `RemoteConfigCatalog.swift` with just its own `entries` list.
+
+## Update 2026-11-28 (continued further): `RemoteConfigCatalog.entries` derived from `FeatureFlags` instead of hand-duplicated
+
+**Problem found:** `RemoteConfigCatalog.entries` was a second, hand-written `(key, title, kind)` list parallel to `FeatureFlags` — the earlier "accepted on purpose... if needed we'll handle it later" tradeoff (see the "extracted into its own `ApoorvaFeatureFlags` package" update above). Asked to revisit now.
+
+**Decision:**
+- New `AnyFeatureFlag` protocol (`Catalog/AnyFeatureFlag.swift`): exposes just `key`/`title`/`kind` — the three fields that don't vary by a flag's `Value` type. `FeatureFlag<Value>` conforms for free (`extension FeatureFlag: AnyFeatureFlag {}`) since it already stores those as plain, non-generic properties; only `defaultValue: Value` is excluded, so no type erasure of `Value` itself is needed.
+- `RemoteConfigCatalog.entries` is now `[AnyFeatureFlag] = [FeatureFlags.auth, FeatureFlags.billing, ...]` — the real `FeatureFlags` statics, not a parallel hand-written list. `RemoteConfigCatalog.Entry` struct removed.
+- Call sites unaffected beyond type annotations: `FirebaseRemoteConfigService.resolvedEntries()` only ever read `.key`/`.kind` off each entry (duck-typed), so it needed no change. `FlagOverridesViewModel.swift` had three private helpers typed `_ entry: RemoteConfigCatalog.Entry` — retyped to `AnyFeatureFlag`, no logic change.
+- **Not yet run:** same build/test caveat as the updates above.
