@@ -4,12 +4,15 @@ appId: com.apoorva.app
 - runFlow: ../../common/new-bill.yaml
 - assertVisible: "Walk-in customer"
 - assertVisible: "Your cart is empty"
-- assertVisible: # disabled until an item is added
+# Both are disabled until an item is added. Maestro's `enabled:` check on this custom button isn't
+# reliable on Android (see docs/decisions/ui-testing.md), so verify the actual contract instead:
+# tapping does nothing and the empty-cart screen is unchanged.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
-- assertVisible:
+- assertVisible: "Your cart is empty"
+- tapOn:
     id: "pos.holdBill"
-    enabled: false
+- assertVisible: "Your cart is empty"
 - tapOn:
     id: "pos.heldBills"
 - assertVisible: "Held bills"

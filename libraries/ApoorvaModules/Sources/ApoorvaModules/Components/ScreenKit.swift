@@ -12,21 +12,26 @@ import ManiSwiftUIComponents
 struct ScreenScroll<Content: View, Bottom: View>: View {
     @Environment(\.maniTheme) var theme
     private let spacing: CGFloat
-    private let content: Content
-    private let bottom: Bottom
+    // Stored as closures, not resolved View values: calling content()/bottom() in init captures a
+    // one-time snapshot, so a later observable change (e.g. an async load) never re-renders it on
+    // Android (CustomerPickerView's seeded list stayed empty after prepareData() finished, even
+    // though the view model's data was correct). Calling them lazily in `body` re-evaluates on
+    // every render, same as every other SwiftUI container.
+    private let content: () -> Content
+    private let bottom: () -> Bottom
 
     init(spacing: CGFloat = ManiSpacing.lg,
-         @ViewBuilder content: () -> Content,
-         @ViewBuilder bottom: () -> Bottom = { EmptyView() }) {
+         @ViewBuilder content: @escaping () -> Content,
+         @ViewBuilder bottom: @escaping () -> Bottom = { EmptyView() }) {
         self.spacing = spacing
-        self.content = content()
-        self.bottom = bottom()
+        self.content = content
+        self.bottom = bottom
     }
 
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) {
-                content
+                content()
             }
             .padding(ManiSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,7 +43,7 @@ struct ScreenScroll<Content: View, Bottom: View>: View {
         // and SkipSwiftUI has no safeAreaInset anyway.
         VStack(spacing: 0) {
             scroll
-            bottom
+            bottom()
                 .padding(.horizontal, ManiSpacing.lg)
                 .padding(.bottom, ManiSpacing.sm)
         }
@@ -131,16 +136,17 @@ struct NavRow: View {
 
 /// A card containing rows separated by dividers.
 struct RowsCard<Content: View>: View {
-    private let content: Content
+    // See ScreenScroll above: store the closure, call it lazily in body, not once in init.
+    private let content: () -> Content
 
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
     }
 
     var body: some View {
         ManiCard(padding: ManiSpacing.md) {
             VStack(spacing: 0) {
-                content
+                content()
             }
         }
     }

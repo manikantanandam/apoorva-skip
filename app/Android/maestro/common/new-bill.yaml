@@ -1,7 +1,9 @@
 # Fresh seeded launch on an empty walk-in bill (twin of POSUITests.resetToEmptyBill). SEED defaults to fancy.
+# No env header here: Maestro resolves a subflow's own top-level env before a caller's runFlow.env
+# override, so declaring SEED here would silently force every caller back to this default (the bug
+# that made kirana-new-bill.yaml's `SEED: kirana` override never take effect). The fancy default
+# lives only in seeded-home.yaml, the one place that actually consumes the value.
 appId: com.apoorva.app
-env:
-  SEED: fancy
 ---
 - runFlow:
     file: seeded-home.yaml

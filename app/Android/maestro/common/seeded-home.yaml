@@ -1,13 +1,13 @@
 # Twin of AppLauncher.launchSeeded + HomeScreen.waitForSeededHome. SEED defaults to fancy.
 # Seeding saves customers first and bills last, so a listed bill means the sample data is complete.
+# No env header here either (see new-bill.yaml's comment) — the "|| 'fancy'" fallback below is the
+# only place the default is applied, so an explicit caller override (e.g. SEED: kirana) survives.
 appId: com.apoorva.app
-env:
-  SEED: fancy
 ---
 - runFlow:
     file: launch.yaml
     env:
-      SEED: ${SEED}
+      SEED: ${SEED || 'fancy'}
 - retry: # a system "isn't responding" dialog can cover Home while seeding
     maxRetries: 2
     commands:

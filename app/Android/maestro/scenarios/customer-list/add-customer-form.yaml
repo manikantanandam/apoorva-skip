@@ -4,8 +4,10 @@ appId: com.apoorva.app
 - runFlow: ../../common/customers-list.yaml
 - tapOn: "Add customer"
 - assertVisible: "New customer"
-- assertVisible: # save is disabled until the form is filled
-    text: "Save customer"
-    enabled: false
+# Save is disabled until the form is filled. Maestro's `enabled:` check on this custom button
+# isn't reliable on Android (see docs/decisions/ui-testing.md), so verify the actual contract
+# instead: tapping it does nothing and we stay on this screen.
+- tapOn: "Save customer"
+- assertVisible: "New customer"
 - back
 - assertVisible: "Name or phone"
