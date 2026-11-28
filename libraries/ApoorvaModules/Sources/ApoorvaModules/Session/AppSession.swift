@@ -142,41 +142,21 @@ public final class AppSession {
         return effective.isActive && effective.status != "invited"
     }
 
-    /// The whole group's config, each bool field resolved through org/store/role precedence
-    /// (`FlagResolver`, keyed internally by the field's pre-existing Firestore storage key —
-    /// never exposed as a public per-field flag).
-    private func resolvedObject<V: RemoteConfigObjectValue>(_ flag: FeatureFlag<V>) -> V {
-        var value = config.object(flag)
-        var appFlags = platform.flags
-        for (key, path) in V.overridableFields {
-            appFlags[key] = value[keyPath: path]
-        }
-        for (key, path) in V.overridableFields {
-            let resolution = FlagResolver.resolve(leafKey: key,
-                                                  isAppOnly: flag.isAppOnly,
-                                                  compiledDefault: V.compiledDefault[keyPath: path],
-                                                  app: appFlags,
-                                                  org: settings.flags.org,
-                                                  store: settings.flags.stores[currentStoreId] ?? [:],
-                                                  role: settings.flags.roles[role.rawValue] ?? [:])
-            value[keyPath: path] = resolution.isOn
-        }
-        return value
-    }
-
-    public var authFlags: AuthConfig { resolvedObject(.auth) }
-    public var billingFlags: BillingConfig { resolvedObject(.billing) }
-    public var printingFlags: PrintingConfig { resolvedObject(.printing) }
-    public var inventoryFlags: InventoryConfig { resolvedObject(.inventory) }
-    public var insightsFlags: InsightsConfig { resolvedObject(.insights) }
-    public var staffFlags: StaffConfig { resolvedObject(.staff) }
-    public var offersFlags: OffersConfig { resolvedObject(.offers) }
-    public var summaryFlags: SummaryConfig { resolvedObject(.summary) }
-    public var planFlags: PlanConfig { resolvedObject(.plan) }
-    public var killFlags: KillConfig { resolvedObject(.kill) }
-    public var ordersFlags: OrdersConfig { resolvedObject(.orders) }
-    public var suppliersFlags: SuppliersConfig { resolvedObject(.suppliers) }
-    public var expensesFlags: ExpensesConfig { resolvedObject(.expenses) }
+    /// App-level only: feature flags read straight from Remote Config. Per-org/store/role
+    /// permissioning is a separate concern (a permission matrix), not handled here.
+    public var authFlags: AuthConfig { config.object(.auth) }
+    public var billingFlags: BillingConfig { config.object(.billing) }
+    public var printingFlags: PrintingConfig { config.object(.printing) }
+    public var inventoryFlags: InventoryConfig { config.object(.inventory) }
+    public var insightsFlags: InsightsConfig { config.object(.insights) }
+    public var staffFlags: StaffConfig { config.object(.staff) }
+    public var offersFlags: OffersConfig { config.object(.offers) }
+    public var summaryFlags: SummaryConfig { config.object(.summary) }
+    public var planFlags: PlanConfig { config.object(.plan) }
+    public var killFlags: KillConfig { config.object(.kill) }
+    public var ordersFlags: OrdersConfig { config.object(.orders) }
+    public var suppliersFlags: SuppliersConfig { config.object(.suppliers) }
+    public var expensesFlags: ExpensesConfig { config.object(.expenses) }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {

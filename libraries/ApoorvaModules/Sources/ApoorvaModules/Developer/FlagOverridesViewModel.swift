@@ -49,25 +49,27 @@ public class FlagOverridesViewModel {
     }
 
     private static func isKnownRemoteConfigKey(_ key: String) -> Bool {
-        RemoteConfigCatalog.allGroups.contains { $0.key == key }
+        RemoteConfigCatalog.entries.contains { $0.key == key }
     }
 
     /// One row per catalogue flag.
     public var remoteConfigRows: [RemoteConfigRowDisplay] {
-        RemoteConfigCatalog.allGroups.map { flag in
-            RemoteConfigRowDisplay(id: flag.key, title: flag.title, kind: flag.kind,
-                                   remoteDisplayValue: Self.displayString(flag.liveValue(from: remoteConfigService)),
-                                   isFromRemote: remoteConfigService.isRemoteValue(forKey: flag.key),
-                                   overrideValue: overrideDisplayValue(for: flag))
+        RemoteConfigCatalog.entries.map { entry in
+            RemoteConfigRowDisplay(id: entry.key, title: entry.title, kind: entry.kind,
+                                   remoteDisplayValue: Self.liveDisplayValue(entry, service: remoteConfigService),
+                                   isFromRemote: remoteConfigService.isRemoteValue(forKey: entry.key),
+                                   overrideValue: overrideDisplayValue(for: entry))
         }
     }
 
-    private static func displayString(_ value: RemoteConfigValue) -> String {
-        switch value {
-        case .bool(let value): return value ? "On" : "Off"
-        case .string(let value): return value
-        case .number(let value): return formatted(value)
-        case .objectJSON(let data): return String(data: data, encoding: .utf8) ?? "{}"
+    /// The live value for one entry, read directly by kind — for `.object` this is the raw JSON
+    /// text (`stringValue` works for any Remote Config value type, same as the Firebase console).
+    private static func liveDisplayValue(_ entry: RemoteConfigCatalog.Entry, service: RemoteConfigServicing) -> String {
+        switch entry.kind {
+        case .bool: return service.boolValue(forKey: entry.key) ? "On" : "Off"
+        case .string: return service.stringValue(forKey: entry.key) ?? ""
+        case .number: return service.numberValue(forKey: entry.key).map(formatted) ?? ""
+        case .object: return service.stringValue(forKey: entry.key) ?? "{}"
         }
     }
 
@@ -75,50 +77,36 @@ public class FlagOverridesViewModel {
         number == number.rounded() ? String(Int(number)) : String(number)
     }
 
-    /// Parses a raw override string (stored in the same format `RemoteConfigServicing`'s typed
-    /// getters expect, e.g. `Bool(string:)`-parseable) into a comparable `RemoteConfigValue`.
-    private static func parsedValue(_ raw: String, kind: RemoteConfigValueKind) -> RemoteConfigValue? {
-        switch kind {
-        case .bool: return Bool(raw).map { .bool($0) }
-        case .string: return .string(raw)
-        case .number: return Double(raw).map { .number($0) }
-        case .object: return .objectJSON(Data(raw.utf8))
+    /// An override is stored in the same raw format `RemoteConfigServicing`'s typed getters (and
+    /// `DebugRemoteConfigOverrideService`) expect — e.g. `Bool(string:)`-parseable for `.bool` — so
+    /// "is this override redundant" compares the *parsed* value, not the display string.
+    private static func isRedundant(_ raw: String, entry: RemoteConfigCatalog.Entry, service: RemoteConfigServicing) -> Bool {
+        switch entry.kind {
+        case .bool: return Bool(raw) == service.boolValue(forKey: entry.key)
+        case .string: return raw == (service.stringValue(forKey: entry.key) ?? "")
+        case .number: return Double(raw) == service.numberValue(forKey: entry.key)
+        case .object: return raw == (service.stringValue(forKey: entry.key) ?? "{}")
         }
     }
 
-    private static func valuesEqual(_ lhs: RemoteConfigValue, _ rhs: RemoteConfigValue) -> Bool {
-        switch (lhs, rhs) {
-        case (.bool(let a), .bool(let b)): return a == b
-        case (.string(let a), .string(let b)): return a == b
-        case (.number(let a), .number(let b)): return a == b
-        case (.objectJSON(let a), .objectJSON(let b)): return a == b
-        default: return false
-        }
-    }
-
-    /// The override display string for one row, only when it differs (by typed value, not raw
-    /// string) from the live remote/default baseline.
-    private func overrideDisplayValue(for flag: any AnyFeatureFlag) -> String? {
-        guard let raw = remoteConfigOverrides[flag.key], let parsed = Self.parsedValue(raw, kind: flag.kind),
-              !Self.valuesEqual(parsed, flag.liveValue(from: remoteConfigService)) else { return nil }
-        return Self.displayString(parsed)
+    /// The override display string for one row, only when it differs from the live remote/default baseline.
+    private func overrideDisplayValue(for entry: RemoteConfigCatalog.Entry) -> String? {
+        guard let raw = remoteConfigOverrides[entry.key],
+              !Self.isRedundant(raw, entry: entry, service: remoteConfigService) else { return nil }
+        return entry.kind == .bool ? ((Bool(raw) ?? false) ? "On" : "Off") : raw
     }
 
     /// Setting a value equal to what Firebase (or the compiled default) already serves clears the override.
     public func setRemoteConfigOverride(_ key: String, value: String?) {
-        guard let flag = RemoteConfigCatalog.allGroups.first(where: { $0.key == key }) else { return }
-        let stored = value.flatMap { raw -> String? in
-            guard let parsed = Self.parsedValue(raw, kind: flag.kind) else { return raw }
-            return Self.valuesEqual(parsed, flag.liveValue(from: remoteConfigService)) ? nil : raw
-        }
+        guard let entry = RemoteConfigCatalog.entries.first(where: { $0.key == key }) else { return }
+        let stored = value.flatMap { Self.isRedundant($0, entry: entry, service: remoteConfigService) ? nil : $0 }
         tools.setRemoteConfigOverride(key, value: stored)
         remoteConfigOverrides = tools.remoteConfigOverrides
         onChange()
     }
 
-    /// Validates `rawValue` against `row.kind` before storing it as the override, in the raw format
-    /// `RemoteConfigServicing`'s typed getters expect. Returns `false` (and makes no change) when the
-    /// text doesn't parse for that kind.
+    /// Validates `rawValue` against `row.kind` before storing it as the override.
+    /// Returns `false` (and makes no change) when the text doesn't parse for that kind.
     @discardableResult
     public func setRemoteConfigOverride(for row: RemoteConfigRowDisplay, rawValue: String) -> Bool {
         switch row.kind {

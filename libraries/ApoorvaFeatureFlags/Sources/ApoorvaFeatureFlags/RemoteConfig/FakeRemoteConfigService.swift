@@ -21,8 +21,13 @@ public final class FakeRemoteConfigService: RemoteConfigServicing, @unchecked Se
     }
 
     public func stringValue(forKey key: String) -> String? {
-        if case let .string(value) = defaultValue(key) { return value }
-        return nil
+        switch defaultValue(key) {
+        case .string(let value): return value
+        // Mirrors Firebase's real behavior: any value type can be read back as its string form —
+        // for an object-kind parameter that's its raw JSON text.
+        case .json(let data): return String(data: data, encoding: .utf8)
+        default: return nil
+        }
     }
 
     public func numberValue(forKey key: String) -> Double? {

@@ -63,19 +63,19 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
     }
 
     func resolvedEntries() -> [RemoteConfigLogEntry] {
-        var entries = RemoteConfigCatalog.allGroups.map { flag -> RemoteConfigLogEntry in
-            let value = backend.value(forKey: flag.key)
+        var entries = RemoteConfigCatalog.entries.map { entry -> RemoteConfigLogEntry in
+            let value = backend.value(forKey: entry.key)
             let text: String
-            switch flag.kind {
+            switch entry.kind {
             case .bool: text = String(value.bool)
             case .string: text = value.string
             case .number: text = String(value.number)
             case .object: text = value.string
             }
-            return RemoteConfigLogEntry(key: flag.key, value: text, source: value.source)
+            return RemoteConfigLogEntry(key: entry.key, value: text, source: value.source)
         }
         // Raw keys Firebase returned, including any the app doesn't know (e.g. a misnamed console parameter).
-        let known = Set(RemoteConfigCatalog.allGroups.map(\.key))
+        let known = Set(RemoteConfigCatalog.entries.map(\.key))
         for key in backend.remoteKeys().sorted() where !known.contains(key) {
             entries.append(RemoteConfigLogEntry(key: key, value: backend.value(forKey: key).string,
                                                 source: .remote, isInCatalogue: false))

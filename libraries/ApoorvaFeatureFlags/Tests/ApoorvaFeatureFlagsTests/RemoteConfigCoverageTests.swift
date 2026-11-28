@@ -39,12 +39,12 @@ struct RemoteConfigCoverageTests {
 
     @Test func catalogDefaultsCoverEveryKind() {
         let defaults = RemoteConfigCatalogDefaults.make()
-        #expect(defaults.count == RemoteConfigCatalog.allGroups.count)
-        for flag in RemoteConfigCatalog.allGroups {
-            let value = defaults[flag.key]
-            switch (flag.kind, value) {
+        #expect(defaults.count == RemoteConfigCatalog.entries.count)
+        for entry in RemoteConfigCatalog.entries {
+            let value = defaults[entry.key]
+            switch (entry.kind, value) {
             case (.bool, .bool?), (.string, .string?), (.number, .number?), (.object, .json?): break
-            default: Issue.record("unexpected default type for \(flag.key)")
+            default: Issue.record("unexpected default type for \(entry.key)")
             }
         }
     }

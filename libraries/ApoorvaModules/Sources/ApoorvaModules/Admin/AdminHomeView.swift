@@ -26,8 +26,8 @@ public struct AdminHomeView: View {
         self.onSelect = onSelect
     }
 
-    /// Count of "on" fields across the non-app-only groups (auth/kill are app-only and excluded,
-    /// matching the old behavior of only counting org/store/role-overridable flags).
+    /// Count of "on" fields across the user-facing groups (auth/kill are security/ops-sensitive and
+    /// excluded, same as before).
     private var featuresOn: Int {
         [session.billingFlags.trueFieldCount, session.printingFlags.trueFieldCount,
          session.inventoryFlags.trueFieldCount, session.insightsFlags.trueFieldCount,

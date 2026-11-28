@@ -253,6 +253,58 @@ decodable config type (`BillingConfig`).
   session; this is now the third iteration of this exact area in one session without a real compile
   having been run, so verify carefully before trusting any of it further.
 
+## Update 2026-11-28 (final for this session): org/store/role removed — this package is app-level only
+
+**Decision, stated directly by the user:** org/store/role permissioning is a separate concern (a
+future permission-matrix feature), not this package's job. `ApoorvaFeatureFlags` now does exactly
+one thing: decode an app-level Remote Config value into a typed `Value`, with a compiled fallback.
+Also: no speculative type erasure — `FeatureFlag<Value>` lost `compiledValue`/`isAppOnly`, keeping
+only `key`/`title`/`kind`/`defaultValue`.
+
+**Removed entirely:**
+- `FlagResolver`/`FlagSource`/`FlagResolution` (`Catalog/FeatureFlags.swift`, deleted) — the whole
+  org/store/role precedence chain. `AppSession.resolvedObject(_:)` is gone; `session.billingFlags`
+  etc. are now one-line `config.object(.billing)` calls, nothing else.
+- `AppSession` no longer merges `platform.flags` (Firestore `PlatformConfig`) into feature-flag
+  resolution either — Remote Config is now the sole source for this package's flags. `PlatformConfig`
+  itself is untouched (still used for plan/trial fields); only its `.flags` dictionary stopped being
+  read here.
+- `RemoteConfigObjectValue.overridableFields`, `AnyFeatureFlag`, `RemoteConfigFlagValue`,
+  `RemoteConfigValue` (the type-erasing enum used only for `compiledValue`/`liveValue`) — all gone.
+  Each `*Config` struct is now just properties + `CodingKeys` + `compiledDefault`.
+- `FeatureFlag<Value>`'s `groupKey`/`jsonFieldName`/`isAppOnly`/`compiledValue` are gone; it's back to
+  `key`/`title`/`kind`/`defaultValue`, with `Value: Sendable` directly (no protocol constraint needed
+  now that nothing type-erases it).
+
+**What replaced the removed type-erasure, and why it's a deliberate, explicit tradeoff:**
+- `RemoteConfigCatalog.entries: [RemoteConfigCatalog.Entry]` — a plain, non-generic
+  `(key, title, kind)` list, hand-written once, used only by `FlagOverridesViewModel` (Developer
+  Settings) and `RemoteConfigCatalogDefaults`/`FirebaseRemoteConfigService` logging. It duplicates
+  each flag's key/title/kind rather than deriving them from the real `FeatureFlag<Value>` statics —
+  accepted on purpose, per the user's explicit "if needed we'll handle it later" rather than
+  building a generic/existential catalogue preemptively. Add a line here when adding a new flag.
+- `RemoteConfigCatalogDefaults.make()` is now a literal, hand-built dictionary (one line per flag)
+  instead of a generic map over a catalogue — same reasoning.
+- `RemoteConfigObjectValue.trueFieldCount` (used by `AdminHomeView.featuresOn`) switched from
+  iterating a declared field list to `Mirror(reflecting:)`-based counting of `Bool` children — avoids
+  reintroducing a per-field list just for this one KPI.
+- `FlagOverridesViewModel` reads/writes by `kind` directly against `RemoteConfigServicing` (no
+  per-flag typed decode needed for display) — an object-kind flag's live value is read via
+  `stringValue(forKey:)` (works for any Remote Config value type, Firebase included). **Bug caught
+  while doing this**: the override string must stay in the raw format `RemoteConfigServicing`'s typed
+  getters expect (`Bool(string:)`-parseable, i.e. `"true"/"false"`, not `"On"/"Off"`) since
+  `DebugRemoteConfigOverrideService.boolValue` parses it that way — an initial pass stored `"On"/"Off"`
+  display strings directly, which would have silently broken a future bool-kind top-level flag's
+  override (no current flag is bool-kind, so this was latent, not yet user-visible). Fixed by
+  comparing/storing the *parsed* value, not the display string — `NoOpRemoteConfigService`/
+  `FakeRemoteConfigService.stringValue(forKey:)` were also extended to serve `.json` defaults as
+  their raw UTF8 text, matching Firebase's real SDK behavior (`stringValue` works for any type).
+- Firestore (`OrgSettings.Flags`, `Vertical.defaultFlags`) is untouched — still written by
+  `OrganizationSetupService`/`UITestSeeder` on org creation, just no longer read by this package.
+  That data is presumably what the future permission-matrix feature will consume instead.
+- **Not yet run:** same build/test caveat as every update above in this session — verify with
+  `scripts/build.sh ApoorvaFeatureFlags test` / `ApoorvaModules test` before trusting this further.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.

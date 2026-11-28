@@ -14,7 +14,7 @@ public final class AppConfig: Sendable {
         self.service = service
     }
 
-    /// The app-layer decoded config for a whole group, before org/store/role per-field overrides.
+    /// The decoded config for a whole group, falling back to its compiled default.
     public func object<V: RemoteConfigObjectValue>(_ flag: FeatureFlag<V>) -> V {
         service.jsonValue(forKey: flag.key, as: V.self) ?? V.compiledDefault
     }
