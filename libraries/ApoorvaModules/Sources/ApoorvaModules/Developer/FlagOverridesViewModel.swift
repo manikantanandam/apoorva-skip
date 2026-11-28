@@ -15,7 +15,7 @@ import ApoorvaEnvironment
 public struct RemoteConfigRowDisplay: Identifiable, Sendable {
     public let id: String
     public let title: String
-    public let kind: RemoteConfigValueKind
+    public let kind: FeatureFlagValueKind
     public let remoteDisplayValue: String
     /// False when Firebase has no value for the key and the compiled default is showing.
     public let isFromRemote: Bool
@@ -49,12 +49,12 @@ public class FlagOverridesViewModel {
     }
 
     private static func isKnownRemoteConfigKey(_ key: String) -> Bool {
-        RemoteConfigCatalog.entries.contains { $0.key == key }
+        FeatureFlagCatalog.entries.contains { $0.key == key }
     }
 
     /// One row per catalogue flag.
     public var remoteConfigRows: [RemoteConfigRowDisplay] {
-        RemoteConfigCatalog.entries.map { entry in
+        FeatureFlagCatalog.entries.map { entry in
             RemoteConfigRowDisplay(id: entry.key, title: entry.title, kind: entry.kind,
                                    remoteDisplayValue: Self.liveDisplayValue(entry, service: remoteConfigService),
                                    isFromRemote: remoteConfigService.isRemoteValue(forKey: entry.key),
@@ -98,7 +98,7 @@ public class FlagOverridesViewModel {
 
     /// Setting a value equal to what Firebase (or the compiled default) already serves clears the override.
     public func setRemoteConfigOverride(_ key: String, value: String?) {
-        guard let entry = RemoteConfigCatalog.entries.first(where: { $0.key == key }) else { return }
+        guard let entry = FeatureFlagCatalog.entries.first(where: { $0.key == key }) else { return }
         let stored = value.flatMap { Self.isRedundant($0, entry: entry, service: remoteConfigService) ? nil : $0 }
         tools.setRemoteConfigOverride(key, value: stored)
         remoteConfigOverrides = tools.remoteConfigOverrides

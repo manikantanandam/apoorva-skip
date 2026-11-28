@@ -23,7 +23,7 @@ struct FeatureFlagCatalogueTests {
 
     @Test("Catalog keys are unique")
     func uniqueKeys() {
-        let keys = RemoteConfigCatalog.entries.map(\.key)
+        let keys = FeatureFlagCatalog.entries.map(\.key)
         #expect(Set(keys).count == keys.count)
     }
 }

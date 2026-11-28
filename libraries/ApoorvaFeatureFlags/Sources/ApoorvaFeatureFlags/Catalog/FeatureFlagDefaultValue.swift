@@ -17,7 +17,7 @@ public protocol FeatureFlagDefaultValue {
 }
 
 public extension FeatureFlag where Value: FeatureFlagDefaultValue {
-    init(key: String, title: String, kind: RemoteConfigValueKind) {
+    init(key: String, title: String, kind: FeatureFlagValueKind) {
         self.init(key: key, title: title, kind: kind, defaultValue: Value.defaultValue)
     }
 }

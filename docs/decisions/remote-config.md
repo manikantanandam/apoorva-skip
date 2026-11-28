@@ -361,3 +361,17 @@ with `FeatureFlag<Value>.defaultValue`, which already holds the same compiled de
 - `RemoteConfigCatalog.entries` is now `[AnyFeatureFlag] = [FeatureFlags.auth, FeatureFlags.billing, ...]` — the real `FeatureFlags` statics, not a parallel hand-written list. `RemoteConfigCatalog.Entry` struct removed.
 - Call sites unaffected beyond type annotations: `FirebaseRemoteConfigService.resolvedEntries()` only ever read `.key`/`.kind` off each entry (duck-typed), so it needed no change. `FlagOverridesViewModel.swift` had three private helpers typed `_ entry: RemoteConfigCatalog.Entry` — retyped to `AnyFeatureFlag`, no logic change.
 - **Not yet run:** same build/test caveat as the updates above.
+
+## Update 2026-11-28 (continued further still): `RemoteConfig*` type names in `Catalog/` renamed to `FeatureFlag*`
+
+**Problem found:** four types in `Catalog/` still carried a `RemoteConfig` prefix (`RemoteConfigValueKind`, `RemoteConfigKey`, `RemoteConfigCatalog`, `RemoteConfigCatalogDefaults`) even though everything else in this area had converged on `FeatureFlag*` naming (`FeatureFlag`, `FeatureFlags`, `FeatureFlagDefaultValue`, `AnyFeatureFlag`).
+
+**Decision:** renamed, file and type together:
+- `RemoteConfigValueKind` → `FeatureFlagValueKind`
+- `RemoteConfigKey` → `FeatureFlagKey`
+- `RemoteConfigCatalog` → `FeatureFlagCatalog`
+- `RemoteConfigCatalogDefaults` → `FeatureFlagCatalogDefaults`
+- Matching test files renamed too: `RemoteConfigCatalogTests.swift` → `FeatureFlagCatalogTests.swift`, `RemoteConfigCatalogDefaultsTests.swift` → `FeatureFlagCatalogDefaultsTests.swift`.
+- Every call site updated across both packages: `FeatureFlag.swift`, `FeatureFlagDefaultValue.swift`, `AnyFeatureFlag.swift`, `FeatureFlags.swift` (this package); `FirebaseRemoteConfigService.swift` (this package, `resolvedEntries()`); `ServicesContainer.swift` (`ApoorvaAppCore`, `setDefaults(...)`); `FlagOverridesViewModel.swift` (`ApoorvaModules`).
+- Left alone on purpose: `RemoteConfigServicing`, `RemoteConfigDefaultValue` (the raw bool/string/number/json enum), `FirebaseRemoteConfigService`, `NoOpRemoteConfigService`, `FakeRemoteConfigService`, `RemoteConfigLogFormatter`, `AppConfig` — these live in `RemoteConfig/`, not `Catalog/`, and weren't part of this rename's scope. `RemoteConfigCoverageTests.swift` and `FirebaseRemoteConfigServiceTests.swift` keep their names for the same reason — they test those untouched types, not the renamed ones; only the specific calls inside them (`FeatureFlagCatalog.entries`, `FeatureFlagCatalogDefaults.make()`) were updated.
+- **Not yet run:** same build/test caveat as the updates above.

@@ -1,5 +1,5 @@
 //
-//  RemoteConfigCatalog.swift
+//  FeatureFlagCatalog.swift
 //  ApoorvaFeatureFlags
 //
 
@@ -8,7 +8,7 @@ import Foundation
 /// Every Remote Config parameter, type-erased via `AnyFeatureFlag` — for Developer Settings and
 /// fetch-logging purposes only, where the caller needs to iterate "every flag" without caring about
 /// each one's `Value` type. Add a line here alongside any new `FeatureFlags` case.
-public enum RemoteConfigCatalog {
+public enum FeatureFlagCatalog {
     public static let entries: [AnyFeatureFlag] = [
         FeatureFlags.auth,
         FeatureFlags.billing,

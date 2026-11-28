@@ -1,5 +1,5 @@
 //
-//  RemoteConfigCatalogTests.swift
+//  FeatureFlagCatalogTests.swift
 //  ApoorvaFeatureFlags
 //
 
@@ -7,14 +7,14 @@ import Testing
 import Foundation
 @testable import ApoorvaFeatureFlags
 
-struct RemoteConfigCatalogTests {
+struct FeatureFlagCatalogTests {
     @Test func includesEveryGroupAsAnObjectKey() {
-        let billing = RemoteConfigCatalog.entries.first { $0.key == "billing" }
+        let billing = FeatureFlagCatalog.entries.first { $0.key == "billing" }
         #expect(billing?.kind == .object)
     }
 
     @Test func minAppVersionIsInTheCatalogue() {
-        #expect(RemoteConfigCatalog.entries.contains { $0.key == FeatureFlags.minAppVersion.key })
+        #expect(FeatureFlagCatalog.entries.contains { $0.key == FeatureFlags.minAppVersion.key })
         #expect(FeatureFlags.minAppVersion.kind == .string)
         #expect(FeatureFlags.minAppVersion.defaultValue == "1.0.0")
     }
@@ -23,16 +23,16 @@ struct RemoteConfigCatalogTests {
     /// literal Remote Config parameter name, so it must be dot-free or creating it in the console
     /// fails outright.
     @Test func everyParameterKeyIsDotFree() {
-        #expect(RemoteConfigCatalog.entries.allSatisfy { !$0.key.contains(".") })
+        #expect(FeatureFlagCatalog.entries.allSatisfy { !$0.key.contains(".") })
     }
 
     @Test func catalogueKeysAreUnique() {
-        let keys = RemoteConfigCatalog.entries.map(\.key)
+        let keys = FeatureFlagCatalog.entries.map(\.key)
         #expect(Set(keys).count == keys.count)
     }
 
     @Test("Remote config value kinds list all four shapes")
     func valueKinds() {
-        #expect(RemoteConfigValueKind.allCases.map(\.rawValue) == ["bool", "string", "number", "object"])
+        #expect(FeatureFlagValueKind.allCases.map(\.rawValue) == ["bool", "string", "number", "object"])
     }
 }

@@ -13,7 +13,7 @@ import Foundation
 public protocol AnyFeatureFlag {
     var key: String { get }
     var title: String { get }
-    var kind: RemoteConfigValueKind { get }
+    var kind: FeatureFlagValueKind { get }
 }
 
 extension FeatureFlag: AnyFeatureFlag {}

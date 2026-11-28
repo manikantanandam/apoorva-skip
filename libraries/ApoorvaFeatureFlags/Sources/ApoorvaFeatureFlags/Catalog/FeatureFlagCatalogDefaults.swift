@@ -1,5 +1,5 @@
 //
-//  RemoteConfigCatalogDefaults.swift
+//  FeatureFlagCatalogDefaults.swift
 //  ApoorvaFeatureFlags
 //
 
@@ -7,7 +7,7 @@ import Foundation
 
 /// Builds Remote Config's compiled defaults — one entry per parameter, built explicitly (not via a
 /// generic catalogue walk) since each flag's `Value` type differs.
-public enum RemoteConfigCatalogDefaults {
+public enum FeatureFlagCatalogDefaults {
     public static func make() -> [String: RemoteConfigDefaultValue] {
         [
             FeatureFlags.auth.key: .json(encoded(AuthConfig.defaultValue)),

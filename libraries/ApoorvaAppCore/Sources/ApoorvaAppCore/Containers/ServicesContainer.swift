@@ -59,7 +59,7 @@ public class ServicesContainer {
     public lazy var remoteConfigService: RemoteConfigServicing = {
         if UITestingConfig.isEnabled {
             let fake = FakeRemoteConfigService()
-            fake.setDefaults(RemoteConfigCatalogDefaults.make())
+            fake.setDefaults(FeatureFlagCatalogDefaults.make())
             return fake
         }
         #if DEBUG
@@ -68,7 +68,7 @@ public class ServicesContainer {
         #else
         let service = FirebaseRemoteConfigService()
         #endif
-        service.setDefaults(RemoteConfigCatalogDefaults.make())
+        service.setDefaults(FeatureFlagCatalogDefaults.make())
         return service
     }()
 

@@ -1,5 +1,5 @@
 //
-//  RemoteConfigCatalogDefaultsTests.swift
+//  FeatureFlagCatalogDefaultsTests.swift
 //  ApoorvaFeatureFlags
 //
 
@@ -7,12 +7,12 @@ import Testing
 import Foundation
 @testable import ApoorvaFeatureFlags
 
-struct RemoteConfigCatalogDefaultsTests {
+struct FeatureFlagCatalogDefaultsTests {
     /// `min_app_version` and `sync.interval_sec` are the only flags left with a flat (non-JSON)
     /// parameter — every bool flag lives inside its group's object, even a standalone one like
     /// `orders` (its own one-member JSON group).
     @Test func buildsFlatDefaultsOnlyForScalarFlags() {
-        let defaults = RemoteConfigCatalogDefaults.make()
+        let defaults = FeatureFlagCatalogDefaults.make()
         guard case .string(let minVersion) = defaults["min_app_version"] else {
             Issue.record("expected a string default for min_app_version")
             return
@@ -26,7 +26,7 @@ struct RemoteConfigCatalogDefaultsTests {
     }
 
     @Test func buildsOneJSONDefaultPerStandaloneModule() {
-        let defaults = RemoteConfigCatalogDefaults.make()
+        let defaults = FeatureFlagCatalogDefaults.make()
         for key in ["orders", "suppliers", "expenses"] {
             guard case .json(let data) = defaults[key] else {
                 Issue.record("expected a json default for \(key)")
@@ -38,7 +38,7 @@ struct RemoteConfigCatalogDefaultsTests {
     }
 
     @Test func buildsOneJSONDefaultPerGroup() {
-        let defaults = RemoteConfigCatalogDefaults.make()
+        let defaults = FeatureFlagCatalogDefaults.make()
         guard case .json(let data) = defaults["billing"] else {
             Issue.record("expected a json default for the billing group")
             return

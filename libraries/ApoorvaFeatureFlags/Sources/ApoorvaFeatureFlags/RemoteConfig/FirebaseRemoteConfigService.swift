@@ -63,7 +63,7 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
     }
 
     func resolvedEntries() -> [RemoteConfigLogEntry] {
-        var entries = RemoteConfigCatalog.entries.map { entry -> RemoteConfigLogEntry in
+        var entries = FeatureFlagCatalog.entries.map { entry -> RemoteConfigLogEntry in
             let value = backend.value(forKey: entry.key)
             let text: String
             switch entry.kind {
@@ -75,7 +75,7 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
             return RemoteConfigLogEntry(key: entry.key, value: text, source: value.source)
         }
         // Raw keys Firebase returned, including any the app doesn't know (e.g. a misnamed console parameter).
-        let known = Set(RemoteConfigCatalog.entries.map(\.key))
+        let known = Set(FeatureFlagCatalog.entries.map(\.key))
         for key in backend.remoteKeys().sorted() where !known.contains(key) {
             entries.append(RemoteConfigLogEntry(key: key, value: backend.value(forKey: key).string,
                                                 source: .remote, isInCatalogue: false))

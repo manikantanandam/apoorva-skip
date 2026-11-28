@@ -18,10 +18,10 @@ import Foundation
 public struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
     public let key: String
     public let title: String
-    public let kind: RemoteConfigValueKind
+    public let kind: FeatureFlagValueKind
     public let defaultValue: Value
 
-    public init(key: String, title: String, kind: RemoteConfigValueKind, defaultValue: Value) {
+    public init(key: String, title: String, kind: FeatureFlagValueKind, defaultValue: Value) {
         self.key = key
         self.title = title
         self.kind = kind
