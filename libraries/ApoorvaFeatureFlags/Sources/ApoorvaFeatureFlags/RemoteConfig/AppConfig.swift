@@ -30,7 +30,7 @@ public final class AppConfig: Sendable {
     }
 
     /// Minimum supported app version; below it the app shows the force-update screen.
-    public var minAppVersion: String { string(.minAppVersion) }
+    public var minAppVersion: String { string(FeatureFlags.minAppVersion) }
 
     public func fetchAndActivate() async throws {
         try await service.fetchAndActivate()

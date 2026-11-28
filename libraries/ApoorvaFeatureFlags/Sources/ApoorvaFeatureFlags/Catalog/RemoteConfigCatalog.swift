@@ -10,8 +10,8 @@ public enum RemoteConfigValueKind: String, Sendable, CaseIterable {
 }
 
 /// One app-level Remote Config parameter — a group whose value is a typed, `Decodable` config
-/// object (e.g. `FeatureFlag<BillingConfig>.billing`), or a flat scalar (e.g.
-/// `FeatureFlag<String>.minAppVersion`). There is no per-field flag — `billing` is the only flag;
+/// object (e.g. `FeatureFlags.billing`), or a flat scalar (e.g.
+/// `FeatureFlags.minAppVersion`). There is no per-field flag — `billing` is the only flag;
 /// `BillingConfig` just happens to carry several properties. App-level only: org/store/role
 /// permissioning is a separate concern (a permission matrix), not handled here. Create the matching
 /// parameter in the Firebase console with this `key` after adding it here; `defaultValue` keeps the
@@ -39,64 +39,26 @@ extension FeatureFlag: Hashable {
     public func hash(into hasher: inout Hasher) { hasher.combine(key) }
 }
 
-public extension FeatureFlag where Value == AuthConfig {
-    static let auth = FeatureFlag(key: "auth", title: "Auth", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == BillingConfig {
-    static let billing = FeatureFlag(key: "billing", title: "Billing", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == PrintingConfig {
-    static let printing = FeatureFlag(key: "printing", title: "Printing", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == InventoryConfig {
-    static let inventory = FeatureFlag(key: "inventory", title: "Inventory", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == InsightsConfig {
-    static let insights = FeatureFlag(key: "insights", title: "Insights", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == StaffConfig {
-    static let staff = FeatureFlag(key: "staff", title: "Staff", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == OffersConfig {
-    static let offers = FeatureFlag(key: "offers", title: "Offers", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == SummaryConfig {
-    static let summary = FeatureFlag(key: "summary", title: "Summary", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == PlanConfig {
-    static let plan = FeatureFlag(key: "plan", title: "Plan", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == KillConfig {
-    static let kill = FeatureFlag(key: "kill", title: "Kill", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == OrdersConfig {
-    static let orders = FeatureFlag(key: "orders", title: "Orders", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == SuppliersConfig {
-    static let suppliers = FeatureFlag(key: "suppliers", title: "Suppliers", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == ExpensesConfig {
-    static let expenses = FeatureFlag(key: "expenses", title: "Expenses", kind: .object, defaultValue: .compiledDefault)
-}
-
-public extension FeatureFlag where Value == String {
-    static let minAppVersion = FeatureFlag(key: "min_app_version", title: "Min App Version", kind: .string, defaultValue: "1.0.0")
-}
-
-public extension FeatureFlag where Value == Double {
-    static let syncIntervalSec = FeatureFlag(key: "sync.interval_sec", title: "Sync Interval Sec", kind: .number, defaultValue: 30)
+/// Every Remote Config flag, declared once each as an explicitly-typed static constant — the single
+/// place to add a new flag. Callers reference these by qualified name (e.g. `FeatureFlags.billing`);
+/// see `docs/decisions/remote-config.md` for why this replaced one `FeatureFlag where Value == X`
+/// extension per flag.
+public enum FeatureFlags {
+    public static let auth = FeatureFlag<AuthConfig>(key: "auth", title: "Auth", kind: .object, defaultValue: .compiledDefault)
+    public static let billing = FeatureFlag<BillingConfig>(key: "billing", title: "Billing", kind: .object, defaultValue: .compiledDefault)
+    public static let printing = FeatureFlag<PrintingConfig>(key: "printing", title: "Printing", kind: .object, defaultValue: .compiledDefault)
+    public static let inventory = FeatureFlag<InventoryConfig>(key: "inventory", title: "Inventory", kind: .object, defaultValue: .compiledDefault)
+    public static let insights = FeatureFlag<InsightsConfig>(key: "insights", title: "Insights", kind: .object, defaultValue: .compiledDefault)
+    public static let staff = FeatureFlag<StaffConfig>(key: "staff", title: "Staff", kind: .object, defaultValue: .compiledDefault)
+    public static let offers = FeatureFlag<OffersConfig>(key: "offers", title: "Offers", kind: .object, defaultValue: .compiledDefault)
+    public static let summary = FeatureFlag<SummaryConfig>(key: "summary", title: "Summary", kind: .object, defaultValue: .compiledDefault)
+    public static let plan = FeatureFlag<PlanConfig>(key: "plan", title: "Plan", kind: .object, defaultValue: .compiledDefault)
+    public static let kill = FeatureFlag<KillConfig>(key: "kill", title: "Kill", kind: .object, defaultValue: .compiledDefault)
+    public static let orders = FeatureFlag<OrdersConfig>(key: "orders", title: "Orders", kind: .object, defaultValue: .compiledDefault)
+    public static let suppliers = FeatureFlag<SuppliersConfig>(key: "suppliers", title: "Suppliers", kind: .object, defaultValue: .compiledDefault)
+    public static let expenses = FeatureFlag<ExpensesConfig>(key: "expenses", title: "Expenses", kind: .object, defaultValue: .compiledDefault)
+    public static let minAppVersion = FeatureFlag<String>(key: "min_app_version", title: "Min App Version", kind: .string, defaultValue: "1.0.0")
+    public static let syncIntervalSec = FeatureFlag<Double>(key: "sync.interval_sec", title: "Sync Interval Sec", kind: .number, defaultValue: 30)
 }
 
 /// A plain, non-generic listing of every Remote Config parameter — for Developer Settings and

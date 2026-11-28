@@ -12,13 +12,13 @@ struct FeatureFlagCatalogueTests {
 
     @Test("Scalar flags expose their compiled default directly")
     func scalarDefaults() {
-        #expect(FeatureFlag<String>.minAppVersion.defaultValue == "1.0.0")
-        #expect(FeatureFlag<Double>.syncIntervalSec.defaultValue == 30)
+        #expect(FeatureFlags.minAppVersion.defaultValue == "1.0.0")
+        #expect(FeatureFlags.syncIntervalSec.defaultValue == 30)
     }
 
     @Test("Object flags carry a decodable compiled default config")
     func objectDefaults() {
-        #expect(FeatureFlag<BillingConfig>.billing.defaultValue == BillingConfig.compiledDefault)
+        #expect(FeatureFlags.billing.defaultValue == BillingConfig.compiledDefault)
     }
 
     @Test("Catalog keys are unique")

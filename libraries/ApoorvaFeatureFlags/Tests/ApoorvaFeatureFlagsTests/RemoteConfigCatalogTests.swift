@@ -14,9 +14,9 @@ struct RemoteConfigCatalogTests {
     }
 
     @Test func minAppVersionIsInTheCatalogue() {
-        #expect(RemoteConfigCatalog.entries.contains { $0.key == FeatureFlag<String>.minAppVersion.key })
-        #expect(FeatureFlag<String>.minAppVersion.kind == .string)
-        #expect(FeatureFlag<String>.minAppVersion.defaultValue == "1.0.0")
+        #expect(RemoteConfigCatalog.entries.contains { $0.key == FeatureFlags.minAppVersion.key })
+        #expect(FeatureFlags.minAppVersion.kind == .string)
+        #expect(FeatureFlags.minAppVersion.defaultValue == "1.0.0")
     }
 
     /// Firebase Remote Config parameter keys can't contain dots — every flag's own key is the
