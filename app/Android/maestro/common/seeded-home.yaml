@@ -18,5 +18,7 @@ env:
           timeout: 30000
 - extendedWaitUntil:
     visible:
-      text: "Ravi Kumar, #D-.*"
+      # Bill code and customer name are separate text nodes on Android (unlike iOS's merged
+      # accessibility label), so match the bill code alone: sufficient proof a bill is listed.
+      text: "#D-.*"
     timeout: 60000
