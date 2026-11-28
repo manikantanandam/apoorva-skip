@@ -7,43 +7,43 @@ import Testing
 import Foundation
 @testable import ApoorvaFeatureFlags
 
-@Suite("FeatureFlagLeaf & FlagResolver Edge Case Tests")
+@Suite("FeatureFlag<Bool> & FlagResolver Edge Case Tests")
 struct FlagResolverEdgeCaseTests {
 
     @Test("Leaf titles are declared explicitly, not derived")
     func titles() {
-        #expect(FeatureFlagLeaf.orders.field.title == "Orders")
-        #expect(FeatureFlagLeaf.creditSales.field.title == "Billing · Credit Sales")
-        #expect(FeatureFlag.minAppVersion.title == "Min App Version")
+        #expect(FeatureFlag<Bool>.orders.title == "Orders")
+        #expect(FeatureFlag<Bool>.creditSales.title == "Billing · Credit Sales")
+        #expect(FeatureFlag<String>.minAppVersion.title == "Min App Version")
     }
 
     @Test("Leaf keys are unique")
     func uniqueLeafKeys() {
-        let keys = FeatureFlagLeaf.allLeaves.map(\.field.key)
+        let keys = RemoteConfigCatalog.allLeaves.map(\.key)
         #expect(Set(keys).count == keys.count)
     }
 
     @Test("Only auth, kill and scalar flags are app-only")
     func appOnly() {
-        #expect(FeatureFlagLeaf.authGoogle.group.isAppOnly)
-        #expect(FeatureFlagLeaf.killSyncWrites.group.isAppOnly)
-        #expect(FeatureFlag.minAppVersion.isAppOnly)
-        #expect(!FeatureFlagLeaf.creditSales.group.isAppOnly)
-        #expect(!FeatureFlagLeaf.orders.group.isAppOnly)
+        #expect(FeatureFlag<Bool>.authGoogle.isAppOnly)
+        #expect(FeatureFlag<Bool>.killSyncWrites.isAppOnly)
+        #expect(FeatureFlag<String>.minAppVersion.isAppOnly)
+        #expect(!FeatureFlag<Bool>.creditSales.isAppOnly)
+        #expect(!FeatureFlag<Bool>.orders.isAppOnly)
     }
 
     @Test("Opt-in flags ship off")
     func compiledOff() {
-        for leaf in [FeatureFlagLeaf.warranty, .bluetoothPrinting, .killSyncWrites, .authGoogle, .authApple, .authPhoneOTP] {
-            #expect(!leaf.field.defaultValue)
+        for leaf in [FeatureFlag<Bool>.warranty, .bluetoothPrinting, .killSyncWrites, .authGoogle, .authApple, .authPhoneOTP] {
+            #expect(!leaf.defaultValue)
         }
     }
 
     @Test("App value overrides the compiled default for app-only flags")
     func appOnlyOverride() {
-        let leaf = FeatureFlagLeaf.authGoogle
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.authGoogle
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           app: ["auth.google": true], org: ["auth.google": false])
         #expect(result.isOn)
         #expect(result.source == .app)
@@ -51,9 +51,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Store can switch a flag off and wins the source over later role")
     func storeThenRole() {
-        let leaf = FeatureFlagLeaf.returns
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.returns
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           store: ["billing.returns": false], role: ["billing.returns": false])
         #expect(!result.isOn)
         #expect(result.source == .store)
@@ -61,9 +61,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Role switches off when the store left it on")
     func roleOff() {
-        let leaf = FeatureFlagLeaf.returns
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.returns
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           store: ["billing.returns": true], role: ["billing.returns": false])
         #expect(!result.isOn)
         #expect(result.source == .role)
@@ -71,9 +71,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Store and role cannot switch an off flag on")
     func lowerLevelsCannotEnable() {
-        let leaf = FeatureFlagLeaf.warranty
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.warranty
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           store: ["billing.warranty": true], role: ["billing.warranty": true])
         #expect(!result.isOn)
         #expect(result.source == .compiled)
@@ -81,9 +81,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Org value equal to the current value changes nothing")
     func orgSameValue() {
-        let leaf = FeatureFlagLeaf.returns
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.returns
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           org: ["billing.returns": true])
         #expect(result.isOn)
         #expect(result.source == .compiled)
@@ -91,9 +91,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Org opt-in is blocked when the app explicitly sets the flag off")
     func orgOptInBlockedByApp() {
-        let leaf = FeatureFlagLeaf.warranty
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.warranty
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           app: ["billing.warranty": false], org: ["billing.warranty": true])
         #expect(!result.isOn)
         #expect(result.source == .app)
@@ -101,9 +101,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Org cannot re-enable what the app turned off even for default-on flags")
     func orgCannotReenable() {
-        let leaf = FeatureFlagLeaf.returns
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.returns
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           app: ["billing.returns": false], org: ["billing.returns": true])
         #expect(!result.isOn)
         #expect(result.source == .app)
@@ -111,9 +111,9 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("Org opt-in on then store switches it off")
     func orgOnStoreOff() {
-        let leaf = FeatureFlagLeaf.warranty
-        let result = FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                                          compiledDefault: leaf.field.defaultValue,
+        let leaf = FeatureFlag<Bool>.warranty
+        let result = FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                                          compiledDefault: leaf.defaultValue,
                                           org: ["billing.warranty": true], store: ["billing.warranty": false])
         #expect(!result.isOn)
         #expect(result.source == .store)
@@ -121,8 +121,8 @@ struct FlagResolverEdgeCaseTests {
 
     @Test("FlagResolution and source compare by value")
     func equality() {
-        let leaf = FeatureFlagLeaf.orders
-        let resolve = { FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly, compiledDefault: leaf.field.defaultValue) }
+        let leaf = FeatureFlag<Bool>.orders
+        let resolve = { FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly, compiledDefault: leaf.defaultValue) }
         #expect(resolve() == resolve())
         #expect(FlagSource.allCasesRawValues == ["compiled", "app", "org", "store", "role"])
     }

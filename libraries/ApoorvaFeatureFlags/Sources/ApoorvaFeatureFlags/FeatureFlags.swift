@@ -5,92 +5,79 @@
 
 import Foundation
 
-/// One bool-valued field inside an object-kind `FeatureFlag`'s group (e.g. `billing.credit_sales`
-/// inside the `billing` group). `key` is the org/store/role storage key — unchanged from the
-/// pre-grouping flag catalogue, so `OrgSettings.Flags`/`Vertical.defaultFlags` need no migration.
-public struct FeatureFlagLeafField: Sendable, Hashable {
-    public let key: String
-    public let jsonFieldName: String
-    public let title: String
-    public let defaultValue: Bool
+/// Every bool leaf field, declared once as `FeatureFlag<Bool>` with the exact same static names the
+/// old per-leaf `FeatureFlag` enum cases used, so existing call sites (`session.isOn(.creditSales)`)
+/// keep compiling — Swift infers `FeatureFlag<Bool>` from `isOn`'s parameter type. `key` is the
+/// org/store/role storage key, unchanged from the pre-grouping flag catalogue, so `OrgSettings.Flags`/
+/// `Vertical.defaultFlags` need no migration.
+public extension FeatureFlag where Value == Bool {
+    static let creditSales = FeatureFlag(key: "billing.credit_sales", title: "Billing · Credit Sales", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "credit_sales")
+    static let returns = FeatureFlag(key: "billing.returns", title: "Billing · Returns", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "returns")
+    static let holdBills = FeatureFlag(key: "billing.hold_bills", title: "Billing · Hold Bills", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "hold_bills")
+    static let splitPayment = FeatureFlag(key: "billing.split_payment", title: "Billing · Split Payment", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "split_payment")
+    static let staffCommission = FeatureFlag(key: "billing.staff_commission", title: "Billing · Staff Commission", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "staff_commission")
+    static let calculatorMode = FeatureFlag(key: "billing.calculator_mode", title: "Billing · Calculator Mode", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "calculator_mode")
+    static let wholesalePrice = FeatureFlag(key: "billing.wholesale_price", title: "Billing · Wholesale Price", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "billing", jsonFieldName: "wholesale_price")
+    static let warranty = FeatureFlag(key: "billing.warranty", title: "Billing · Warranty", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "billing", jsonFieldName: "warranty")
 
-    public init(key: String, jsonFieldName: String, title: String, defaultValue: Bool) {
-        self.key = key
-        self.jsonFieldName = jsonFieldName
-        self.title = title
-        self.defaultValue = defaultValue
-    }
-}
+    static let bluetoothPrinting = FeatureFlag(key: "printing.bluetooth", title: "Printing · Bluetooth", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "printing", jsonFieldName: "bluetooth")
 
-/// Identifies one leaf field within its owning group `FeatureFlag` — what `AppSession.isOn(_:)`/
-/// `.access(_:)` take. Declared as static members below with the exact names the old per-leaf
-/// `FeatureFlag` enum cases used, so existing call sites (`session.isOn(.creditSales)`) keep compiling.
-public struct FeatureFlagLeaf: Sendable, Hashable {
-    public let group: FeatureFlag
-    public let field: FeatureFlagLeafField
+    static let inventoryEdit = FeatureFlag(key: "inventory.edit", title: "Inventory · Edit", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "inventory", jsonFieldName: "edit")
 
-    public init(group: FeatureFlag, field: FeatureFlagLeafField) {
-        self.group = group
-        self.field = field
-    }
+    static let insightsView = FeatureFlag(key: "insights.view", title: "Insights · View", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "insights", jsonFieldName: "view")
+    static let insightsExport = FeatureFlag(key: "insights.export", title: "Insights · Export", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "insights", jsonFieldName: "export")
 
-    public static func == (lhs: FeatureFlagLeaf, rhs: FeatureFlagLeaf) -> Bool { lhs.field.key == rhs.field.key }
-    public func hash(into hasher: inout Hasher) { hasher.combine(field.key) }
-}
+    static let orders = FeatureFlag(key: "orders", title: "Orders", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "orders", jsonFieldName: "enabled")
+    static let suppliers = FeatureFlag(key: "suppliers", title: "Suppliers", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "suppliers", jsonFieldName: "enabled")
+    static let expenses = FeatureFlag(key: "expenses", title: "Expenses", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "expenses", jsonFieldName: "enabled")
 
-public extension FeatureFlagLeaf {
-    static let creditSales = FeatureFlagLeaf(group: .billing, field: BillingFlags.creditSalesField)
-    static let returns = FeatureFlagLeaf(group: .billing, field: BillingFlags.returnsField)
-    static let holdBills = FeatureFlagLeaf(group: .billing, field: BillingFlags.holdBillsField)
-    static let splitPayment = FeatureFlagLeaf(group: .billing, field: BillingFlags.splitPaymentField)
-    static let staffCommission = FeatureFlagLeaf(group: .billing, field: BillingFlags.staffCommissionField)
-    static let calculatorMode = FeatureFlagLeaf(group: .billing, field: BillingFlags.calculatorModeField)
-    static let wholesalePrice = FeatureFlagLeaf(group: .billing, field: BillingFlags.wholesalePriceField)
-    static let warranty = FeatureFlagLeaf(group: .billing, field: BillingFlags.warrantyField)
+    static let staffAttendance = FeatureFlag(key: "staff.attendance", title: "Staff · Attendance", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "staff", jsonFieldName: "attendance")
 
-    static let bluetoothPrinting = FeatureFlagLeaf(group: .printing, field: PrintingFlags.bluetoothField)
+    static let offersMessages = FeatureFlag(key: "offers.messages", title: "Offers · Messages", kind: .bool,
+        isAppOnly: false, defaultValue: true, groupKey: "offers", jsonFieldName: "messages")
 
-    static let inventoryEdit = FeatureFlagLeaf(group: .inventory, field: InventoryFlags.editField)
+    static let summaryWhatsAppAuto = FeatureFlag(key: "summary.whatsapp_auto", title: "Summary · WhatsApp Auto", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "summary", jsonFieldName: "whatsapp_auto")
 
-    static let insightsView = FeatureFlagLeaf(group: .insights, field: InsightsFlags.viewField)
-    static let insightsExport = FeatureFlagLeaf(group: .insights, field: InsightsFlags.exportField)
+    static let planStaffAccounts = FeatureFlag(key: "plan.staff_accounts", title: "Plan · Staff Accounts", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "plan", jsonFieldName: "staff_accounts")
+    static let planReportsExport = FeatureFlag(key: "plan.reports_export", title: "Plan · Reports Export", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "plan", jsonFieldName: "reports_export")
+    static let planPackages = FeatureFlag(key: "plan.packages", title: "Plan · Packages", kind: .bool,
+        isAppOnly: false, defaultValue: false, groupKey: "plan", jsonFieldName: "packages")
 
-    static let orders = FeatureFlagLeaf(group: .orders, field: OrdersFlags.enabledField)
-    static let suppliers = FeatureFlagLeaf(group: .suppliers, field: SuppliersFlags.enabledField)
-    static let expenses = FeatureFlagLeaf(group: .expenses, field: ExpensesFlags.enabledField)
+    static let killSyncWrites = FeatureFlag(key: "kill.sync_writes", title: "Kill · Sync Writes", kind: .bool,
+        isAppOnly: true, defaultValue: false, groupKey: "kill", jsonFieldName: "sync_writes")
 
-    static let staffAttendance = FeatureFlagLeaf(group: .staff, field: StaffFlags.attendanceField)
-
-    static let offersMessages = FeatureFlagLeaf(group: .offers, field: OffersFlags.messagesField)
-
-    static let summaryWhatsAppAuto = FeatureFlagLeaf(group: .summary, field: SummaryFlags.whatsAppAutoField)
-
-    static let planStaffAccounts = FeatureFlagLeaf(group: .plan, field: PlanFlags.staffAccountsField)
-    static let planReportsExport = FeatureFlagLeaf(group: .plan, field: PlanFlags.reportsExportField)
-    static let planPackages = FeatureFlagLeaf(group: .plan, field: PlanFlags.packagesField)
-
-    static let killSyncWrites = FeatureFlagLeaf(group: .kill, field: KillFlags.syncWritesField)
-
-    static let authPhoneOTP = FeatureFlagLeaf(group: .auth, field: AuthFlags.phoneOTPField)
-    static let authEmailPassword = FeatureFlagLeaf(group: .auth, field: AuthFlags.emailPasswordField)
-    static let authGoogle = FeatureFlagLeaf(group: .auth, field: AuthFlags.googleField)
-    static let authApple = FeatureFlagLeaf(group: .auth, field: AuthFlags.appleField)
-    static let authEmailVerificationRequired = FeatureFlagLeaf(group: .auth, field: AuthFlags.emailVerificationRequiredField)
-    static let authRegistrationsOpen = FeatureFlagLeaf(group: .auth, field: AuthFlags.registrationsOpenField)
-
-    static let allLeaves: [FeatureFlagLeaf] = [
-        .creditSales, .returns, .holdBills, .splitPayment, .staffCommission, .calculatorMode, .wholesalePrice, .warranty,
-        .bluetoothPrinting,
-        .inventoryEdit,
-        .insightsView, .insightsExport,
-        .orders, .suppliers, .expenses,
-        .staffAttendance,
-        .offersMessages,
-        .summaryWhatsAppAuto,
-        .planStaffAccounts, .planReportsExport, .planPackages,
-        .killSyncWrites,
-        .authPhoneOTP, .authEmailPassword, .authGoogle, .authApple, .authEmailVerificationRequired, .authRegistrationsOpen
-    ]
+    static let authPhoneOTP = FeatureFlag(key: "auth.phone_otp", title: "Auth · Phone OTP", kind: .bool,
+        isAppOnly: true, defaultValue: false, groupKey: "auth", jsonFieldName: "phone_otp")
+    static let authEmailPassword = FeatureFlag(key: "auth.email_password", title: "Auth · Email Password", kind: .bool,
+        isAppOnly: true, defaultValue: true, groupKey: "auth", jsonFieldName: "email_password")
+    static let authGoogle = FeatureFlag(key: "auth.google", title: "Auth · Google", kind: .bool,
+        isAppOnly: true, defaultValue: false, groupKey: "auth", jsonFieldName: "google")
+    static let authApple = FeatureFlag(key: "auth.apple", title: "Auth · Apple", kind: .bool,
+        isAppOnly: true, defaultValue: false, groupKey: "auth", jsonFieldName: "apple")
+    static let authEmailVerificationRequired = FeatureFlag(key: "auth.email_verification_required",
+        title: "Auth · Email Verification Required", kind: .bool, isAppOnly: true, defaultValue: true,
+        groupKey: "auth", jsonFieldName: "email_verification_required")
+    static let authRegistrationsOpen = FeatureFlag(key: "auth.registrations_open", title: "Auth · Registrations Open",
+        kind: .bool, isAppOnly: true, defaultValue: true, groupKey: "auth", jsonFieldName: "registrations_open")
 }
 
 public enum FlagSource: String, Sendable, Equatable {

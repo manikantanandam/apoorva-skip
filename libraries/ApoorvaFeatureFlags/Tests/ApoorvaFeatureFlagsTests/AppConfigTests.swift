@@ -16,7 +16,7 @@ struct AppConfigTests {
 
     @Test func stringReturnsRemoteValue() {
         let service = NoOpRemoteConfigService()
-        service.setDefaults([FeatureFlag.minAppVersion.key: .string("2.4.0")])
+        service.setDefaults([FeatureFlag<String>.minAppVersion.key: .string("2.4.0")])
         let config = AppConfig(service: service)
 
         #expect(config.minAppVersion == "2.4.0")
@@ -36,7 +36,7 @@ struct AppConfigTests {
     @Test func boolFallsBackToCompiledDefaultWhenModuleGroupMissing() {
         let config = AppConfig(service: NoOpRemoteConfigService())
 
-        #expect(config.bool(.suppliers) == FeatureFlagLeaf.suppliers.field.defaultValue)
+        #expect(config.bool(.suppliers) == FeatureFlag<Bool>.suppliers.defaultValue)
     }
 
     @Test func boolReadsGroupedRemoteValue() {
@@ -50,7 +50,7 @@ struct AppConfigTests {
     @Test func boolFallsBackToCompiledDefaultWhenGroupMissing() {
         let config = AppConfig(service: NoOpRemoteConfigService())
 
-        #expect(config.bool(.holdBills) == FeatureFlagLeaf.holdBills.field.defaultValue)
+        #expect(config.bool(.holdBills) == FeatureFlag<Bool>.holdBills.defaultValue)
     }
 
     @Test func boolFallsBackToCompiledDefaultWhenGroupMissesField() {
@@ -59,7 +59,7 @@ struct AppConfigTests {
         service.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": false]))])
         let config = AppConfig(service: service)
 
-        #expect(config.bool(.returns) == FeatureFlagLeaf.returns.field.defaultValue)
+        #expect(config.bool(.returns) == FeatureFlag<Bool>.returns.defaultValue)
     }
 
     @Test func objectReadsRemoteValue() {
@@ -69,23 +69,23 @@ struct AppConfigTests {
         service.setDefaults(["billing": .json(try! JSONEncoder().encode(remote))])
         let config = AppConfig(service: service)
 
-        #expect(!config.object(.billing, as: BillingFlags.self).holdBills)
+        #expect(!config.object(FeatureFlag<BillingFlags>.billing).holdBills)
     }
 
     /// A partial JSON object (missing a required field) fails to decode as the concrete type, so
-    /// `object(_:as:)` falls back to the compiled default rather than throwing.
+    /// `object(_:)` falls back to the compiled default rather than throwing.
     @Test func objectFallsBackToCompiledDefaultWhenRemoteJSONIsPartial() {
         let service = NoOpRemoteConfigService()
         service.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": false]))])
         let config = AppConfig(service: service)
 
-        #expect(config.object(.billing, as: BillingFlags.self) == BillingFlags.compiledDefault)
+        #expect(config.object(FeatureFlag<BillingFlags>.billing) == BillingFlags.compiledDefault)
     }
 
     @Test func objectFallsBackToCompiledDefaultWhenGroupMissing() {
         let config = AppConfig(service: NoOpRemoteConfigService())
 
-        #expect(config.object(.billing, as: BillingFlags.self) == BillingFlags.compiledDefault)
+        #expect(config.object(FeatureFlag<BillingFlags>.billing) == BillingFlags.compiledDefault)
     }
 
     @Test func numberFallsBackToCompiledDefaultWhenNoRemoteValue() {
@@ -96,7 +96,7 @@ struct AppConfigTests {
 
     @Test func numberReadsRemoteValue() {
         let service = NoOpRemoteConfigService()
-        service.setDefaults([FeatureFlag.syncIntervalSec.key: .number(60)])
+        service.setDefaults([FeatureFlag<Double>.syncIntervalSec.key: .number(60)])
         let config = AppConfig(service: service)
 
         #expect(config.number(.syncIntervalSec) == 60)

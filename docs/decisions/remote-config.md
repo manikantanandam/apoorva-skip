@@ -166,6 +166,46 @@ to change if an equally-good design exists that avoids it.
   — blocked by the auto-mode permission classifier in this session; the user needs to run these
   themselves and report back before this is considered verified.
 
+## Update 2026-11-28 (later): unified into one generic `FeatureFlag<Value>` — `FeatureFlagLeaf`/`FeatureFlagLeafField` removed
+
+**Follow-up correction**, same session as the update above: after seeing the first version (separate
+`FeatureFlag` for groups/scalars + `FeatureFlagLeaf`/`FeatureFlagLeafField` for individual bool
+fields), the user asked to drop `FeatureFlagLeafField` and make `FeatureFlag` itself generic. Clarified
+scope first (per the pattern in `[[project_apoorva_remote_config_grouping]]`/`feedback_confirm_grouping_before_deploying`,
+since this repo has a history of reverts here): confirmed the user wants **one** generic type used
+uniformly for both a group and an individual leaf, not two cooperating types.
+
+**Decision:**
+- `FeatureFlag` is now `FeatureFlag<Value: RemoteConfigFlagValue>` (`RemoteConfigCatalog.swift`). A
+  group is `FeatureFlag<BillingFlags>.billing`, a scalar is `FeatureFlag<String>.minAppVersion`, and a
+  leaf is `FeatureFlag<Bool>.creditSales` — the *same* struct, specialized differently. A leaf carries
+  its own `groupKey`/`jsonFieldName` directly (e.g. `"billing"`/`"credit_sales"`) so it needs nothing
+  else to resolve or display itself; these are `nil` for a group or scalar.
+- `RemoteConfigFlagValue` (new protocol: `func asRemoteConfigValue() -> RemoteConfigValue`) is what
+  `Value` is constrained to — `Bool`/`String`/`Double` conform directly, `RemoteConfigObjectValue` (the
+  per-group struct protocol, unchanged otherwise) refines it with a default implementation that
+  JSON-encodes `self`. This replaces the old runtime `kind` switch for computing a compiled default.
+- `FeatureFlagLeaf`/`FeatureFlagLeafField` are gone. A group's `leafFields` static property now pairs
+  a `FeatureFlag<Bool>` directly with its `WritableKeyPath` (`BillingFlags.leafFields: [(field:
+  FeatureFlag<Bool>, path: WritableKeyPath<BillingFlags, Bool>)]`) — one less type, one less level of
+  indirection; the 29 leaf statics (`FeatureFlag<Bool>.creditSales`, etc.) moved into `FeatureFlags.swift`
+  as a `FeatureFlag where Value == Bool` extension, keeping the exact same names so call sites are
+  still untouched.
+- `AnyFeatureFlag` (new protocol) type-erases `FeatureFlag<Value>` for code that must iterate the whole
+  catalogue across different `Value` types (`RemoteConfigCatalog.allGroups: [any AnyFeatureFlag]`).
+  Since every leaf is always `FeatureFlag<Bool>` concretely, `RemoteConfigCatalog.allLeaves` stays a
+  plain `[FeatureFlag<Bool>]` — no existential needed on that hot path (`AdminHomeView.featuresOn`,
+  `AppSession.isOn`).
+- `RemoteConfigCatalog.all` (the old 1:1-per-leaf list) is gone; replaced by `.allGroups` (one per
+  Remote Config parameter) and `.allLeaves` (derived: `allGroups.flatMap(\.objectLeafFields)`).
+- `AppConfig.object<V>(_:)` no longer takes a separate `as: V.Type` — it's inferred from the
+  `FeatureFlag<V>` argument directly (`config.object(.billing)` instead of `config.object(.billing, as:
+  BillingFlags.self)`).
+- Call sites, Firestore (`OrgSettings`/`Vertical.swift`), and the Firebase console parameters are all
+  still untouched by this follow-up, same as the update above.
+- **Not yet run:** same build/test caveat as above — still blocked by auto-mode permissions in this
+  session.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.

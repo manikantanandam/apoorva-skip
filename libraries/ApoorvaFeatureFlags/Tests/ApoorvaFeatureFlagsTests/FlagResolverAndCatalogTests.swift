@@ -7,10 +7,10 @@ import Testing
 import Foundation
 @testable import ApoorvaFeatureFlags
 
-private func resolve(_ leaf: FeatureFlagLeaf, app: [String: Bool] = [:], org: [String: Bool] = [:],
+private func resolve(_ leaf: FeatureFlag<Bool>, app: [String: Bool] = [:], org: [String: Bool] = [:],
                       store: [String: Bool] = [:], role: [String: Bool] = [:]) -> FlagResolution {
-    FlagResolver.resolve(leafKey: leaf.field.key, isAppOnly: leaf.group.isAppOnly,
-                         compiledDefault: leaf.field.defaultValue, app: app, org: org, store: store, role: role)
+    FlagResolver.resolve(leafKey: leaf.key, isAppOnly: leaf.isAppOnly,
+                         compiledDefault: leaf.defaultValue, app: app, org: org, store: store, role: role)
 }
 
 struct FlagResolverTests {
@@ -49,16 +49,16 @@ struct FlagResolverTests {
 
 struct RemoteConfigCatalogTests {
     @Test func includesEveryGroupAsAnObjectKey() {
-        let billing = FeatureFlag.allCases.first { $0.key == "billing" }
+        let billing = RemoteConfigCatalog.allGroups.first { $0.key == "billing" }
         #expect(billing?.kind == .object)
         #expect(billing?.objectLeafFields.map(\.jsonFieldName).contains("hold_bills") == true)
     }
 
-    @Test func minAppVersionIsAFeatureFlagCase() {
-        #expect(FeatureFlag.allCases.contains(.minAppVersion))
-        #expect(FeatureFlag.minAppVersion.kind == .string)
-        #expect(FeatureFlag.minAppVersion.isAppOnly)
-        guard case .string(let def) = FeatureFlag.minAppVersion.value else {
+    @Test func minAppVersionIsInTheCatalogue() {
+        #expect(RemoteConfigCatalog.allGroups.contains { $0.key == FeatureFlag<String>.minAppVersion.key })
+        #expect(FeatureFlag<String>.minAppVersion.kind == .string)
+        #expect(FeatureFlag<String>.minAppVersion.isAppOnly)
+        guard case .string(let def) = FeatureFlag<String>.minAppVersion.compiledValue else {
             Issue.record("expected a string value")
             return
         }
@@ -68,21 +68,21 @@ struct RemoteConfigCatalogTests {
     /// Protects `AdminHomeView.featuresOn`, which only resolves non-app-only leaves through
     /// `FlagResolver` (bool-only) — a leaf whose group forgot to be app-only would break it.
     @Test func everyScalarFlagIsAppOnly() {
-        #expect(FeatureFlag.allCases.allSatisfy { $0.kind == .object || $0.isAppOnly })
+        #expect(RemoteConfigCatalog.allGroups.allSatisfy { $0.kind == .object || $0.isAppOnly })
     }
 
     /// Firebase Remote Config parameter keys can't contain dots — every flag's own key is the
     /// literal Remote Config parameter name, so it must be dot-free or creating it in the console
     /// fails outright.
     @Test func everyParameterKeyIsDotFree() {
-        #expect(FeatureFlag.allCases.allSatisfy { !$0.key.contains(".") })
+        #expect(RemoteConfigCatalog.allGroups.allSatisfy { !$0.key.contains(".") })
     }
 
     /// Every bool leaf lives inside its group's JSON object — never a flat bool parameter of its
     /// own — so a flag's Remote Config parameter never needs its `valueType` changed later, which
     /// would silently break legacy clients reading it via `boolValue(forKey:)` without a forced update.
     @Test func everyBoolLeafBelongsToAnObjectGroup() {
-        #expect(FeatureFlagLeaf.allLeaves.allSatisfy { $0.group.kind == .object })
+        #expect(RemoteConfigCatalog.allLeaves.allSatisfy { $0.groupKey != nil && $0.jsonFieldName != nil })
     }
 
     /// `orders`/`suppliers`/`expenses` are standalone app modules, not a dot-namespace — each gets
@@ -90,9 +90,13 @@ struct RemoteConfigCatalogTests {
     /// a generic shared catch-all, since a module is the more likely place to grow a second
     /// property later (e.g. a delivery-only setting on `orders`).
     @Test func standaloneModulesAreTheirOwnGroup() {
-        for leaf in [FeatureFlagLeaf.orders, .suppliers, .expenses] {
-            #expect(leaf.group.objectLeafFields.count == 1)
-            #expect(leaf.field.jsonFieldName == "enabled")
+        for leaf in [FeatureFlag<Bool>.orders, .suppliers, .expenses] {
+            guard let group = RemoteConfigCatalog.allGroups.first(where: { $0.key == leaf.groupKey }) else {
+                Issue.record("expected a group for \(leaf.key)")
+                continue
+            }
+            #expect(group.objectLeafFields.count == 1)
+            #expect(leaf.jsonFieldName == "enabled")
         }
     }
 

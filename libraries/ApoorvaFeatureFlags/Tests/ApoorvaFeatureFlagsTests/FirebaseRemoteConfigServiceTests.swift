@@ -62,10 +62,10 @@ struct FirebaseRemoteConfigServiceTests {
 
     @Test func resolvedEntriesCoverCatalogueAndUnknownRemoteKeys() {
         let backend = MockRemoteConfigBackend()
-        backend.keys = ["zzz_unknown", "aaa_unknown", FeatureFlag.allCases[0].key]
+        backend.keys = ["zzz_unknown", "aaa_unknown", RemoteConfigCatalog.allGroups[0].key]
         backend.values["aaa_unknown"] = RemoteConfigValueInfo(bool: false, string: "x", number: 0, data: Data(), source: .remote)
         let entries = FirebaseRemoteConfigService(backend: backend).resolvedEntries()
-        #expect(entries.count == FeatureFlag.allCases.count + 2)
+        #expect(entries.count == RemoteConfigCatalog.allGroups.count + 2)
         let unknown = entries.filter { !$0.isInCatalogue }
         #expect(unknown.map(\.key) == ["aaa_unknown", "zzz_unknown"])
         #expect(unknown.first?.value == "x")
