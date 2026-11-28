@@ -152,8 +152,14 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
                 continuation.finish()
                 return
             }
-            let registration = db.document(path).addSnapshotListener { snapshot, _ in
-                guard let snapshot else { return }
+            let registration = db.document(path).addSnapshotListener { snapshot, error in
+                guard let snapshot else {
+                    // A listener error (e.g. permission denied) otherwise never yields, hanging callers
+                    // that wait on this stream to resolve a session; treat it like a missing document.
+                    logger.error("listen(\(path)) failed:\(error.map(String.init(describing:)) ?? "nil snapshot")")
+                    continuation.yield(nil)
+                    return
+                }
                 continuation.yield(snapshot.exists ? StoreDocument(id: snapshot.documentID, data: snapshot.data() ?? [:]) : nil)
             }
             let listener = SendableListener(value: registration)
