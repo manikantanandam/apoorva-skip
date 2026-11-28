@@ -27,13 +27,13 @@ struct RemoteConfigCatalogDefaultsTests {
 
     @Test func buildsOneJSONDefaultPerStandaloneModule() {
         let defaults = RemoteConfigCatalogDefaults.make()
-        for leaf in [FeatureFlag<Bool>.orders, .suppliers, .expenses] {
-            guard let groupKey = leaf.groupKey, case .json(let data) = defaults[groupKey] else {
-                Issue.record("expected a json default for \(leaf.groupKey ?? leaf.key)")
+        for key in ["orders", "suppliers", "expenses"] {
+            guard case .json(let data) = defaults[key] else {
+                Issue.record("expected a json default for \(key)")
                 continue
             }
             let fields = try! JSONDecoder().decode([String: Bool].self, from: data)
-            #expect(fields == ["enabled": leaf.defaultValue])
+            #expect(fields == ["enabled": true])
         }
     }
 
@@ -43,10 +43,8 @@ struct RemoteConfigCatalogDefaultsTests {
             Issue.record("expected a json default for the billing group")
             return
         }
-        let decoded = try! JSONDecoder().decode(BillingFlags.self, from: data)
-        #expect(decoded == BillingFlags.compiledDefault)
-        #expect(decoded.holdBills == FeatureFlag<Bool>.holdBills.defaultValue)
-        #expect(decoded.warranty == FeatureFlag<Bool>.warranty.defaultValue)
+        let decoded = try! JSONDecoder().decode(BillingConfig.self, from: data)
+        #expect(decoded == BillingConfig.compiledDefault)
 
         // No flat "billing.hold_bills" key exists — Remote Config rejects dots in parameter names.
         #expect(defaults["billing.hold_bills"] == nil)

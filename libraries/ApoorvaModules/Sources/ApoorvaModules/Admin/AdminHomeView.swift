@@ -26,8 +26,15 @@ public struct AdminHomeView: View {
         self.onSelect = onSelect
     }
 
+    /// Count of "on" fields across the non-app-only groups (auth/kill are app-only and excluded,
+    /// matching the old behavior of only counting org/store/role-overridable flags).
     private var featuresOn: Int {
-        RemoteConfigCatalog.allLeaves.filter { !$0.isAppOnly && session.isOn($0) }.count
+        [session.billingFlags.trueFieldCount, session.printingFlags.trueFieldCount,
+         session.inventoryFlags.trueFieldCount, session.insightsFlags.trueFieldCount,
+         session.staffFlags.trueFieldCount, session.offersFlags.trueFieldCount,
+         session.summaryFlags.trueFieldCount, session.planFlags.trueFieldCount,
+         session.ordersFlags.trueFieldCount, session.suppliersFlags.trueFieldCount,
+         session.expensesFlags.trueFieldCount].reduce(0, +)
     }
 
     public var body: some View {

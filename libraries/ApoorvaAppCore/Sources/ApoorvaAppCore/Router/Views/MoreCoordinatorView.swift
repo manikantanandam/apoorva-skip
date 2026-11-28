@@ -217,7 +217,7 @@ struct MoreCoordinatorView: View {
 
     @ViewBuilder
     private func inventoryDestination(for route: InventoryRoute) -> some View {
-        let canEdit = session.can(.editInventory) && session.isOn(.inventoryEdit)
+        let canEdit = session.can(.editInventory) && session.inventoryFlags.edit
         switch route {
         case .list:
             Retained(container.modulesContainer.makeInventoryViewModel()) { viewModel in
@@ -235,14 +235,14 @@ struct MoreCoordinatorView: View {
             }
         case .add:
             Retained(container.modulesContainer.makeItemFormViewModel(itemId: nil)) { viewModel in
-                ItemFormView(viewModel: viewModel, showsWholesale: session.isOn(.wholesalePrice), showsWarranty: session.isOn(.warranty)) { item in
+                ItemFormView(viewModel: viewModel, showsWholesale: session.billingFlags.wholesalePrice, showsWarranty: session.billingFlags.warranty) { item in
                     coordinator.pop()
                     coordinator.push(.stock(.inventory(.item(itemId: item.id))))
                 }
             }
         case .edit(let itemId):
             Retained(container.modulesContainer.makeItemFormViewModel(itemId: itemId)) { viewModel in
-                ItemFormView(viewModel: viewModel, showsWholesale: session.isOn(.wholesalePrice), showsWarranty: session.isOn(.warranty),
+                ItemFormView(viewModel: viewModel, showsWholesale: session.billingFlags.wholesalePrice, showsWarranty: session.billingFlags.warranty,
                              onSaved: { _ in coordinator.pop() },
                              onDeleted: { coordinator.path = [.stock(.inventory(.list))] })
             }
@@ -356,7 +356,7 @@ struct MoreCoordinatorView: View {
             Retained(container.modulesContainer.makeInsightsViewModel(session: session)) { viewModel in
                 InsightsView(viewModel: viewModel, tab: insightsTab(for: insightsRoute),
                              isServiceShop: session.vertical.billingStyle == .services,
-                             canExport: session.can(.exportReports) && session.isOn(.insightsExport))
+                             canExport: session.can(.exportReports) && session.insightsFlags.export)
             }
         }
     }
@@ -378,7 +378,7 @@ struct MoreCoordinatorView: View {
         case .staff:
             Retained(container.modulesContainer.makeInsightsViewModel(session: session)) { viewModel in
                 InsightsView(viewModel: viewModel, tab: .staff, isServiceShop: session.vertical.billingStyle == .services,
-                             canExport: session.can(.exportReports) && session.isOn(.insightsExport))
+                             canExport: session.can(.exportReports) && session.insightsFlags.export)
             }
         case .attendance:
             Retained(container.modulesContainer.makeAttendanceViewModel(actorId: session.actorId)) { viewModel in

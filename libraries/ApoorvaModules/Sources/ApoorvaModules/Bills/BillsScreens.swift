@@ -164,7 +164,7 @@ public struct BillDetailView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Edit bill") { guarded(.editSavedBill) { onEdit(sale) } }
-                        if session.isOn(.returns) && !sale.isReturn {
+                        if session.billingFlags.returns && !sale.isReturn {
                             Button("Return / exchange") { guarded(.returns) { onReturn(sale) } }
                         }
                         Button("Cancel bill", role: .destructive) { guarded(.cancelBill) { onCancel(sale) } }

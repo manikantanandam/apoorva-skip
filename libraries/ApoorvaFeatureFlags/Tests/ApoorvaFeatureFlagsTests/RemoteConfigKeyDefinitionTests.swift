@@ -25,21 +25,14 @@ struct FeatureFlagCatalogueTests {
         #expect(def == 30)
     }
 
-    @Test("Object flags carry their leaf fields and a decodable compiled default")
+    @Test("Object flags carry a decodable compiled default config")
     func objectDefaults() {
-        #expect(FeatureFlag<BillingFlags>.billing.objectLeafFields.map(\.jsonFieldName).contains("credit_sales"))
-        guard case .objectJSON(let data) = FeatureFlag<BillingFlags>.billing.compiledValue else {
+        guard case .objectJSON(let data) = FeatureFlag<BillingConfig>.billing.compiledValue else {
             Issue.record("expected an object value for billing")
             return
         }
-        let decoded = try! JSONDecoder().decode(BillingFlags.self, from: data)
-        #expect(decoded == BillingFlags.compiledDefault)
-    }
-
-    @Test("Scalar flags have no leaf fields")
-    func scalarFlagsHaveNoLeafFields() {
-        #expect(FeatureFlag<String>.minAppVersion.objectLeafFields.isEmpty)
-        #expect(FeatureFlag<Double>.syncIntervalSec.objectLeafFields.isEmpty)
+        let decoded = try! JSONDecoder().decode(BillingConfig.self, from: data)
+        #expect(decoded == BillingConfig.compiledDefault)
     }
 
     @Test("Catalog keys are unique")
@@ -48,9 +41,9 @@ struct FeatureFlagCatalogueTests {
         #expect(Set(keys).count == keys.count)
     }
 
-    @Test("Every leaf field key is unique across the whole catalogue")
-    func uniqueLeafKeys() {
-        let keys = RemoteConfigCatalog.allLeaves.map(\.key)
+    @Test("Every bool field within a config has its own overridable storage key")
+    func overridableFieldsAreUnique() {
+        let keys = BillingConfig.overridableFields.map(\.key)
         #expect(Set(keys).count == keys.count)
     }
 }

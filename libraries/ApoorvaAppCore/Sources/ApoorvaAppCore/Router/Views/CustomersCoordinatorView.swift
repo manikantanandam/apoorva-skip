@@ -24,7 +24,7 @@ struct CustomersCoordinatorView: View {
                 onSelectCustomer: { customer in coordinator.push(.detail(phone: customer.phone)) },
                 onAddCustomer: { coordinator.push(.add) },
                 onImport: { coordinator.push(.importContacts) },
-                onOffers: session.isOn(.offersMessages) ? { coordinator.push(.offers) } : nil
+                onOffers: session.offersFlags.messages ? { coordinator.push(.offers) } : nil
             )
             .navigationTitle("Customers")
             .trackScreen("customers")
@@ -59,15 +59,15 @@ struct CustomersCoordinatorView: View {
             }
         case .add:
             Retained(container.modulesContainer.makeCustomerFormViewModel(phone: nil)) { viewModel in
-                CustomerFormView(viewModel: viewModel, showsCredit: session.isOn(.creditSales),
-                                 showsWholesale: session.isOn(.wholesalePrice)) { customer in
+                CustomerFormView(viewModel: viewModel, showsCredit: session.billingFlags.creditSales,
+                                 showsWholesale: session.billingFlags.wholesalePrice) { customer in
                     coordinator.path = [.detail(phone: customer.phone)]
                 }
             }
         case .edit(let phone):
             Retained(container.modulesContainer.makeCustomerFormViewModel(phone: phone)) { viewModel in
-                CustomerFormView(viewModel: viewModel, showsCredit: session.isOn(.creditSales),
-                                 showsWholesale: session.isOn(.wholesalePrice)) { _ in coordinator.pop() }
+                CustomerFormView(viewModel: viewModel, showsCredit: session.billingFlags.creditSales,
+                                 showsWholesale: session.billingFlags.wholesalePrice) { _ in coordinator.pop() }
             }
         case .collect(let phone):
             Retained(container.modulesContainer.makeCollectDueViewModel(phone: phone, actorId: session.actorId)) { viewModel in

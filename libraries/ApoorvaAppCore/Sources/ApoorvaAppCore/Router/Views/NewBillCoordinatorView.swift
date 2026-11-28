@@ -36,14 +36,14 @@ struct NewBillCoordinatorView: View {
 
     private var config: POSConfig {
         // Quick grid is the default (it matches the production app). Swap in the feature flag here once it's named,
-        // e.g. `layout: session.isOn(.<flag>) ? .quickGrid : .standard`.
+        // e.g. `layout: session.billingFlags.<field> ? .quickGrid : .standard`.
         POSConfig(layout: .quickGrid,
                   style: session.vertical.billingStyle,
-                  allowsCalculator: session.isOn(.calculatorMode),
-                  allowsWholesale: session.isOn(.wholesalePrice),
-                  tracksCommission: session.isOn(.staffCommission),
-                  sellsPackages: session.isOn(.planPackages),
-                  allowsHold: session.isOn(.holdBills))
+                  allowsCalculator: session.billingFlags.calculatorMode,
+                  allowsWholesale: session.billingFlags.wholesalePrice,
+                  tracksCommission: session.billingFlags.staffCommission,
+                  sellsPackages: session.planFlags.packages,
+                  allowsHold: session.billingFlags.holdBills)
     }
 
     var body: some View {
@@ -202,7 +202,7 @@ struct NewBillCoordinatorView: View {
         case .lineEdit(let lineId):
             if let line = posViewModel.line(id: lineId) {
                 Retained(container.modulesContainer.makeLineEditViewModel(line: line, isNew: false)) { viewModel in
-                    LineEditView(viewModel: viewModel, showsWarranty: session.isOn(.warranty),
+                    LineEditView(viewModel: viewModel, showsWarranty: session.billingFlags.warranty,
                                  onSave: { item in
                                      posViewModel.addOrUpdate(item)
                                      coordinator.pop()
@@ -221,7 +221,7 @@ struct NewBillCoordinatorView: View {
                     line: CartItem(category: item, mrp: posViewModel.price(of: item) ?? 0, quantity: 1,
                                    warrantyMonths: item.warrantyMonths, lineId: UUID().uuidString),
                     isNew: true)) { viewModel in
-                    LineEditView(viewModel: viewModel, showsWarranty: session.isOn(.warranty),
+                    LineEditView(viewModel: viewModel, showsWarranty: session.billingFlags.warranty,
                                  onSave: { line in
                                      posViewModel.addOrUpdate(line)
                                      coordinator.pop()

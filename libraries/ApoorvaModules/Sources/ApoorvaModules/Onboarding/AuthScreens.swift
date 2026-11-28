@@ -72,7 +72,7 @@ public struct SignInHubView: View {
 
     public var body: some View {
         ScreenScroll {
-            if session.isOn(.authEmailPassword) {
+            if session.authFlags.emailPassword {
                 ManiInputField(label: "Email", text: $login.username, placeholder: "you@shop.in", keyboard: .email)
                     .accessibilityIdentifier(AccessibilityID.EmailSignIn.email)
                 ManiInputField(label: "Password", text: $login.password, isSecure: true)
@@ -88,7 +88,7 @@ public struct SignInHubView: View {
                     login.loginPressed()
                 }
                 .accessibilityIdentifier(AccessibilityID.EmailSignIn.signInButton)
-                if session.isOn(.authRegistrationsOpen) {
+                if session.authFlags.registrationsOpen {
                     Button("No account? Create one", action: onRegister)
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
@@ -105,14 +105,14 @@ public struct SignInHubView: View {
                 }
                 #endif
             }
-            if session.isOn(.authPhoneOTP) {
+            if session.authFlags.phoneOTP {
                 ScreenSubtitle(text: "or use your phone")
                 ManiInputField(label: "Phone number", text: $viewModel.phone, placeholder: "+91 98480 12345", keyboard: .phone)
                 ManiButton("Send OTP", isLoading: viewModel.isWorking) {
                     Task { if await viewModel.sendOTP() { onPhoneOTP(viewModel.phone) } }
                 }
             }
-            if session.isOn(.authGoogle) {
+            if session.authFlags.google {
                 ManiProviderButton(provider: .google, title: "Continue with Google", action: onGoogle)
             }
             if let error = viewModel.errorMessage {
@@ -192,7 +192,7 @@ public struct RegisterView: View {
             ManiButton("Create account", isLoading: viewModel.isWorking, isEnabled: viewModel.canRegister) {
                 Task { if await viewModel.register() { onRegistered() } }
             }
-            if session.isOn(.authGoogle) {
+            if session.authFlags.google {
                 ManiProviderButton(provider: .google, title: "Sign up with Google", action: onGoogle)
             }
         }

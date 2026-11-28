@@ -34,23 +34,11 @@ struct FlagOverridesViewModelTests {
         #expect(viewModel.remoteConfigOverrides == ["orders": "{\"enabled\":false}"])
     }
 
-    /// `orders`/`suppliers`/`expenses` briefly shared a `misc` catch-all before getting their own
-    /// dedicated groups — a value stored at `misc` by that older build is stale now that nothing
-    /// maps to `misc` any more.
-    @Test func staleMiscGroupKeyIsPrunedOnInit() {
-        let tools = StubDeveloperTools()
-        tools.remoteConfigOverrides = ["misc": "{\"orders\":false}"]
-
-        let viewModel = makeViewModel(tools: tools)
-
-        #expect(viewModel.remoteConfigOverrides.isEmpty)
-    }
-
-    /// A grouped flag's own dotted key (e.g. "billing.hold_bills") may have been persisted by a
-    /// pre-grouping build; it's no longer a valid storage key now that siblings share "billing".
+    /// A pre-grouping build's per-field key (e.g. "billing.hold_bills") is no longer a valid
+    /// storage location now that `billing` is the only flag.
     @Test func staleFlatKeyForGroupedFlagIsPrunedOnInit() {
         let tools = StubDeveloperTools()
-        tools.remoteConfigOverrides = [FeatureFlag<Bool>.holdBills.key: "false"]
+        tools.remoteConfigOverrides = ["billing.hold_bills": "false"]
 
         let viewModel = makeViewModel(tools: tools)
 
@@ -62,86 +50,70 @@ struct FlagOverridesViewModelTests {
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        let row = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.orders.key }
-        #expect(row?.remoteDisplayValue == "On")
+        let row = viewModel.remoteConfigRows.first { $0.id == "orders" }
+        #expect(row?.kind == .object)
+        #expect(row?.remoteDisplayValue == "{\"enabled\":true}")
         #expect(row?.isOverridden == false)
-        #expect(row?.effectiveDisplayValue == "On")
+        #expect(row?.effectiveDisplayValue == row?.remoteDisplayValue)
     }
 
     @Test func rowIsOnlyMarkedRemoteWhenFirebaseServesTheKey() {
         let remoteConfig = NoOpRemoteConfigService()
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.orders.key }?.isFromRemote == false)
+        #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isFromRemote == false)
 
         remoteConfig.markRemote(["orders"])
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.orders.key }?.isFromRemote == true)
+        #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isFromRemote == true)
     }
 
-    @Test func groupedFlagReadsFromSharedJSONParameter() {
+    @Test func billingRowReadsItsWholeConfigFromOneJSONParameter() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": false, "returns": true]))])
+        var config = BillingConfig.compiledDefault
+        config.holdBills = false
+        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(config))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.holdBills.key }?.remoteDisplayValue == "Off")
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.returns.key }?.remoteDisplayValue == "On")
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }
+        let decoded = try! JSONDecoder().decode(BillingConfig.self, from: row!.remoteDisplayValue.data(using: .utf8)!)
+        #expect(decoded == config)
     }
 
-    @Test func isFromRemoteIsSharedAcrossGroupSiblings() {
+    @Test func overridingTheWholeGroupMarksItOverridden() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": true, "returns": true]))])
-        let viewModel = makeViewModel(remoteConfig: remoteConfig)
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.holdBills.key }?.isFromRemote == false)
-
-        remoteConfig.markRemote(["billing"])
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.holdBills.key }?.isFromRemote == true)
-        #expect(viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.returns.key }?.isFromRemote == true)
-    }
-
-    @Test func overridingOneGroupedFieldDoesNotMarkSiblingAsOverridden() {
-        let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": true, "returns": true]))])
+        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.compiledDefault))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.holdBills.key, value: "false")
+        var overridden = BillingConfig.compiledDefault
+        overridden.holdBills = false
+        let overrideJSON = String(data: try! JSONEncoder().encode(overridden), encoding: .utf8)!
 
-        let holdBillsRow = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.holdBills.key }
-        let returnsRow = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.returns.key }
-        #expect(holdBillsRow?.isOverridden == true)
-        #expect(holdBillsRow?.effectiveDisplayValue == "Off")
-        #expect(returnsRow?.isOverridden == false)
-        #expect(returnsRow?.effectiveDisplayValue == "On")
+        #expect(viewModel.setRemoteConfigOverride(for: viewModel.remoteConfigRows.first { $0.id == "billing" }!, rawValue: overrideJSON))
+
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }
+        #expect(row?.isOverridden == true)
+        #expect(row?.effectiveDisplayValue == overrideJSON)
     }
 
-    @Test func clearingOneGroupedOverridePreservesSiblingOverride() {
+    @Test func objectOverrideRejectsInvalidJSON() {
+        let viewModel = makeViewModel()
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+
+        #expect(!viewModel.setRemoteConfigOverride(for: row, rawValue: "not json"))
+        #expect(viewModel.remoteConfigRows.first { $0.id == "billing" }?.isOverridden == false)
+    }
+
+    /// Feeding a row's own displayed remote value back as the override is a no-op — this covers the
+    /// object-kind path the same way `stringOverrideEqualToRemoteValueIsNotStored` covers scalars,
+    /// without depending on JSON key-order/formatting matching some independently-built string.
+    @Test func objectOverrideEqualToRemoteValueIsNotStored() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": true, "returns": true]))])
+        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.compiledDefault))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
 
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.holdBills.key, value: "false")
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.returns.key, value: "false")
-
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.holdBills.key, value: nil)
-
-        let holdBillsRow = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.holdBills.key }
-        let returnsRow = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.returns.key }
-        #expect(holdBillsRow?.isOverridden == false)
-        #expect(holdBillsRow?.effectiveDisplayValue == "On")
-        #expect(returnsRow?.isOverridden == true)
-        #expect(returnsRow?.effectiveDisplayValue == "Off")
-    }
-
-    @Test func overridingGroupedFlagBackToBaselineClearsTheOverride() {
-        let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(["hold_bills": true, "returns": true]))])
-        let tools = StubDeveloperTools()
-        let viewModel = makeViewModel(remoteConfig: remoteConfig, tools: tools)
-
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.holdBills.key, value: "false")
-        #expect(tools.remoteConfigOverrides["billing"] != nil)
-
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.holdBills.key, value: "true")
-        #expect(tools.remoteConfigOverrides["billing"] == nil)
+        #expect(viewModel.setRemoteConfigOverride(for: row, rawValue: row.remoteDisplayValue))
+        #expect(viewModel.remoteConfigRows.first { $0.id == "billing" }?.isOverridden == false)
     }
 
     @Test func onChangeFiresWhenOverridesChange() async {
@@ -161,11 +133,11 @@ struct FlagOverridesViewModelTests {
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.orders.key, value: "false")
-        let row = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.orders.key }
-        #expect(row?.remoteDisplayValue == "On")
+        viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":false}")
+        let row = viewModel.remoteConfigRows.first { $0.id == "orders" }
+        #expect(row?.remoteDisplayValue == "{\"enabled\":true}")
         #expect(row?.isOverridden == true)
-        #expect(row?.effectiveDisplayValue == "Off")
+        #expect(row?.effectiveDisplayValue == "{\"enabled\":false}")
     }
 
     @Test func overridingBackToRemoteValueClearsTheOverride() {
@@ -173,13 +145,12 @@ struct FlagOverridesViewModelTests {
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let tools = StubDeveloperTools()
         let viewModel = makeViewModel(remoteConfig: remoteConfig, tools: tools)
-        let key = FeatureFlag<Bool>.orders.key
 
-        viewModel.setRemoteConfigOverride(key, value: "false")
-        #expect(viewModel.remoteConfigRows.first { $0.id == key }?.isOverridden == true)
+        viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":false}")
+        #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isOverridden == true)
 
-        viewModel.setRemoteConfigOverride(key, value: "true")
-        #expect(viewModel.remoteConfigRows.first { $0.id == key }?.isOverridden == false)
+        viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":true}")
+        #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isOverridden == false)
         #expect(tools.remoteConfigOverrides.isEmpty)
     }
 
@@ -203,7 +174,7 @@ struct FlagOverridesViewModelTests {
         let viewModel = FlagOverridesViewModel(tools: StubDeveloperTools(), remoteConfigService: remoteConfig,
                                                onChange: { changes += 1 })
 
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.orders.key, value: "true")
+        viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":true}")
 
         #expect(changes == 1)
     }
@@ -213,11 +184,11 @@ struct FlagOverridesViewModelTests {
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        viewModel.setRemoteConfigOverride(FeatureFlag<Bool>.orders.key, value: "false")
+        viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":false}")
         viewModel.resetRemoteConfigOverrides()
-        let row = viewModel.remoteConfigRows.first { $0.id == FeatureFlag<Bool>.orders.key }
+        let row = viewModel.remoteConfigRows.first { $0.id == "orders" }
         #expect(row?.isOverridden == false)
-        #expect(row?.effectiveDisplayValue == "On")
+        #expect(row?.effectiveDisplayValue == "{\"enabled\":true}")
     }
 
     @Test func nonBoolKeyRejectsInvalidOverride() {

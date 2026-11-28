@@ -142,45 +142,41 @@ public final class AppSession {
         return effective.isActive && effective.status != "invited"
     }
 
-    public func isOn(_ leaf: FeatureFlag<Bool>) -> Bool {
-        resolution(of: leaf).isOn
-    }
-
-    public func resolution(of leaf: FeatureFlag<Bool>) -> FlagResolution {
-        var appFlags = platform.flags
-        appFlags[leaf.key] = config.bool(leaf)
-        return FlagResolver.resolve(leafKey: leaf.key,
-                             isAppOnly: leaf.isAppOnly,
-                             compiledDefault: leaf.defaultValue,
-                             app: appFlags,
-                             org: settings.flags.org,
-                             store: settings.flags.stores[currentStoreId] ?? [:],
-                             role: settings.flags.roles[role.rawValue] ?? [:])
-    }
-
-    /// The whole group's value, each field resolved through the same org/store/role precedence as
-    /// `isOn(_:)` — for a call site that wants several fields from one group at once.
+    /// The whole group's config, each bool field resolved through org/store/role precedence
+    /// (`FlagResolver`, keyed internally by the field's pre-existing Firestore storage key —
+    /// never exposed as a public per-field flag).
     private func resolvedObject<V: RemoteConfigObjectValue>(_ flag: FeatureFlag<V>) -> V {
         var value = config.object(flag)
-        for (field, path) in V.leafFields {
-            value[keyPath: path] = resolution(of: field).isOn
+        var appFlags = platform.flags
+        for (key, path) in V.overridableFields {
+            appFlags[key] = value[keyPath: path]
+        }
+        for (key, path) in V.overridableFields {
+            let resolution = FlagResolver.resolve(leafKey: key,
+                                                  isAppOnly: flag.isAppOnly,
+                                                  compiledDefault: V.compiledDefault[keyPath: path],
+                                                  app: appFlags,
+                                                  org: settings.flags.org,
+                                                  store: settings.flags.stores[currentStoreId] ?? [:],
+                                                  role: settings.flags.roles[role.rawValue] ?? [:])
+            value[keyPath: path] = resolution.isOn
         }
         return value
     }
 
-    public var authFlags: AuthFlags { resolvedObject(.auth) }
-    public var billingFlags: BillingFlags { resolvedObject(.billing) }
-    public var printingFlags: PrintingFlags { resolvedObject(.printing) }
-    public var inventoryFlags: InventoryFlags { resolvedObject(.inventory) }
-    public var insightsFlags: InsightsFlags { resolvedObject(.insights) }
-    public var staffFlags: StaffFlags { resolvedObject(.staff) }
-    public var offersFlags: OffersFlags { resolvedObject(.offers) }
-    public var summaryFlags: SummaryFlags { resolvedObject(.summary) }
-    public var planFlags: PlanFlags { resolvedObject(.plan) }
-    public var killFlags: KillFlags { resolvedObject(.kill) }
-    public var ordersFlags: OrdersFlags { resolvedObject(.orders) }
-    public var suppliersFlags: SuppliersFlags { resolvedObject(.suppliers) }
-    public var expensesFlags: ExpensesFlags { resolvedObject(.expenses) }
+    public var authFlags: AuthConfig { resolvedObject(.auth) }
+    public var billingFlags: BillingConfig { resolvedObject(.billing) }
+    public var printingFlags: PrintingConfig { resolvedObject(.printing) }
+    public var inventoryFlags: InventoryConfig { resolvedObject(.inventory) }
+    public var insightsFlags: InsightsConfig { resolvedObject(.insights) }
+    public var staffFlags: StaffConfig { resolvedObject(.staff) }
+    public var offersFlags: OffersConfig { resolvedObject(.offers) }
+    public var summaryFlags: SummaryConfig { resolvedObject(.summary) }
+    public var planFlags: PlanConfig { resolvedObject(.plan) }
+    public var killFlags: KillConfig { resolvedObject(.kill) }
+    public var ordersFlags: OrdersConfig { resolvedObject(.orders) }
+    public var suppliersFlags: SuppliersConfig { resolvedObject(.suppliers) }
+    public var expensesFlags: ExpensesConfig { resolvedObject(.expenses) }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {
@@ -190,15 +186,6 @@ public final class AppSession {
 
     public func access(_ permission: Permission) -> AccessDecision {
         can(permission) ? .allowed : .locked(reason: "\(permission.title) isn't allowed for the \(role.title) role. Ask your owner for access.")
-    }
-
-    public func access(_ leaf: FeatureFlag<Bool>) -> AccessDecision {
-        let resolution = resolution(of: leaf)
-        guard !resolution.isOn else { return .allowed }
-        if leaf.key.hasPrefix("plan.") {
-            return .locked(reason: "This is a Pro feature. Upgrade to use it.")
-        }
-        return .locked(reason: "This feature is turned off for your shop.")
     }
 
     // MARK: - Loading

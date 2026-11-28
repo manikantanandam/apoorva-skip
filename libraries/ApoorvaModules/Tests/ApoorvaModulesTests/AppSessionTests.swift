@@ -99,11 +99,11 @@ struct AppSessionTests {
 
     @Test func flagsResolveThroughOrgSettings() async {
         var settings = OrgSettings()
-        settings.flags.org = [FeatureFlag<Bool>.orders.key: false]
+        settings.flags.org = ["orders": false]
         let tools = StubDeveloperTools()
         let session = makeSession(settings: settings, tools: tools)
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())
-        #expect(!session.isOn(.orders))
+        #expect(!session.ordersFlags.enabled)
     }
 
     @Test func remoteConfigDrivesAppLayer() async {
@@ -113,8 +113,7 @@ struct AppSessionTests {
         let tools = StubDeveloperTools()
         let session = makeSession(tools: tools, remoteConfig: remoteConfig)
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())
-        #expect(!session.isOn(.orders))
-        #expect(session.resolution(of: .orders).source == .app)
+        #expect(!session.ordersFlags.enabled)
     }
 
     @Test func settingsDocDrivesShopNameAndVertical() async {

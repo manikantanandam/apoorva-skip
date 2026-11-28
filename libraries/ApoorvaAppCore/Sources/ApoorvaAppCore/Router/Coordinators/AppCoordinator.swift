@@ -117,7 +117,7 @@ public final class AppCoordinator {
             orgSettings: session.hasSettingsDoc ? session.settings : nil,
             minAppVersion: appContainer.appConfig.minAppVersion,
             appVersion: appContainer.appVersion,
-            requireEmailVerification: session.isOn(.authEmailVerificationRequired)
+            requireEmailVerification: session.authFlags.emailVerificationRequired
         )
         guard generation == recomputeGeneration else { return }
         appContainer.themeStore.apply(session: session)

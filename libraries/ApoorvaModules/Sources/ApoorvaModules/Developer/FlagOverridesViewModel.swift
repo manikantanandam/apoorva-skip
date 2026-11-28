@@ -10,7 +10,8 @@ import ApoorvaFeatureFlags
 import ApoorvaEnvironment
 
 /// One row of the catalogue-driven Remote Config list in Developer Settings: the live remote
-/// value, plus the local override if one is set.
+/// value, plus the local override if one is set. An object-kind flag (a group) shows/accepts its
+/// whole config as one JSON blob — same editing model as the Firebase console itself.
 public struct RemoteConfigRowDisplay: Identifiable, Sendable {
     public let id: String
     public let title: String
@@ -23,7 +24,8 @@ public struct RemoteConfigRowDisplay: Identifiable, Sendable {
     public var effectiveDisplayValue: String { overrideValue ?? remoteDisplayValue }
 }
 
-/// Backs `FlagOverridesView`: local overrides of the existing Remote Config catalogue keys.
+/// Backs `FlagOverridesView`: local overrides of the existing Remote Config catalogue keys. One row
+/// per flag — there's no per-field expansion, since a group is a single flag.
 @MainActor @Observable
 public class FlagOverridesViewModel {
     private let tools: DeveloperToolsProtocol
@@ -46,77 +48,26 @@ public class FlagOverridesViewModel {
         self.remoteConfigOverrides = tools.remoteConfigOverrides
     }
 
-    /// A key is known when it's an actual Remote Config parameter the current code reads/writes —
-    /// every group/scalar flag's own key. A grouped flag's old pre-migration leaf key is no longer a
-    /// valid storage location and is dropped as an "invented key persisted by an older build".
     private static func isKnownRemoteConfigKey(_ key: String) -> Bool {
         RemoteConfigCatalog.allGroups.contains { $0.key == key }
     }
 
-    /// One row per leaf field for an object-kind flag, one row for a scalar flag — same UX as before grouping.
+    /// One row per catalogue flag.
     public var remoteConfigRows: [RemoteConfigRowDisplay] {
-        RemoteConfigCatalog.allGroups.flatMap { flag -> [RemoteConfigRowDisplay] in
-            switch flag.kind {
-            case .object:
-                return flag.objectLeafFields.map { leaf in
-                    RemoteConfigRowDisplay(
-                        id: leaf.key, title: leaf.title, kind: .bool,
-                        remoteDisplayValue: AppConfig.resolveBool(leaf, from: remoteConfigService) ? "On" : "Off",
-                        isFromRemote: remoteConfigService.isRemoteValue(forKey: flag.key),
-                        overrideValue: overrideDisplayValue(for: leaf))
-                }
-            case .bool, .string, .number:
-                return [RemoteConfigRowDisplay(
-                    id: flag.key, title: flag.title, kind: flag.kind,
-                    remoteDisplayValue: Self.displayValue(forRemote: flag, service: remoteConfigService),
-                    isFromRemote: remoteConfigService.isRemoteValue(forKey: flag.key),
-                    overrideValue: overrideDisplayValue(for: flag))]
-            }
+        RemoteConfigCatalog.allGroups.map { flag in
+            RemoteConfigRowDisplay(id: flag.key, title: flag.title, kind: flag.kind,
+                                   remoteDisplayValue: Self.displayString(flag.liveValue(from: remoteConfigService)),
+                                   isFromRemote: remoteConfigService.isRemoteValue(forKey: flag.key),
+                                   overrideValue: overrideDisplayValue(for: flag))
         }
     }
 
-    private static func displayValue(forRemote flag: any AnyFeatureFlag, service: RemoteConfigServicing) -> String {
-        switch flag.compiledValue {
-        case .bool: return service.boolValue(forKey: flag.key) ? "On" : "Off" // unreachable: no top-level flag has kind .bool today
-        case .string(let compiledDefault): return service.stringValue(forKey: flag.key) ?? compiledDefault
-        case .number(let compiledDefault): return formatted(service.numberValue(forKey: flag.key) ?? compiledDefault)
-        case .objectJSON: return "" // unreachable: object-kind flags are expanded into per-leaf rows above
-        }
-    }
-
-    /// The override display string for a scalar flag's row, only when it differs from the live
-    /// remote/default baseline.
-    private func overrideDisplayValue(for flag: any AnyFeatureFlag) -> String? {
-        guard let raw = remoteConfigOverrides[flag.key] else { return nil }
-        return Self.displayValue(forOverrideRaw: raw, kind: flag.kind)
-    }
-
-    /// The override display string for one leaf row: that field's value in the shared group blob —
-    /// but only when it actually differs from the live remote/default baseline. Overriding one
-    /// field pins the *whole* group's snapshot into storage (Remote Config overrides a parameter's
-    /// value atomically), so an untouched sibling is still present in the blob at its unchanged
-    /// value; comparing against the baseline is what distinguishes "actually overridden" from
-    /// "merely carried along in the snapshot".
-    private func overrideDisplayValue(for leaf: FeatureFlag<Bool>) -> String? {
-        guard let group = leaf.groupKey, let field = leaf.jsonFieldName else { return nil }
-        let overridden = decodedGroupOverride(group: group)
-        guard let storedValue = overridden[field],
-              storedValue != AppConfig.resolveBool(leaf, from: remoteConfigService) else { return nil }
-        return storedValue ? "On" : "Off"
-    }
-
-    /// Decodes the group's stored override blob, or `[:]` if there isn't one (or it's unparsable).
-    private func decodedGroupOverride(group: String) -> [String: Bool] {
-        guard let raw = remoteConfigOverrides[group], let data = raw.data(using: .utf8),
-              let decoded = try? JSONDecoder().decode([String: Bool].self, from: data) else { return [:] }
-        return decoded
-    }
-
-    private static func displayValue(forOverrideRaw raw: String, kind: RemoteConfigValueKind) -> String {
-        switch kind {
-        case .bool: return (Bool(raw) ?? false) ? "On" : "Off"
-        case .string, .number: return raw
-        case .object: return raw
+    private static func displayString(_ value: RemoteConfigValue) -> String {
+        switch value {
+        case .bool(let value): return value ? "On" : "Off"
+        case .string(let value): return value
+        case .number(let value): return formatted(value)
+        case .objectJSON(let data): return String(data: data, encoding: .utf8) ?? "{}"
         }
     }
 
@@ -124,79 +75,50 @@ public class FlagOverridesViewModel {
         number == number.rounded() ? String(Int(number)) : String(number)
     }
 
+    /// Parses a raw override string (stored in the same format `RemoteConfigServicing`'s typed
+    /// getters expect, e.g. `Bool(string:)`-parseable) into a comparable `RemoteConfigValue`.
+    private static func parsedValue(_ raw: String, kind: RemoteConfigValueKind) -> RemoteConfigValue? {
+        switch kind {
+        case .bool: return Bool(raw).map { .bool($0) }
+        case .string: return .string(raw)
+        case .number: return Double(raw).map { .number($0) }
+        case .object: return .objectJSON(Data(raw.utf8))
+        }
+    }
+
+    private static func valuesEqual(_ lhs: RemoteConfigValue, _ rhs: RemoteConfigValue) -> Bool {
+        switch (lhs, rhs) {
+        case (.bool(let a), .bool(let b)): return a == b
+        case (.string(let a), .string(let b)): return a == b
+        case (.number(let a), .number(let b)): return a == b
+        case (.objectJSON(let a), .objectJSON(let b)): return a == b
+        default: return false
+        }
+    }
+
+    /// The override display string for one row, only when it differs (by typed value, not raw
+    /// string) from the live remote/default baseline.
+    private func overrideDisplayValue(for flag: any AnyFeatureFlag) -> String? {
+        guard let raw = remoteConfigOverrides[flag.key], let parsed = Self.parsedValue(raw, kind: flag.kind),
+              !Self.valuesEqual(parsed, flag.liveValue(from: remoteConfigService)) else { return nil }
+        return Self.displayString(parsed)
+    }
+
     /// Setting a value equal to what Firebase (or the compiled default) already serves clears the override.
     public func setRemoteConfigOverride(_ key: String, value: String?) {
-        if let flag = RemoteConfigCatalog.allGroups.first(where: { $0.key == key }), flag.kind != .object {
-            let stored = value.flatMap { matchesRemote(flag, $0) ? nil : $0 }
-            tools.setRemoteConfigOverride(key, value: stored)
-            remoteConfigOverrides = tools.remoteConfigOverrides
-            onChange()
-            return
+        guard let flag = RemoteConfigCatalog.allGroups.first(where: { $0.key == key }) else { return }
+        let stored = value.flatMap { raw -> String? in
+            guard let parsed = Self.parsedValue(raw, kind: flag.kind) else { return raw }
+            return Self.valuesEqual(parsed, flag.liveValue(from: remoteConfigService)) ? nil : raw
         }
-        guard let leaf = RemoteConfigCatalog.allLeaves.first(where: { $0.key == key }) else { return }
-        setGroupFieldOverride(leaf: leaf, rawValue: value)
-    }
-
-    /// Remote Config groups are read/overridden as one JSON object, so overriding one field
-    /// necessarily carries its siblings' current values along — overriding one field in a group
-    /// pins the whole group's snapshot until that field is cleared or all overrides are reset.
-    /// (`overrideDisplayValue` is what keeps an untouched sibling from *showing* as overridden.)
-    private func setGroupFieldOverride(leaf: FeatureFlag<Bool>, rawValue: String?) {
-        guard let group = leaf.groupKey, let field = leaf.jsonFieldName else { return }
-        var merged = effectiveGroupValues(groupKey: group)
-        if let rawValue, let newBool = Bool(rawValue) {
-            merged[field] = newBool
-        } else {
-            // Clear: reset just this field to its remote/default value, keep siblings' overrides.
-            merged[field] = AppConfig.resolveBool(leaf, from: remoteConfigService)
-        }
-        storeGroupOverride(groupKey: group, values: merged)
-    }
-
-    /// Current effective (override-if-set, else remote, else compiled default) value for every
-    /// sibling field in the group named `groupKey`.
-    private func effectiveGroupValues(groupKey: String) -> [String: Bool] {
-        guard let group = RemoteConfigCatalog.allGroups.first(where: { $0.key == groupKey }) else { return [:] }
-        let overridden = decodedGroupOverride(group: groupKey)
-        return Dictionary(uniqueKeysWithValues: group.objectLeafFields.compactMap { sibling -> (String, Bool)? in
-            guard let field = sibling.jsonFieldName else { return nil }
-            return (field, overridden[field] ?? AppConfig.resolveBool(sibling, from: remoteConfigService))
-        })
-    }
-
-    /// Stores the merged blob, or clears the override entirely if it now matches the no-override
-    /// baseline for every field in the group.
-    private func storeGroupOverride(groupKey: String, values: [String: Bool]) {
-        guard let group = RemoteConfigCatalog.allGroups.first(where: { $0.key == groupKey }) else { return }
-        let baseline = Dictionary(uniqueKeysWithValues: group.objectLeafFields.compactMap { sibling -> (String, Bool)? in
-            guard let field = sibling.jsonFieldName else { return nil }
-            return (field, AppConfig.resolveBool(sibling, from: remoteConfigService))
-        })
-        let stored: String? = values == baseline ? nil : encodeJSON(values)
-        tools.setRemoteConfigOverride(groupKey, value: stored)
+        tools.setRemoteConfigOverride(key, value: stored)
         remoteConfigOverrides = tools.remoteConfigOverrides
         onChange()
     }
 
-    private func encodeJSON(_ values: [String: Bool]) -> String? {
-        guard let data = try? JSONEncoder().encode(values), let json = String(data: data, encoding: .utf8) else { return nil }
-        return json
-    }
-
-    private func matchesRemote(_ flag: any AnyFeatureFlag, _ raw: String) -> Bool {
-        switch flag.compiledValue {
-        case .bool: return Bool(raw) == remoteConfigService.boolValue(forKey: flag.key) // unreachable: no top-level flag has kind .bool today
-        case .string(let compiledDefault):
-            return raw == (remoteConfigService.stringValue(forKey: flag.key) ?? compiledDefault)
-        case .number(let compiledDefault):
-            return Double(raw) == (remoteConfigService.numberValue(forKey: flag.key) ?? compiledDefault)
-        case .objectJSON:
-            return false
-        }
-    }
-
-    /// Validates `rawValue` against `row.kind` before storing it as the override.
-    /// Returns `false` (and makes no change) when the text doesn't parse for that kind.
+    /// Validates `rawValue` against `row.kind` before storing it as the override, in the raw format
+    /// `RemoteConfigServicing`'s typed getters expect. Returns `false` (and makes no change) when the
+    /// text doesn't parse for that kind.
     @discardableResult
     public func setRemoteConfigOverride(for row: RemoteConfigRowDisplay, rawValue: String) -> Bool {
         switch row.kind {
@@ -209,7 +131,9 @@ public class FlagOverridesViewModel {
             guard Double(rawValue) != nil else { return false }
             setRemoteConfigOverride(row.id, value: rawValue)
         case .object:
-            return false
+            guard let data = rawValue.data(using: .utf8),
+                  (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return false }
+            setRemoteConfigOverride(row.id, value: rawValue)
         }
         return true
     }

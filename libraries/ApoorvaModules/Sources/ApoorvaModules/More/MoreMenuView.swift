@@ -110,31 +110,31 @@ public struct MoreMenuView: View {
 
     private var sellItems: [Item] {
         var items: [Item] = []
-        if session.isOn(.orders) { items.append((.orders, "Orders", counts.openOrders)) }
-        if session.isOn(.holdBills) { items.append((.heldBills, "Held bills", counts.heldBills)) }
-        if session.isOn(.warranty) { items.append((.warranty, "Warranty", nil)) }
+        if session.ordersFlags.enabled { items.append((.orders, "Orders", counts.openOrders)) }
+        if session.billingFlags.holdBills { items.append((.heldBills, "Held bills", counts.heldBills)) }
+        if session.billingFlags.warranty { items.append((.warranty, "Warranty", nil)) }
         return items
     }
 
     private var stockItems: [Item] {
         var items: [Item] = [(.inventory, "Inventory", nil)]
-        if session.isOn(.suppliers) && session.can(.purchases) { items.append((.suppliers, "Suppliers", counts.suppliersDue)) }
+        if session.suppliersFlags.enabled && session.can(.purchases) { items.append((.suppliers, "Suppliers", counts.suppliersDue)) }
         items.append((.reorder, "Reorder", counts.reorder))
         return items
     }
 
     private var moneyItems: [Item] {
         var items: [Item] = [(.cashflow, "Cashflow", nil)]
-        if session.isOn(.expenses) && session.can(.expenses) { items.append((.expenses, "Expenses", nil)) }
+        if session.expensesFlags.enabled && session.can(.expenses) { items.append((.expenses, "Expenses", nil)) }
         items.append((.summary, "Summary", nil))
-        if session.isOn(.insightsView) && session.can(.viewInsights) { items.append((.insights, "Insights", nil)) }
+        if session.insightsFlags.view && session.can(.viewInsights) { items.append((.insights, "Insights", nil)) }
         return items
     }
 
     private var peopleItems: [Item] {
         var items: [Item] = []
         if session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
-        if session.isOn(.staffAttendance) { items.append((.attendance, "Attendance", nil)) }
+        if session.staffFlags.attendance { items.append((.attendance, "Attendance", nil)) }
         if session.can(.paySalary) { items.append((.salary, "Salary", nil)) }
         return items
     }

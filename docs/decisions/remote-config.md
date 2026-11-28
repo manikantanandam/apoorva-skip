@@ -206,6 +206,53 @@ uniformly for both a group and an individual leaf, not two cooperating types.
 - **Not yet run:** same build/test caveat as above — still blocked by auto-mode permissions in this
   session.
 
+## Update 2026-11-28 (later still): per-field flags removed entirely — a group is just one flag with a config value
+
+**Problem found:** even after unifying into one generic `FeatureFlag<Value>`, the design still
+exposed 29 individual dotted-key "leaf" flags (`FeatureFlag<Bool>.creditSales`, carrying
+`"billing.credit_sales"`) as first-class public catalogue members, each independently nameable and
+overridable. The user pushed back directly: they didn't want per-field flags (dotted or not) treated
+as peers of the group flag at all — just **one** flag per group (`billing`), whose value is a
+decodable config type (`BillingConfig`).
+
+**Decision:**
+- `FeatureFlag<Value>` lost `groupKey`/`jsonFieldName`/`objectLeafFields` — it's back to exactly
+  `key`, `title`, `kind`, `isAppOnly`, `defaultValue`. There is no more leaf/field flag type at all;
+  `billing` (`FeatureFlag<BillingConfig>`) is the only flag for that whole feature area.
+- Every group value struct renamed `*Flags` → `*Config` (`BillingConfig`, `AuthConfig`,
+  `PrintingConfig`, `InventoryConfig`, `InsightsConfig`, `StaffConfig`, `OffersConfig`,
+  `SummaryConfig`, `PlanConfig`, `KillConfig`, `OrdersConfig`, `SuppliersConfig`, `ExpensesConfig`) —
+  matches how the user referred to it ("BillingConfig").
+- Per-field org/store/role precedence (`billing.warranty`'s "org can opt in" behavior, etc.) is
+  **not** a regression — it still exists, just as a private implementation detail.
+  `RemoteConfigObjectValue.overridableFields: [(key: String, path: WritableKeyPath<Self, Bool>)]`
+  declares each field's existing Firestore storage key (byte-identical to before) paired with a
+  `WritableKeyPath`, used only inside `AppSession.resolvedObject(_:)` — never exposed as a public
+  per-field flag, never iterated by anything outside `ApoorvaFeatureFlags`/`AppSession`.
+- `AppConfig.bool(_:)` is gone (there's no more bool-valued leaf flag to read). `AppSession.isOn(_:)`/
+  `.resolution(of:)`/`.access(_:FeatureFlag)` are gone too (unused in production — confirmed via
+  repo-wide grep before removing `.access`). Every production call site that read an individual field
+  (`session.isOn(.creditSales)`, ~25 call sites across `MoreCoordinatorView`, `NewBillCoordinatorView`,
+  `CustomersCoordinatorView`, `MoreMenuView`, `CheckoutViewModel`, `BillsScreens`, `AuthScreens`,
+  `AppCoordinator`) now reads the resolved config's named property instead
+  (`session.billingFlags.creditSales`) — the `session.billingFlags`/`.authFlags`/etc. computed
+  properties already existed from the prior round, now returning the renamed `*Config` types.
+  `AdminHomeView.featuresOn` sums each non-app-only config's `trueFieldCount` (new
+  `RemoteConfigObjectValue` extension: `overridableFields.filter { self[keyPath: $0.path] }.count`)
+  instead of iterating a per-field catalogue.
+- **Developer Settings UX changed**: `FlagOverridesViewModel` now shows exactly one row per catalogue
+  flag (`RemoteConfigCatalog.allGroups`, 15 rows) — an object-kind flag's row value is its whole
+  config as a JSON blob (edited as raw JSON text, same editing model as the Firebase console itself),
+  not one togglable row per field as before. This is a real, intentional UX simplification matching
+  "only billing feature flag" applied everywhere, not just an internal refactor — flagged here in
+  case the per-field toggle UI is wanted back later (the underlying `overridableFields` data to
+  rebuild it still exists, just privately).
+- Firestore (`OrgSettings.Flags`, `Vertical.defaultFlags`) and the Firebase console parameters are
+  still completely untouched — same keys, same JSON shape, no migration, no redeploy.
+- **Not yet run:** same build/test caveat as above — still blocked by auto-mode permissions in this
+  session; this is now the third iteration of this exact area in one session without a real compile
+  having been run, so verify carefully before trusting any of it further.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.
