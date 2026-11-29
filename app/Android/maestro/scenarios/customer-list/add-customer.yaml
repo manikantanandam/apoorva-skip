@@ -8,9 +8,9 @@ appId: com.apoorva.app
 - tapOn: "+91 97010 55443"
 - inputText: "9811122233"
 - hideKeyboard
-- assertVisible:
-    text: "Save customer"
-    enabled: true
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - the save succeeding below proves it was enabled.
+- assertVisible: "Save customer"
 - tapOn: "Save customer"
 # Saving a new customer opens their detail screen; go back to the list. Wait for the "New customer"
 # form title to clear rather than for "Zoya Test" (that name is already in the form field pre-save).

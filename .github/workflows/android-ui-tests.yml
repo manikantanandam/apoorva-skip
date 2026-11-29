@@ -60,14 +60,19 @@ jobs:
       # `skip export` resolves+builds the whole SwiftPM graph (Firebase, Skip libraries) under
       # app/.build, then skipstone transpiles it and Gradle compiles the Android side from there —
       # with no cache this is a cold build every run (~35-50 min). Keyed on the resolved dependency
-      # graph so a dependency bump invalidates it; restore-keys gives a partial hit otherwise.
+      # graph AND every Swift source so either a dependency bump or a source change invalidates it.
+      # No restore-keys fallback here (unlike Gradle below): actions/cache restores app/.build with
+      # the extraction time as each file's mtime, which lands after actions/checkout's mtime on the
+      # freshly checked-out sources, so an mtime-based incremental build (SwiftPM/skipstone) would
+      # see a partially-matching restored .build as newer than a changed source file and skip
+      # recompiling it — silently testing a stale APK. Confirmed via a CI run where a committed
+      # app-code fix produced no change in the built app's behavior. An exact-key miss must fall
+      # through to a full cold build instead of a stale partial restore.
       - name: Cache SwiftPM/skipstone build (app/.build)
         uses: actions/cache@v4
         with:
           path: app/.build
-          key: spm-build-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved', 'app/Skip.env') }}
-          restore-keys: |
-            spm-build-${{ runner.os }}-
+          key: spm-build-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved', 'app/Skip.env', 'app/Sources/**/*.swift', 'libraries/**/Sources/**/*.swift') }}
 
       - name: Cache Gradle
         uses: actions/cache@v4

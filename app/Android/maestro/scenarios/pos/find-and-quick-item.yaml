@@ -28,13 +28,13 @@ appId: com.apoorva.app
     file: ../../common/open-menu.yaml
     env: { ENTRY: "Quick item" }
 - assertVisible: "Quick item"
-- assertVisible: # zero amount is disabled
-    text: "Add.*"
-    enabled: false
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn: "Add.*"
+- assertVisible: "Quick item"
 - tapOn: "5"
 - tapOn: "0"
 - tapOn: "Add ₹50.*"
 - assertVisible: "Current cart"
 - assertVisible:
     id: "pos.checkout"
-    enabled: true

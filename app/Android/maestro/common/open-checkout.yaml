@@ -1,9 +1,10 @@
 # Twin of POSScreen.openCheckout.
 appId: com.apoorva.app
 ---
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - tapping it and reaching Checkout proves it was enabled.
 - assertVisible:
     id: "pos.checkout"
-    enabled: true
 - tapOn:
     id: "pos.checkout"
 - extendedWaitUntil:

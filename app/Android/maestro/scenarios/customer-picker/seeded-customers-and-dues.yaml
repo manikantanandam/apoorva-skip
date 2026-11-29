@@ -4,6 +4,8 @@ appId: com.apoorva.app
 - runFlow: ../../common/customer-picker.yaml
 - assertVisible: ".*, Ravi Kumar, .*"
 - assertVisible: ".*, Meena S, .*dues.*" # Meena has a due balance
-- assertVisible: # Add & attach is disabled until the form is filled
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "customerPicker.addAndAttach"
-    enabled: false
+- assertVisible: "Customer for this bill" # add & attach did nothing: form was empty

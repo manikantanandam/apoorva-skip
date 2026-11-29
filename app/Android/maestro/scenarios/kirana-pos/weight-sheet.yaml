@@ -7,9 +7,11 @@ appId: com.apoorva.app
 - assertVisible: "Onions \\(kg\\)"
 - assertVisible: "By weight"
 - assertVisible: "By amount"
-- assertVisible: # 0.5 kg at Rs 35 is Rs 18
+# weightSheet.add's id is on the button container; its label text is a separate child node, so
+# Maestro can't match both on one element (confirmed via screen-hierarchy dump) - check separately.
+- assertVisible:
     id: "weightSheet.add"
-    text: ".*₹18.*"
+- assertVisible: ".*₹18.*" # 0.5 kg at Rs 35 is Rs 18
 
 - back # dismiss the sheet
 - extendedWaitUntil:
@@ -17,9 +19,11 @@ appId: com.apoorva.app
       id: "weightSheet.add"
     timeout: 5000
 - assertVisible: "Your cart is empty"
-- assertVisible:
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
+- assertVisible: "Your cart is empty"
 
 - tapOn:
     id: 'pos\.tile\.Onions \(kg\)'

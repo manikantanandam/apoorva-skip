@@ -2,9 +2,10 @@
 appId: com.apoorva.app
 ---
 - runFlow: ../../common/start-bill.yaml
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - the hold succeeding below proves it was enabled.
 - assertVisible:
     id: "pos.holdBill"
-    enabled: true
 - tapOn:
     id: "pos.holdBill"
 - assertVisible: "Your cart is empty"

@@ -5,9 +5,11 @@ appId: com.apoorva.app
 - assertVisible: "Current cart"
 - assertNotVisible: "Your cart is empty"
 - assertVisible: "Glass Bangles, 1 on bill" # tile shows the quantity badge
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - just confirm it's present; non-empty-cart enabling is
+# covered behaviorally by open-checkout.yaml elsewhere.
 - assertVisible:
     id: "pos.checkout"
-    enabled: true
 - tapOn: "Glass Bangles, 1 on bill"
 - assertVisible: # a tile already on the bill still opens the sheet
     id: "quickAddLine.save"
@@ -24,9 +26,11 @@ appId: com.apoorva.app
       id: "quickAddLine.save"
     timeout: 5000
 - assertVisible: "Your cart is empty"
-- assertVisible:
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
+- assertVisible: "Your cart is empty"
 
 # Quantity stepper
 - tapOn:
@@ -63,9 +67,12 @@ appId: com.apoorva.app
 - tapOn:
     id: "quickAddLine.mrp"
 - eraseText: 20
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
+    id: "quickAddLine.save"
 - assertVisible:
     id: "quickAddLine.save"
-    enabled: false
 
 # Edit sheet from a cart line removes it
 - runFlow: ../../common/start-bill.yaml
@@ -78,9 +85,11 @@ appId: com.apoorva.app
 - tapOn:
     id: "quickAddLine.remove"
 - assertVisible: "Your cart is empty"
-- assertVisible:
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
+- assertVisible: "Your cart is empty"
 
 # Clear bill from the More menu
 - runFlow: ../../common/start-bill.yaml
@@ -88,6 +97,8 @@ appId: com.apoorva.app
     file: ../../common/open-menu.yaml
     env: { ENTRY: "Clear bill" }
 - assertVisible: "Your cart is empty"
-- assertVisible:
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
+- assertVisible: "Your cart is empty"

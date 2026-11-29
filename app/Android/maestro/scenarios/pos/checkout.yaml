@@ -11,9 +11,9 @@ appId: com.apoorva.app
     id: "checkout.mode.upi"
 - assertVisible:
     id: "checkout.mode.card"
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see docs/decisions/ui-testing.md).
 - assertVisible:
     id: "checkout.collect"
-    enabled: true
 - back
 - extendedWaitUntil:
     visible:

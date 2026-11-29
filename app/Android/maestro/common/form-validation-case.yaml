@@ -1,4 +1,7 @@
 # One CustomerPickerUITests.formValidation case: fresh picker, fill PHONE/NAME, Add & attach enabled == ENABLED.
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally: tap it, and check whether it
+# actually attached a customer (picker closes) or did nothing (picker stays open).
 appId: com.apoorva.app
 ---
 - runFlow: customer-picker.yaml
@@ -7,17 +10,17 @@ appId: com.apoorva.app
     env:
       PHONE: ${PHONE}
       NAME: ${NAME}
+- tapOn:
+    id: "customerPicker.addAndAttach"
 - runFlow:
     when:
       true: ${ENABLED == 'true'}
     commands:
-      - assertVisible:
-          id: "customerPicker.addAndAttach"
-          enabled: true
+      - extendedWaitUntil:
+          notVisible: "Customer for this bill"
+          timeout: 5000
 - runFlow:
     when:
       true: ${ENABLED != 'true'}
     commands:
-      - assertVisible:
-          id: "customerPicker.addAndAttach"
-          enabled: false
+      - assertVisible: "Customer for this bill"

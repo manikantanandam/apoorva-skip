@@ -12,7 +12,7 @@ appId: com.apoorva.app
       id: "variantSheet.add"
     timeout: 5000
 - assertVisible: "Current cart"
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see docs/decisions/ui-testing.md).
 - assertVisible:
     id: "pos.checkout"
-    enabled: true
 - assertVisible: ".*500g.*" # chosen size shows on the cart line

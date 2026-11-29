@@ -10,6 +10,8 @@ appId: com.apoorva.app
     file: ../../common/open-menu.yaml
     env: { ENTRY: "Clear bill" }
 - assertVisible: "Your cart is empty"
-- assertVisible:
+# Maestro's `enabled:` check on this custom button isn't reliable on Android (see
+# docs/decisions/ui-testing.md) - verify the contract behaviorally instead.
+- tapOn:
     id: "pos.checkout"
-    enabled: false
+- assertVisible: "Your cart is empty"
