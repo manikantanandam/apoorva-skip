@@ -12,8 +12,8 @@ import Foundation
 /// permissioning is a separate concern (a permission matrix), not handled here. Create the matching
 /// parameter in the Firebase console with this `key` after adding it here; `defaultValue` keeps the
 /// app safe before the console parameter exists or has been fetched. `Value: Decodable` so
-/// `AppConfig.object(_:)` can decode it straight off `JSONDecoder`. `remoteConfigDefaultValue` is
-/// `defaultValue` re-expressed as the `RemoteConfigDefaultValue` Firebase's `setDefaults(_:)` wants
+/// `FeatureFlagProvider.object(_:)` can decode it straight off `JSONDecoder`. `remoteConfigDefaultValue` is
+/// `defaultValue` re-expressed as the `FeatureFlagValue` Firebase's `setDefaults(_:)` wants
 /// (`.json` for an object config, `.string`/`.number` for a scalar) — computed once here, at the
 /// one place each flag's concrete `Value` type is known, instead of a separate catalogue-wide pass
 /// that would otherwise have to re-derive it per flag. Object configs conform to
@@ -25,14 +25,14 @@ public struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
     public let title: String
     public let kind: FeatureFlagValueKind
     public let defaultValue: Value
-    public let remoteConfigDefaultValue: RemoteConfigDefaultValue
+    public let remoteConfigDefaultValue: FeatureFlagValue
 
     public init(
         key: String,
         title: String,
         kind: FeatureFlagValueKind,
         defaultValue: Value,
-        remoteConfigDefaultValue: RemoteConfigDefaultValue
+        remoteConfigDefaultValue: FeatureFlagValue
     ) {
         self.key = key
         self.title = title

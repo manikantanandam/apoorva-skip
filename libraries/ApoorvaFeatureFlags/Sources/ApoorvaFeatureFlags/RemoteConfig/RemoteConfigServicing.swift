@@ -7,7 +7,7 @@ import Foundation
 
 /// A single Remote Config default value. Kept as a closed, `Sendable` type (not `Any`) so the
 /// abstraction below never leaks a concrete provider's SDK types to call sites.
-public enum RemoteConfigDefaultValue: Sendable {
+public enum FeatureFlagValue: Sendable, Equatable {
     case bool(Bool)
     case string(String)
     case number(Double)
@@ -24,5 +24,5 @@ public protocol RemoteConfigServicing: Sendable {
     func jsonValue<T: Decodable>(forKey key: String, as type: T.Type) -> T?
     /// True only when the current value was served by the provider, not a compiled default.
     func isRemoteValue(forKey key: String) -> Bool
-    func setDefaults(_ defaults: [String: RemoteConfigDefaultValue])
+    func setDefaults(_ defaults: [String: FeatureFlagValue])
 }

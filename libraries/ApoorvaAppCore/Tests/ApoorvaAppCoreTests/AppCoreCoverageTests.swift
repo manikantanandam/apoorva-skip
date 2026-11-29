@@ -10,8 +10,6 @@ import FirebaseCore
 import ApoorvaModels
 import ApoorvaModules
 import ApoorvaServices
-import ApoorvaFeatureFlags
-import ApoorvaEnvironment
 import ManiLogger
 @testable import ApoorvaAppCore
 
@@ -183,37 +181,6 @@ struct CrashReportingLogSinkTests {
     }
 }
 
-struct DebugRemoteConfigOverrideCoverageTests {
-    private func makeService(_ overrides: [String: String] = [:]) -> (DebugRemoteConfigOverrideService, NoOpRemoteConfigService) {
-        let base = NoOpRemoteConfigService()
-        let tools = StubDeveloperTools()
-        tools.remoteConfigOverrides = overrides
-        return (DebugRemoteConfigOverrideService(base: base, developerTools: tools), base)
-    }
-
-    @Test func fetchAndDefaultsGoStraightToTheBase() async throws {
-        let (service, base) = makeService()
-        try await service.fetchAndActivate()
-        service.setDefaults(["s": .string("x"), "n": .number(3), "j": .json(Data("{\"enabled\":true}".utf8))])
-        base.markRemote(["s"])
-        #expect(service.isRemoteValue(forKey: "s"))
-        #expect(!service.isRemoteValue(forKey: "n"))
-        #expect(service.stringValue(forKey: "s") == "x")
-        #expect(service.numberValue(forKey: "n") == 3)
-    }
-
-    @Test func numberAndJsonOverridesApplyOnlyWhenValid() {
-        let (service, _) = makeService(["n": "7.5", "bad": "nope", "j": "{\"enabled\":true}", "badJson": "{"])
-        #expect(service.numberValue(forKey: "n") == 7.5)
-        #expect(service.numberValue(forKey: "bad") == nil)
-        #expect(service.boolValue(forKey: "bad") == false)
-        let group = service.jsonValue(forKey: "j", as: [String: Bool].self)
-        #expect(group?["enabled"] == true)
-        #expect(service.jsonValue(forKey: "badJson", as: [String: Bool].self) == nil)
-        #expect(service.stringValue(forKey: "n") == "7.5")
-    }
-}
-
 // MARK: - Containers
 
 @MainActor
@@ -306,7 +273,7 @@ struct ContainerWiringTests {
     @Test func appContainerExposesConfigSessionAndDeveloperTools() {
         _ = configureFakeFirebase
         let container = AppContainer()
-        _ = container.appConfig
+        _ = container.featureFlagProvider
         _ = container.appSession
         _ = container.modulesContainer
         #expect(!container.appVersion.isEmpty)

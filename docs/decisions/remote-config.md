@@ -331,6 +331,97 @@ with `FeatureFlag<Value>.defaultValue`, which already holds the same compiled de
   scalars through `JSONDecoder` would break reading them. Only object-kind (group) flags decode via JSON.
 - **Not yet run:** same build/test caveat as every update above in this session.
 
+## Update 2026-11-29 (later): `FeatureFlagProvider` (renamed from `AppConfig`) owns a resolved-value
+cache, raw `get(key:)`, and override persistence directly — `DebugRemoteConfigOverrideService` and
+`DeveloperTools.remoteConfigOverrides` removed
+
+**Request:** add `get(key:) -> value` and "array of all feature flags" to the typed config reader, with
+overrides persisted — load all flags + compiled defaults up front, then fetch-and-update from remote.
+Confirmed scope first (two decisions): replace the existing DEBUG-only override path entirely rather
+than add a second one alongside it, and have `get(key:)` return the existing `RemoteConfigDefaultValue`
+enum (bool/string/number/json) rather than a new type.
+
+**Decision:**
+- `FeatureFlagProvider` (`RemoteConfig/FeatureFlagProvider.swift`) is now `@MainActor` (every call site
+  already read it from the main actor — `AppSession`, `AppCoordinator`) and owns two caches: `liveValues`
+  (seeded from each catalogue entry's compiled default at init, refreshed wholesale by
+  `fetchAndActivate()`) and `overrides` (loaded from an injected `FeatureFlagOverrideStoring` at init,
+  pruned of any key no longer in the catalogue the same way `FlagOverridesViewModel` used to prune on
+  init).
+- New `get(_ key: String) -> RemoteConfigDefaultValue?` (override, else live value; `nil` only for an
+  unknown key) and `allFlags: [ResolvedFeatureFlag]` (one entry per catalogue flag: key/title/kind/
+  liveValue/isFromRemote/overrideValue). `object(_:)`/`string(_:)`/`number(_:)`/`minAppVersion` are
+  unchanged in signature but now read through `get(_:)` too, so they're override-aware without a
+  decorator in front of `RemoteConfigServicing`.
+- New `setOverride(_ key:value: RemoteConfigDefaultValue?)` / `clearOverrides()` — persisted immediately
+  via `FeatureFlagOverrideStoring` (`RemoteConfig/FeatureFlagOverrideStore.swift`, new protocol +
+  `UserDefaultsFeatureFlagOverrideStore`, string-prefix-encoded so every value case round-trips through
+  one `[String: String]` `UserDefaults` dictionary). Setting a value equal to the current live value
+  clears the override instead of storing a redundant one — same behavior as before, now enforced in one
+  place instead of in the view model.
+- Default `overrideStore` parameter is `InMemoryFeatureFlagOverrideStore` (new, `UITesting/`), not the
+  `UserDefaults`-backed one — mirrors how `NoOpAnalyticsService()`/`NoOpCrashReportingService()` are
+  already safe zero-config defaults elsewhere in this container. Only `AppContainer.featureFlagProvider`
+  passes `UserDefaultsFeatureFlagOverrideStore()` explicitly; every test construction (`FeatureFlagProvider(service:)`
+  with no override store) now gets ephemeral, test-isolated overrides for free instead of risking
+  `UserDefaults.standard` pollution.
+- **Removed entirely:** `DebugRemoteConfigOverrideService` (`ApoorvaAppCore`, + its tests) and
+  `DeveloperToolsProtocol.remoteConfigOverrides`/`setRemoteConfigOverride`/`clearRemoteConfigOverrides`
+  (`ApoorvaEnvironment`) — `DeveloperTools` keeps only `isOfflineSimulated`/`showsScreenIdentifiers`,
+  unrelated toggles that were never part of this override path. `AppContainer.featureFlagProvider` is no
+  longer `#if DEBUG`-conditional on which service it wraps; override capability is unconditional, and
+  the Developer Settings screen that exposes it to set one stays the actual debug-build gate
+  (`makeFlagOverridesViewModel()`, unchanged).
+- `FlagOverridesViewModel` (`ApoorvaModules`) now takes a `FeatureFlagProvider` directly instead of
+  `RemoteConfigServicing` + `DeveloperToolsProtocol`, building its rows from `allFlags` and parsing
+  raw UI text into a `RemoteConfigDefaultValue` before calling `setOverride`. Its public API
+  (`remoteConfigRows`, `setRemoteConfigOverride(_:value:)`/`(for:rawValue:)`, `resetRemoteConfigOverrides()`,
+  `fetchRemoteConfigNow()`) is unchanged, so `FlagOverridesView` needed no edits at all.
+- `RemoteConfigDefaultValue` gained `Equatable` (needed for the "is this override redundant"
+  comparison and for tests) — no behavior change for existing conformers.
+- One pre-existing behavior change test-writers should expect: `allFlags`/`get(_:)` reflect the remote
+  provider's state as of the last `fetchAndActivate()`, not a live pass-through read on every access —
+  matches the request's "loads defaults, then fetches and updates" shape. `FlagOverridesViewModelTests`'
+  `rowIsOnlyMarkedRemoteWhenFirebaseServesTheKey` was updated to `await` a fetch between marking a key
+  remote and asserting on it, since the old version relied on a live, uncached read.
+- **Not yet run:** same build/test caveat as every update above in this session — verify with
+  `scripts/build.sh ApoorvaFeatureFlags/ApoorvaEnvironment/ApoorvaModules/ApoorvaAppCore test` before
+  trusting this further.
+
+## Update 2026-11-29 (later still): the Developer Settings "Feature flags" screen moved from
+`ApoorvaModules` into `ApoorvaFeatureFlags`
+
+**Request:** co-locate `FlagOverridesView`/`FlagOverridesViewModel` with the `FeatureFlagProvider` they
+read/write, rather than leaving them in `ApoorvaModules`.
+
+**Tradeoff confirmed with the user first:** `ApoorvaFeatureFlags` was deliberately kept lightweight when
+it was extracted into its own package (see the "extracted into its own package" update above) —
+`ApoorvaModels` + `ManiLogger` + Firebase RemoteConfig only — specifically so a module that only reads a
+flag doesn't pull in SwiftUI/Skip/UI-component dependencies. Moving the screen here reverses that for
+this package: `ApoorvaFeatureFlags/Package.swift` now also depends on `ManiSwiftUIComponents`, `skip`,
+and `skip-fuse-ui` (`SkipFuseUI` product, `import SkipFuse`), and its target gained the `skipstone`
+plugin (same reasoning as `ApoorvaModules`: without it, a custom SwiftUI view renders as `EmptyView` on
+Android). Accepted explicitly rather than done silently, since it's a real reversal of that prior
+decision's stated motivation.
+
+**Decision:**
+- `FlagOverridesView.swift` + `FlagOverridesViewModel.swift` moved to
+  `ApoorvaFeatureFlags/Sources/ApoorvaFeatureFlags/Developer/` (new folder). Both files dropped their
+  now-circular `import ApoorvaFeatureFlags` (they live inside that module now).
+  `FlagOverridesViewModelTests.swift` moved the same way to `ApoorvaFeatureFlagsTests/`, now
+  `@testable import ApoorvaFeatureFlags` instead of `ApoorvaModules`.
+- Only one consumer needed an import added: `ApoorvaAppCore/Router/Views/DeveloperCoordinatorView.swift`
+  (`import ApoorvaFeatureFlags` added; it already had `import ApoorvaModules`, which no longer carries
+  `FlagOverridesView`). `AppContainer.swift`/`AppCoreCoverageTests.swift` needed no changes — the former
+  already imports `ApoorvaFeatureFlags`, the latter only calls `container.makeFlagOverridesViewModel()`
+  without naming the return type.
+- `ApoorvaModules/Package.swift` is untouched — it still has many other SwiftUI views needing
+  `ManiSwiftUIComponents`/`SkipFuseUI`/`skipstone` for unrelated reasons.
+- No logic changed in either moved file — same public API, same behavior.
+- **Not yet run:** same build/test caveat as every update above — this is a package-manifest change
+  (new dependencies + a build-tool plugin on `ApoorvaFeatureFlags`), so re-resolution (`scripts/build.sh
+  ApoorvaFeatureFlags build`) is especially worth confirming before trusting this further.
+
 ## Update 2026-11-13: local flag override layer removed
 
 - The bool "developer override" layer (`DeveloperTools.flagOverrides`, `FlagResolver` `developerOverride`, `FlagSource.developer`) and the Feature flags screen's "Local overrides" section were removed. The screen only overrides existing catalogue keys, through the Remote Config section (app layer); `setRemoteConfigOverride` ignores unknown keys and invented keys persisted earlier are pruned on init.

@@ -1,10 +1,9 @@
 //
 //  FlagOverridesView.swift
-//  ApoorvaModules
+//  ApoorvaFeatureFlags
 //
 
 import SwiftUI
-import ApoorvaFeatureFlags
 import ManiSwiftUIComponents
 
 public struct FlagOverridesView: View {

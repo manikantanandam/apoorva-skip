@@ -9,7 +9,7 @@ import Foundation
 /// compiled defaults passed to `setDefaults`, never a remote value.
 public final class FakeRemoteConfigService: RemoteConfigServicing, @unchecked Sendable {
     private let lock = NSLock()
-    private var defaults: [String: RemoteConfigDefaultValue] = [:]
+    private var defaults: [String: FeatureFlagValue] = [:]
 
     public init() {}
 
@@ -42,13 +42,13 @@ public final class FakeRemoteConfigService: RemoteConfigServicing, @unchecked Se
 
     public func isRemoteValue(forKey key: String) -> Bool { false }
 
-    public func setDefaults(_ defaults: [String: RemoteConfigDefaultValue]) {
+    public func setDefaults(_ defaults: [String: FeatureFlagValue]) {
         lock.lock()
         defer { lock.unlock() }
         self.defaults = defaults
     }
 
-    private func defaultValue(_ key: String) -> RemoteConfigDefaultValue? {
+    private func defaultValue(_ key: String) -> FeatureFlagValue? {
         lock.lock()
         defer { lock.unlock() }
         return defaults[key]

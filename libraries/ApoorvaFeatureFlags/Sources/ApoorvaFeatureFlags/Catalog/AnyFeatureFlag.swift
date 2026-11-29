@@ -11,11 +11,11 @@ import Foundation
 /// Config's compiled defaults) doesn't need a generic/existential catalogue walk just to read those
 /// fields. `FeatureFlag` already stores them as plain, non-generic properties, so conformance is
 /// automatic.
-public protocol AnyFeatureFlag {
+public protocol AnyFeatureFlag: Sendable {
     var key: String { get }
     var title: String { get }
     var kind: FeatureFlagValueKind { get }
-    var remoteConfigDefaultValue: RemoteConfigDefaultValue { get }
+    var remoteConfigDefaultValue: FeatureFlagValue { get }
 }
 
 extension FeatureFlag: AnyFeatureFlag {}

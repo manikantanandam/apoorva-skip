@@ -45,24 +45,18 @@ public class AppContainer {
         developerTools: developerTools,
         analyticsService: servicesContainer.analyticsService,
         crashReportingService: servicesContainer.crashReportingService,
-        appConfig: appConfig
+        featureFlagProvider: featureFlagProvider
     )
 
     public let themeStore = ThemeStore()
 
-    /// The single typed read path for app-level config, wrapped with local debug overrides in Debug builds only.
-    public lazy var appConfig: AppConfig = {
-        #if DEBUG
-        AppConfig(
-            service: DebugRemoteConfigOverrideService(
-                base: servicesContainer.remoteConfigService,
-                developerTools: developerTools
-            )
-        )
-        #else
-        AppConfig(service: servicesContainer.remoteConfigService)
-        #endif
-    }()
+    /// The single read path for app-level config. Local overrides persist via
+    /// `UserDefaultsFeatureFlagOverrideStore` regardless of build config — the Developer Settings
+    /// screen that can set them is itself gated to debug builds (`makeFlagOverridesViewModel()`).
+    public lazy var featureFlagProvider = FeatureFlagProvider(
+        service: servicesContainer.remoteConfigService,
+        overrideStore: UserDefaultsFeatureFlagOverrideStore()
+    )
 
     /// Whether developer tools are offered (debug builds only).
     public var showsDeveloperTools: Bool {
@@ -121,8 +115,7 @@ public class AppContainer {
 
     public func makeFlagOverridesViewModel() -> FlagOverridesViewModel? {
         #if DEBUG
-        // Unwrapped service: the screen shows the real remote value next to the override.
-        return FlagOverridesViewModel(tools: developerTools, remoteConfigService: servicesContainer.remoteConfigService,
+        return FlagOverridesViewModel(featureFlagProvider: featureFlagProvider,
                                       onChange: { [weak self] in self?.onConfigChanged?() })
         #else
         return nil

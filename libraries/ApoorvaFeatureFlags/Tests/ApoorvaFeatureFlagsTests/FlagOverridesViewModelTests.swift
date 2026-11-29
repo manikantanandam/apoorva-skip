@@ -1,48 +1,49 @@
 //
 //  FlagOverridesViewModelTests.swift
-//  ApoorvaModules
+//  ApoorvaFeatureFlags
 //
 
 import Testing
 import Foundation
-import ApoorvaFeatureFlags
-import ApoorvaEnvironment
-@testable import ApoorvaModules
+@testable import ApoorvaFeatureFlags
 
 @MainActor
 struct FlagOverridesViewModelTests {
     private func makeViewModel(remoteConfig: RemoteConfigServicing = NoOpRemoteConfigService(),
-                                tools: StubDeveloperTools = StubDeveloperTools()) -> FlagOverridesViewModel {
-        FlagOverridesViewModel(tools: tools, remoteConfigService: remoteConfig)
+                                overrideStore: FeatureFlagOverrideStoring = InMemoryFeatureFlagOverrideStore(),
+                                onChange: @escaping () -> Void = {}) -> FlagOverridesViewModel {
+        FlagOverridesViewModel(featureFlagProvider: FeatureFlagProvider(service: remoteConfig, overrideStore: overrideStore),
+                               onChange: onChange)
     }
 
     @Test func unknownKeysCannotBeOverridden() {
-        let tools = StubDeveloperTools()
-        let viewModel = makeViewModel(tools: tools)
+        let store = InMemoryFeatureFlagOverrideStore()
+        let viewModel = makeViewModel(overrideStore: store)
 
         viewModel.setRemoteConfigOverride("made.up", value: "true")
 
-        #expect(tools.remoteConfigOverrides.isEmpty)
+        #expect(store.loadAll().isEmpty)
     }
 
     @Test func staleInventedOverridesArePrunedOnInit() {
-        let tools = StubDeveloperTools()
-        tools.remoteConfigOverrides = ["made.up": "x", "orders": "{\"enabled\":false}"]
+        let store = InMemoryFeatureFlagOverrideStore()
+        store.set("made.up", value: .string("x"))
+        store.set("orders", value: .json(try! JSONEncoder().encode(["enabled": false])))
 
-        let viewModel = makeViewModel(tools: tools)
+        _ = makeViewModel(overrideStore: store)
 
-        #expect(viewModel.remoteConfigOverrides == ["orders": "{\"enabled\":false}"])
+        #expect(store.loadAll().keys.sorted() == ["orders"])
     }
 
     /// A pre-grouping build's per-field key (e.g. "billing.hold_bills") is no longer a valid
     /// storage location now that `billing` is the only flag.
     @Test func staleFlatKeyForGroupedFlagIsPrunedOnInit() {
-        let tools = StubDeveloperTools()
-        tools.remoteConfigOverrides = ["billing.hold_bills": "false"]
+        let store = InMemoryFeatureFlagOverrideStore()
+        store.set("billing.hold_bills", value: .bool(false))
 
-        let viewModel = makeViewModel(tools: tools)
+        _ = makeViewModel(overrideStore: store)
 
-        #expect(viewModel.remoteConfigOverrides.isEmpty)
+        #expect(store.loadAll().isEmpty)
     }
 
     @Test func rowShowsRemoteValueWhenNotOverridden() {
@@ -57,19 +58,20 @@ struct FlagOverridesViewModelTests {
         #expect(row?.effectiveDisplayValue == row?.remoteDisplayValue)
     }
 
-    @Test func rowIsOnlyMarkedRemoteWhenFirebaseServesTheKey() {
+    @Test func rowIsOnlyMarkedRemoteWhenFirebaseServesTheKey() async {
         let remoteConfig = NoOpRemoteConfigService()
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
         #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isFromRemote == false)
 
         remoteConfig.markRemote(["orders"])
+        await viewModel.fetchRemoteConfigNow()
         #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isFromRemote == true)
     }
 
     @Test func billingRowReadsItsWholeConfigFromOneJSONParameter() {
         let remoteConfig = NoOpRemoteConfigService()
-        var config = BillingConfig.compiledDefault
+        var config = BillingConfig.defaultValue
         config.holdBills = false
         remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(config))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
@@ -81,10 +83,10 @@ struct FlagOverridesViewModelTests {
 
     @Test func overridingTheWholeGroupMarksItOverridden() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.compiledDefault))])
+        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.defaultValue))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
 
-        var overridden = BillingConfig.compiledDefault
+        var overridden = BillingConfig.defaultValue
         overridden.holdBills = false
         let overrideJSON = String(data: try! JSONEncoder().encode(overridden), encoding: .utf8)!
 
@@ -108,7 +110,7 @@ struct FlagOverridesViewModelTests {
     /// without depending on JSON key-order/formatting matching some independently-built string.
     @Test func objectOverrideEqualToRemoteValueIsNotStored() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.compiledDefault))])
+        remoteConfig.setDefaults(["billing": .json(try! JSONEncoder().encode(BillingConfig.defaultValue))])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
         let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
 
@@ -118,8 +120,7 @@ struct FlagOverridesViewModelTests {
 
     @Test func onChangeFiresWhenOverridesChange() async {
         var changes = 0
-        let viewModel = FlagOverridesViewModel(tools: StubDeveloperTools(), remoteConfigService: NoOpRemoteConfigService(),
-                                               onChange: { changes += 1 })
+        let viewModel = makeViewModel(onChange: { changes += 1 })
 
         viewModel.setRemoteConfigOverride("min_app_version", value: "9.0.0")
         viewModel.resetRemoteConfigOverrides()
@@ -143,20 +144,20 @@ struct FlagOverridesViewModelTests {
     @Test func overridingBackToRemoteValueClearsTheOverride() {
         let remoteConfig = NoOpRemoteConfigService()
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
-        let tools = StubDeveloperTools()
-        let viewModel = makeViewModel(remoteConfig: remoteConfig, tools: tools)
+        let store = InMemoryFeatureFlagOverrideStore()
+        let viewModel = makeViewModel(remoteConfig: remoteConfig, overrideStore: store)
 
         viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":false}")
         #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isOverridden == true)
 
         viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":true}")
         #expect(viewModel.remoteConfigRows.first { $0.id == "orders" }?.isOverridden == false)
-        #expect(tools.remoteConfigOverrides.isEmpty)
+        #expect(store.loadAll().isEmpty)
     }
 
     @Test func stringOverrideEqualToRemoteValueIsNotStored() {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults([FeatureFlag<String>.minAppVersion.key: .string("2.0.0")])
+        remoteConfig.setDefaults([FeatureFlags.minAppVersion.key: .string("2.0.0")])
         let viewModel = makeViewModel(remoteConfig: remoteConfig)
         guard let row = viewModel.remoteConfigRows.first(where: { $0.id == "min_app_version" }) else {
             Issue.record("expected min_app_version in the catalogue")
@@ -171,8 +172,7 @@ struct FlagOverridesViewModelTests {
         var changes = 0
         let remoteConfig = NoOpRemoteConfigService()
         remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": true]))])
-        let viewModel = FlagOverridesViewModel(tools: StubDeveloperTools(), remoteConfigService: remoteConfig,
-                                               onChange: { changes += 1 })
+        let viewModel = makeViewModel(remoteConfig: remoteConfig, onChange: { changes += 1 })
 
         viewModel.setRemoteConfigOverride("orders", value: "{\"enabled\":true}")
 

@@ -64,7 +64,7 @@ public final class AppSession {
     private let analyticsService: AnalyticsServicing
     private let crashReportingService: CrashReportingServicing
     /// Typed app-level config; screens read non-bool flags through it (bool flags via `isOn`).
-    public let config: AppConfig
+    public let config: FeatureFlagProvider
 
     /// Uses `UserDefaults.standard`. The defaults are injectable only internally (tests): on Android, Skip maps
     /// `UserDefaults` in this module to an internal bridge type, so it can't appear in a public signature.
@@ -75,11 +75,11 @@ public final class AppSession {
                             developerTools: DeveloperToolsProtocol,
                             analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
                             crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-                            appConfig: AppConfig = AppConfig(service: NoOpRemoteConfigService())) {
+                            featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
         self.init(settingsRepository: settingsRepository, storeRepository: storeRepository,
                   memberRepository: memberRepository, saleRepository: saleRepository,
                   developerTools: developerTools, preferences: .standard, analyticsService: analyticsService,
-                  crashReportingService: crashReportingService, appConfig: appConfig)
+                  crashReportingService: crashReportingService, featureFlagProvider: featureFlagProvider)
     }
 
     init(settingsRepository: any OrgCollectionRepositoryProtocol<OrgSettings>,
@@ -90,7 +90,7 @@ public final class AppSession {
          preferences: UserDefaults,
          analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
          crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-         appConfig: AppConfig = AppConfig(service: NoOpRemoteConfigService())) {
+         featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
         self.settingsRepository = settingsRepository
         self.storeRepository = storeRepository
         self.memberRepository = memberRepository
@@ -99,7 +99,7 @@ public final class AppSession {
         self.preferences = preferences
         self.analyticsService = analyticsService
         self.crashReportingService = crashReportingService
-        self.config = appConfig
+        self.config = featureFlagProvider
     }
 
     // MARK: - Identity

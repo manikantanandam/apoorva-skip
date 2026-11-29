@@ -44,9 +44,6 @@ final class StubSaleRepository: SaleRepositoryProtocol, @unchecked Sendable {
 }
 
 final class StubDeveloperTools: DeveloperToolsProtocol, @unchecked Sendable {
-    var remoteConfigOverrides: [String: String] = [:]
-    func setRemoteConfigOverride(_ key: String, value: String?) { remoteConfigOverrides[key] = value }
-    func clearRemoteConfigOverrides() { remoteConfigOverrides = [:] }
     var isOfflineSimulated = false
     var showsScreenIdentifiers = false
 }
@@ -71,7 +68,7 @@ struct AppSessionTests {
             saleRepository: saleRepository,
             developerTools: tools,
             preferences: UserDefaults(suiteName: "AppSessionTests-\(UUID().uuidString)")!,
-            appConfig: AppConfig(service: remoteConfig)
+            featureFlagProvider: FeatureFlagProvider(service: remoteConfig)
         )
     }
 

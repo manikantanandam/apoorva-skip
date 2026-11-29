@@ -31,7 +31,7 @@ public enum FeatureFlagCatalog {
     /// own `remoteConfigDefaultValue` (computed where its concrete `Value` type is known, see
     /// `FeatureFlag.swift`/`FeatureFlagDefaultValue.swift`), so this is just a walk over `entries`,
     /// not a second hand-written list.
-    public static func remoteConfigDefaults() -> [String: RemoteConfigDefaultValue] {
+    public static func remoteConfigDefaults() -> [String: FeatureFlagValue] {
         Dictionary(uniqueKeysWithValues: entries.map { ($0.key, $0.remoteConfigDefaultValue) })
     }
 }

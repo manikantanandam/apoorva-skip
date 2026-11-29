@@ -9,7 +9,7 @@ import Foundation
 /// Returns whatever was passed to `setDefaults`, or the type's zero value otherwise.
 public final class NoOpRemoteConfigService: RemoteConfigServicing, @unchecked Sendable {
     private let lock = NSLock()
-    private var defaults: [String: RemoteConfigDefaultValue] = [:]
+    private var defaults: [String: FeatureFlagValue] = [:]
     private var remoteKeys: Set<String> = []
 
     public init() {}
@@ -56,7 +56,7 @@ public final class NoOpRemoteConfigService: RemoteConfigServicing, @unchecked Se
         return remoteKeys.contains(key)
     }
 
-    public func setDefaults(_ defaults: [String: RemoteConfigDefaultValue]) {
+    public func setDefaults(_ defaults: [String: FeatureFlagValue]) {
         lock.lock(); defer { lock.unlock() }
         self.defaults = defaults
     }

@@ -115,7 +115,7 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
         backend.value(forKey: key).source == .remote
     }
 
-    public func setDefaults(_ defaults: [String: RemoteConfigDefaultValue]) {
+    public func setDefaults(_ defaults: [String: FeatureFlagValue]) {
         var bridged: [String: NSObject] = [:]
         for (key, value) in defaults {
             switch value {
