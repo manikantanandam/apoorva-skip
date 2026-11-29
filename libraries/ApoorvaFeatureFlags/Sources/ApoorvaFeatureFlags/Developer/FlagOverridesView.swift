@@ -62,7 +62,7 @@ struct RemoteConfigKeyRow: View {
             switch row.kind {
             case .bool:
                 BoolOverrideControl(row: row, viewModel: viewModel)
-            case .string, .number:
+            case .string, .number, .object:
                 TextOverrideControl(row: row, viewModel: viewModel)
             }
         }
