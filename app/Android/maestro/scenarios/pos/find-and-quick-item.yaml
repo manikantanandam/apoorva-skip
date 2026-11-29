@@ -4,6 +4,7 @@ appId: com.apoorva.app
 - runFlow: ../../common/new-bill.yaml
 - tapOn:
     id: "pos.find"
+- tapOn: "Search items…"
 - inputText: "Photo"
 - assertVisible: "Photo Frame"
 # Non-matching items are filtered out (the POS tiles underneath carry a pos.tile. id, results don't).
@@ -19,6 +20,7 @@ appId: com.apoorva.app
 - runFlow: ../../common/new-bill.yaml
 - tapOn:
     id: "pos.find"
+- tapOn: "Search items…"
 - inputText: "zzzzqq"
 - assertVisible: "No match"
 - assertVisible: "Quick item"

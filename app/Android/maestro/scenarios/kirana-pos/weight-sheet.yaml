@@ -30,15 +30,15 @@ appId: com.apoorva.app
 - tapOn: "1 kg"
 - assertVisible:
     id: "weightSheet.add"
-    text: ".*₹35.*"
+- assertVisible: ".*₹35.*"
 - tapOn: "2 kg"
 - assertVisible:
     id: "weightSheet.add"
-    text: ".*₹70.*"
+- assertVisible: ".*₹70.*"
 - tapOn: "250 g"
 - assertVisible:
     id: "weightSheet.add"
-    text: ".*₹9.*"
+- assertVisible: ".*₹9.*"
 
 - tapOn: "By amount"
 - extendedWaitUntil: # presets are weight-only

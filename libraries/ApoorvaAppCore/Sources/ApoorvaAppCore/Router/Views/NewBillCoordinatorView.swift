@@ -190,15 +190,17 @@ struct NewBillCoordinatorView: View {
     private func destination(for route: NewBillRoute) -> some View {
         switch route {
         case .customerPicker:
-            CustomerPickerView(
-                viewModel: container.modulesContainer.makeCustomerPickerViewModel(),
-                onSelect: { customer in
-                    posViewModel.selectCustomer(customer)
-                    checkoutViewModel?.cart.customerName = customer?.name
-                    checkoutViewModel?.cart.customerPhone = customer?.phone
-                    coordinator.pop()
-                }
-            )
+            Retained(container.modulesContainer.makeCustomerPickerViewModel()) { viewModel in
+                CustomerPickerView(
+                    viewModel: viewModel,
+                    onSelect: { customer in
+                        posViewModel.selectCustomer(customer)
+                        checkoutViewModel?.cart.customerName = customer?.name
+                        checkoutViewModel?.cart.customerPhone = customer?.phone
+                        coordinator.pop()
+                    }
+                )
+            }
         case .lineEdit(let lineId):
             if let line = posViewModel.line(id: lineId) {
                 Retained(container.modulesContainer.makeLineEditViewModel(line: line, isNew: false)) { viewModel in
