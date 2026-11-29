@@ -11,13 +11,20 @@ import Foundation
 /// type-specific, so they keep passing `defaultValue:` explicitly. Named distinctly from
 /// `RemoteConfigDefaultValue` (`RemoteConfigServicing.swift`) — that one is the raw bool/string/
 /// number/json value a `RemoteConfigServicing` conformer hands back; this one is a typed config's
-/// own default.
-public protocol FeatureFlagDefaultValue {
+/// own default. Refines `Encodable` so the `FeatureFlag` initializer below can JSON-encode
+/// `Value.defaultValue` into that raw `RemoteConfigDefaultValue` itself.
+public protocol FeatureFlagDefaultValue: Encodable {
     static var defaultValue: Self { get }
 }
 
 public extension FeatureFlag where Value: FeatureFlagDefaultValue {
     init(key: String, title: String, kind: FeatureFlagValueKind) {
-        self.init(key: key, title: title, kind: kind, defaultValue: Value.defaultValue)
+        self.init(
+            key: key,
+            title: title,
+            kind: kind,
+            defaultValue: Value.defaultValue,
+            remoteConfigDefaultValue: .json((try? JSONEncoder().encode(Value.defaultValue)) ?? Data())
+        )
     }
 }

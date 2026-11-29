@@ -38,7 +38,7 @@ struct RemoteConfigCoverageTests {
     }
 
     @Test func catalogDefaultsCoverEveryKind() {
-        let defaults = FeatureFlagCatalogDefaults.make()
+        let defaults = FeatureFlagCatalog.remoteConfigDefaults()
         #expect(defaults.count == FeatureFlagCatalog.entries.count)
         for entry in FeatureFlagCatalog.entries {
             let value = defaults[entry.key]

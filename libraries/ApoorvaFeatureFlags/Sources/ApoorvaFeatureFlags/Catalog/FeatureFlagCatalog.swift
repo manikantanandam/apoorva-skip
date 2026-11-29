@@ -26,4 +26,12 @@ public enum FeatureFlagCatalog {
         FeatureFlags.minAppVersion,
         FeatureFlags.syncIntervalSec
     ]
+
+    /// Remote Config's compiled defaults, one entry per parameter — each flag already carries its
+    /// own `remoteConfigDefaultValue` (computed where its concrete `Value` type is known, see
+    /// `FeatureFlag.swift`/`FeatureFlagDefaultValue.swift`), so this is just a walk over `entries`,
+    /// not a second hand-written list.
+    public static func remoteConfigDefaults() -> [String: RemoteConfigDefaultValue] {
+        Dictionary(uniqueKeysWithValues: entries.map { ($0.key, $0.remoteConfigDefaultValue) })
+    }
 }
