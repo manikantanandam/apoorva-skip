@@ -144,19 +144,19 @@ public final class AppSession {
 
     /// App-level only: feature flags read straight from Remote Config. Per-org/store/role
     /// permissioning is a separate concern (a permission matrix), not handled here.
-    public var authFlags: AuthConfig { config.object(.auth) }
-    public var billingFlags: BillingConfig { config.object(.billing) }
-    public var printingFlags: PrintingConfig { config.object(.printing) }
-    public var inventoryFlags: InventoryConfig { config.object(.inventory) }
-    public var insightsFlags: InsightsConfig { config.object(.insights) }
-    public var staffFlags: StaffConfig { config.object(.staff) }
-    public var offersFlags: OffersConfig { config.object(.offers) }
-    public var summaryFlags: SummaryConfig { config.object(.summary) }
-    public var planFlags: PlanConfig { config.object(.plan) }
-    public var killFlags: KillConfig { config.object(.kill) }
-    public var ordersFlags: OrdersConfig { config.object(.orders) }
-    public var suppliersFlags: SuppliersConfig { config.object(.suppliers) }
-    public var expensesFlags: ExpensesConfig { config.object(.expenses) }
+    public var authFlags: AuthConfig { config.object(FeatureFlags.auth) }
+    public var billingFlags: BillingConfig { config.object(FeatureFlags.billing) }
+    public var printingFlags: PrintingConfig { config.object(FeatureFlags.printing) }
+    public var inventoryFlags: InventoryConfig { config.object(FeatureFlags.inventory) }
+    public var insightsFlags: InsightsConfig { config.object(FeatureFlags.insights) }
+    public var staffFlags: StaffConfig { config.object(FeatureFlags.staff) }
+    public var offersFlags: OffersConfig { config.object(FeatureFlags.offers) }
+    public var summaryFlags: SummaryConfig { config.object(FeatureFlags.summary) }
+    public var planFlags: PlanConfig { config.object(FeatureFlags.plan) }
+    public var killFlags: KillConfig { config.object(FeatureFlags.kill) }
+    public var ordersFlags: OrdersConfig { config.object(FeatureFlags.orders) }
+    public var suppliersFlags: SuppliersConfig { config.object(FeatureFlags.suppliers) }
+    public var expensesFlags: ExpensesConfig { config.object(FeatureFlags.expenses) }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {
