@@ -29,7 +29,9 @@ appId: com.apoorva.app
     file: ../../common/add-item.yaml
     env: { ITEM: "Glass Bangles" }
 - runFlow: ../../common/open-checkout.yaml
+# checkout.customerRow's id is on the row container; its title text is a separate child node, so
+# Maestro can't match both on one element (see weight-sheet.yaml) - check separately.
 - assertVisible:
     id: "checkout.customerRow"
-    text: ".*Ravi Kumar.*"
+- assertVisible: ".*Ravi Kumar.*"
 - assertNotVisible: "Walk-in customer"

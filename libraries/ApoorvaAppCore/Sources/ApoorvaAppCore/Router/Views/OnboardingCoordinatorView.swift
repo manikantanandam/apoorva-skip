@@ -82,11 +82,13 @@ struct OnboardingCoordinatorView: View {
             // where the first-run guide leads to opening balances (step 4).
             PickLookView(viewModel: shopSetup, themeStore: container.themeStore, onFinished: {})
         case .firstRunGuide, .openingBalances:
-            OpeningBalancesView(viewModel: container.modulesContainer.makeOpeningBalancesViewModel(session: session),
-                                onDone: { coordinator.popToRoot() })
+            Retained(container.modulesContainer.makeOpeningBalancesViewModel(session: session)) { viewModel in
+                OpeningBalancesView(viewModel: viewModel, onDone: { coordinator.popToRoot() })
+            }
         case .pinSwitch:
-            PinSwitchView(viewModel: container.modulesContainer.makePinSwitchViewModel(session: session),
-                          onSwitched: { coordinator.pop() })
+            Retained(container.modulesContainer.makePinSwitchViewModel(session: session)) { viewModel in
+                PinSwitchView(viewModel: viewModel, onSwitched: { coordinator.pop() })
+            }
         }
     }
 }

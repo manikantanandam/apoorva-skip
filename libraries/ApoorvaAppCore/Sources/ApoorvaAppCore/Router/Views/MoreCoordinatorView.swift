@@ -39,8 +39,9 @@ struct MoreCoordinatorView: View {
         }
         .sheet(isPresented: $isSwitchingStaff) {
             NavigationStack {
-                PinSwitchView(viewModel: container.modulesContainer.makePinSwitchViewModel(session: session),
-                              onSwitched: { isSwitchingStaff = false })
+                Retained(container.modulesContainer.makePinSwitchViewModel(session: session)) { viewModel in
+                    PinSwitchView(viewModel: viewModel, onSwitched: { isSwitchingStaff = false })
+                }
             }
         }
     }
@@ -95,7 +96,9 @@ struct MoreCoordinatorView: View {
         case .stock(let stockRoute):
             stockDestination(for: stockRoute)
         case .money(.transactions):
-            CashflowTransactionListView(viewModel: container.modulesContainer.makeCashflowTransactionListViewModel())
+            Retained(container.modulesContainer.makeCashflowTransactionListViewModel()) { viewModel in
+                CashflowTransactionListView(viewModel: viewModel)
+            }
         case .money(let moneyRoute):
             moneyDestination(for: moneyRoute)
         case .people(let peopleRoute):
@@ -126,11 +129,13 @@ struct MoreCoordinatorView: View {
                 OrderDetailView(viewModel: viewModel) { cart in tabs.startBill(with: cart) }
             }
         case .heldBills:
-            HeldBillsView(viewModel: container.modulesContainer.makeHeldBillsViewModel()) { bill in
-                tabs.startBill(with: PosCart(items: bill.items,
-                                             customerPhone: bill.customerPhone.isEmpty ? nil : bill.customerPhone,
-                                             customerName: bill.customerName.isEmpty ? nil : bill.customerName),
-                               heldBillId: bill.id)
+            Retained(container.modulesContainer.makeHeldBillsViewModel()) { viewModel in
+                HeldBillsView(viewModel: viewModel) { bill in
+                    tabs.startBill(with: PosCart(items: bill.items,
+                                                 customerPhone: bill.customerPhone.isEmpty ? nil : bill.customerPhone,
+                                                 customerName: bill.customerName.isEmpty ? nil : bill.customerName),
+                                   heldBillId: bill.id)
+                }
             }
         case .warranty:
             Retained(container.modulesContainer.makeWarrantyViewModel(actorId: session.actorId)) { viewModel in
@@ -149,15 +154,17 @@ struct MoreCoordinatorView: View {
         case .appearance:
             AppearanceView(session: session, themeStore: container.themeStore)
         case .account:
-            ProfileView(
-                viewModel: container.modulesContainer.makeProfileViewModel(),
-                canManageTeam: session.can(.admin),
-                onSelectOrganization: { coordinator.present(.admin(.selectOrganization)) },
-                onShowOrganizations: { coordinator.push(.admin(.stores)) },
-                onShowTeamMembers: { coordinator.push(.admin(.members)) },
-                onShowOrganizationDetails: { coordinator.push(.admin(.organizationDetails)) },
-                onShowDeveloperSettings: container.showsDeveloperTools ? { coordinator.push(.developer(.hub)) } : nil
-            )
+            Retained(container.modulesContainer.makeProfileViewModel()) { viewModel in
+                ProfileView(
+                    viewModel: viewModel,
+                    canManageTeam: session.can(.admin),
+                    onSelectOrganization: { coordinator.present(.admin(.selectOrganization)) },
+                    onShowOrganizations: { coordinator.push(.admin(.stores)) },
+                    onShowTeamMembers: { coordinator.push(.admin(.members)) },
+                    onShowOrganizationDetails: { coordinator.push(.admin(.organizationDetails)) },
+                    onShowDeveloperSettings: container.showsDeveloperTools ? { coordinator.push(.developer(.hub)) } : nil
+                )
+            }
         default:
             NotBuiltView(PlaceholderScreen(title(for: .settings(route))))
         }
@@ -195,16 +202,20 @@ struct MoreCoordinatorView: View {
                 }
             }
         case .selectOrganization:
-            OrganizationListView(viewModel: container.modulesContainer.makeOrganizationListViewModel(),
-                                 invitations: container.modulesContainer.invitationsViewModel)
+            Retained(container.modulesContainer.makeOrganizationListViewModel()) { viewModel in
+                OrganizationListView(viewModel: viewModel, invitations: container.modulesContainer.invitationsViewModel)
+            }
         case .stores:
             // Store management isn't built yet. Keep it separate from organization selection.
             NotBuiltView(PlaceholderScreen(title(for: .admin(route))))
         case .members:
-            UserListView(viewModel: container.modulesContainer.makeUserListViewModel(),
-                         onAddMember: session.can(.admin) ? { coordinator.push(.admin(.memberAdd)) } : nil)
+            Retained(container.modulesContainer.makeUserListViewModel()) { viewModel in
+                UserListView(viewModel: viewModel, onAddMember: session.can(.admin) ? { coordinator.push(.admin(.memberAdd)) } : nil)
+            }
         case .organizationDetails:
-            OrganizationDetailsView(viewModel: container.modulesContainer.makeOrganizationDetailsViewModel(session: session))
+            Retained(container.modulesContainer.makeOrganizationDetailsViewModel(session: session)) { viewModel in
+                OrganizationDetailsView(viewModel: viewModel)
+            }
         case .memberAdd:
             // Retained: the form's state lives in the view model, which must survive this view being rebuilt.
             Retained(container.modulesContainer.makeAddMemberViewModel(stores: session.stores)) { viewModel in

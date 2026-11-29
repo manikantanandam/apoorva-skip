@@ -10,9 +10,11 @@ appId: com.apoorva.app
 - extendedWaitUntil:
     notVisible: "Walk-in customer"
     timeout: 5000
+# pos.customerRow's id is on the row container; its title text is a separate child node, so
+# Maestro can't match both on one element (see weight-sheet.yaml) - check separately.
 - assertVisible: # recent chip attaches
     id: "pos.customerRow"
-    text: ".*Ravi Kumar.*"
+- assertVisible: ".*Ravi Kumar.*"
 
 # Reopen the picker on the current bill instead of common/customer-picker.yaml, which runs
 # new-bill.yaml and would reset to a fresh walk-in bill, losing Ravi before testing the replacement.
@@ -32,10 +34,8 @@ appId: com.apoorva.app
     timeout: 10000
 - assertVisible: # picking a customer attaches them
     id: "pos.customerRow"
-    text: ".*Meena S.*"
-- assertNotVisible: # switching replaces the attached customer
-    id: "pos.customerRow"
-    text: ".*Ravi Kumar.*"
+- assertVisible: ".*Meena S.*"
+- assertNotVisible: ".*Ravi Kumar.*" # switching replaces the attached customer
 
 - tapOn:
     id: "pos.customerRow"

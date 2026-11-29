@@ -20,9 +20,11 @@ struct GlobalRouteView: View {
         case .search:
             NotBuiltView(PlaceholderScreen("Search"))
         case .sync:
-            SyncStatusView(viewModel: coordinator.appContainer.modulesContainer.makeSyncStatusViewModel { force in
+            Retained(coordinator.appContainer.modulesContainer.makeSyncStatusViewModel { force in
                 await coordinator.syncAll(force: force)
-            })
+            }) { viewModel in
+                SyncStatusView(viewModel: viewModel)
+            }
         case .conflict:
             NotBuiltView(PlaceholderScreen("Conflict"))
         case .notifications:

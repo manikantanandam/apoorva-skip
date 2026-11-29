@@ -48,19 +48,21 @@ struct BillsCoordinatorView: View {
     private func destination(for route: BillsRoute) -> some View {
         switch route {
         case .detail(let billId):
-            BillDetailView(
-                session: session,
-                viewModel: container.modulesContainer.makeBillDetailViewModel(saleId: billId),
-                onReprint: { sale in coordinator.push(.receiptPreview(billId: sale.id)) },
-                onCancel: { sale in coordinator.push(.cancel(billId: sale.id)) },
-                onEdit: { sale in coordinator.push(.edit(billId: sale.id)) },
-                onReturn: { sale in
-                    tabs.newBillCoordinator.path = [.returnExchange(billId: sale.id)]
-                    tabs.newBillTapped()
-                },
-                onCollect: { sale in tabs.showCustomers(.collect(phone: sale.customerPhone)) },
-                onLocked: { reason in tabs.showLocked(reason) }
-            )
+            Retained(container.modulesContainer.makeBillDetailViewModel(saleId: billId)) { viewModel in
+                BillDetailView(
+                    session: session,
+                    viewModel: viewModel,
+                    onReprint: { sale in coordinator.push(.receiptPreview(billId: sale.id)) },
+                    onCancel: { sale in coordinator.push(.cancel(billId: sale.id)) },
+                    onEdit: { sale in coordinator.push(.edit(billId: sale.id)) },
+                    onReturn: { sale in
+                        tabs.newBillCoordinator.path = [.returnExchange(billId: sale.id)]
+                        tabs.newBillTapped()
+                    },
+                    onCollect: { sale in tabs.showCustomers(.collect(phone: sale.customerPhone)) },
+                    onLocked: { reason in tabs.showLocked(reason) }
+                )
+            }
         case .cancel(let billId):
             Retained(container.modulesContainer.makeCancelBillViewModel(saleId: billId, actorId: session.actorId)) { viewModel in
                 CancelBillView(viewModel: viewModel) { coordinator.pop() }

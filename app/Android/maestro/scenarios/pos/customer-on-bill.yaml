@@ -8,6 +8,8 @@ appId: com.apoorva.app
 - runFlow:
     file: ../../common/add-item.yaml
     env: { ITEM: "Glass Bangles" }
+# pos.customerRow's id is on the row container; its title text is a separate child node, so
+# Maestro can't match both on one element (see weight-sheet.yaml) - check separately.
 - assertVisible: # customer stays attached after adding an item
     id: "pos.customerRow"
-    text: ".*Meena S.*"
+- assertVisible: ".*Meena S.*"

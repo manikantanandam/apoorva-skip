@@ -14,9 +14,11 @@ appId: com.apoorva.app
 - extendedWaitUntil:
     notVisible: "Walk-in customer"
     timeout: 5000
+# pos.customerRow's id is on the row container; its title text is a separate child node, so
+# Maestro can't match both on one element (see weight-sheet.yaml) - check separately.
 - assertVisible:
     id: "pos.customerRow"
-    text: ".*Kiran Test.*"
+- assertVisible: ".*Kiran Test.*"
 - tapOn:
     id: "pos.customerRow"
 - assertVisible: "Customer for this bill"
@@ -36,10 +38,8 @@ appId: com.apoorva.app
     timeout: 10000
 - assertVisible: # duplicate phone attaches the existing customer
     id: "pos.customerRow"
-    text: ".*Ravi Kumar.*"
-- assertNotVisible:
-    id: "pos.customerRow"
-    text: ".*Someone Else.*"
+- assertVisible: ".*Ravi Kumar.*"
+- assertNotVisible: ".*Someone Else.*"
 
 - runFlow: ../../common/customer-picker.yaml
 - runFlow:
@@ -53,7 +53,5 @@ appId: com.apoorva.app
     timeout: 10000
 - assertVisible: # name is trimmed
     id: "pos.customerRow"
-    text: ".*Kiran Trim.*"
-- assertNotVisible: # the untrimmed input must not survive as-is
-    id: "pos.customerRow"
-    text: ".*  Kiran Trim  .*"
+- assertVisible: ".*Kiran Trim.*"
+- assertNotVisible: ".*  Kiran Trim  .*" # the untrimmed input must not survive as-is

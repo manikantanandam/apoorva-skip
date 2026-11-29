@@ -113,9 +113,11 @@ struct HomeCoordinatorView: View {
                           onContinue: { coordinator.pop() },
                           onRemindTomorrow: { coordinator.pop() })
         case .openingBalances:
-            OpeningBalancesView(viewModel: container.modulesContainer.makeOpeningBalancesViewModel(session: session)) {
-                coordinator.popToRoot()
-                Task { await viewModel.load() }
+            Retained(container.modulesContainer.makeOpeningBalancesViewModel(session: session)) { openingBalancesViewModel in
+                OpeningBalancesView(viewModel: openingBalancesViewModel) {
+                    coordinator.popToRoot()
+                    Task { await viewModel.load() }
+                }
             }
         }
     }
