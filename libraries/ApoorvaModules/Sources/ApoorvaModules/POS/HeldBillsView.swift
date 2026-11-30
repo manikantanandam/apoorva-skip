@@ -28,10 +28,15 @@ public struct HeldBillsView: View {
             } else {
                 RowsCard {
                     ForEach(viewModel.heldBills) { bill in
-                        ManiListRow(title: bill.customerName.isEmpty ? "Walk-in" : bill.customerName,
-                                    subtitle: "\(bill.items.count) items · \(bill.createdAt.timeOnly)",
-                                    value: Money.format(bill.total),
-                                    status: ("Held", .warning)) { onResume(bill) }
+                        let title = bill.customerName.isEmpty ? "Walk-in" : bill.customerName
+                        let subtitle = "\(bill.items.count) items · \(bill.createdAt.timeOnly)"
+                        let value = Money.format(bill.total)
+                        ManiListRow(title: title, subtitle: subtitle, value: value, status: ("Held", .warning)) { onResume(bill) }
+                            // iOS's default VoiceOver merge reads the row's child text as one label;
+                            // Android (Compose/Skip) keeps them separate unless told otherwise (see
+                            // CustomersView.row for the same fix) - the Maestro flow matches rows by
+                            // this trailing ", Held".
+                            .accessibilityLabel(Text("\(title), \(subtitle), \(value), Held"))
                             .contextMenu {
                                 Button("Discard", role: .destructive) { Task { await viewModel.delete(bill) } }
                             }

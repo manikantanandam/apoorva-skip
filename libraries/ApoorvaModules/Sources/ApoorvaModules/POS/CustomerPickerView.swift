@@ -50,6 +50,12 @@ public struct CustomerPickerView: View {
                                 logger.info("Tapped customer row \(customer.id)")
                                 onSelect(customer)
                             }
+                            // iOS's default VoiceOver merge reads the row left to right - avatar
+                            // initial, then title, then subtitle - which the Maestro flows assert
+                            // against (".*, Name, .*"). Android (Compose/Skip) keeps them as separate
+                            // accessibility nodes unless told otherwise (see CustomersView.row for the
+                            // same fix), so reproduce that same order explicitly.
+                            .accessibilityLabel(Text("\(String(customer.name.prefix(1))), \(customer.name), \(subtitle(customer))"))
                         }
                     }
                 }
