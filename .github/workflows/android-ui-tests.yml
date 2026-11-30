@@ -74,14 +74,19 @@ jobs:
           path: app/.build
           key: spm-build-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved', 'app/Skip.env', 'app/Sources/**/*.swift', 'libraries/**/Sources/**/*.swift') }}
 
+      # Keyed per-run (not just per dependency hash) so this step always saves at the end, picking up
+      # this run's Gradle build-cache-1 task-output entries (org.gradle.caching=true, gradle.properties)
+      # for the next run to restore via restore-keys. A dep-hash-only key would hit exactly and skip
+      # the save every time once warm, leaving build-cache-1 permanently stale.
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}-${{ github.run_id }}
           restore-keys: |
+            gradle-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}-
             gradle-${{ runner.os }}-
 
       # The google-services plugin fails the build without it; test mode never touches Firebase.
@@ -122,10 +127,18 @@ jobs:
           retention-days: 3
 
   maestro:
-    name: Android UI Tests
+    name: Android UI Tests (${{ matrix.flow }})
     needs: build-debug-apk
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # One emulator per flow instead of one emulator running all 5 flows back to back: wall time
+      # becomes the slowest single flow (~15-20min for customer-picker) instead of their sum
+      # (~40-50min and growing with every flow added). workflow_dispatch's optional `flow` input
+      # still works - it just narrows this matrix to one entry.
+      matrix:
+        flow: ${{ inputs.flow && fromJSON(format('["{0}"]', inputs.flow)) || fromJSON('["login","customer-list","customer-picker","pos","kirana-pos"]') }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -155,7 +168,7 @@ jobs:
       - name: Run Maestro flows
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          FLOW: ${{ inputs.flow }} # via env so the input is never interpolated into the shell script
+          FLOW: ${{ matrix.flow }} # via env so the input is never interpolated into the shell script
           TMPDIR: ${{ runner.temp }} # the script logs to $TMPDIR/apoorva-maestro, uploaded on failure
         with:
           api-level: 34
@@ -176,5 +189,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: android-ui-test-results
+          # Suffixed per matrix entry: parallel uploads of the same name would collide/overwrite.
+          name: android-ui-test-results-${{ matrix.flow }}
           path: ${{ runner.temp }}/apoorva-maestro
