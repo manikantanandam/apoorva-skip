@@ -121,3 +121,28 @@ jobs:
           gh release list --limit 100 --json tagName,createdAt \
             --jq '[.[] | select(.tagName | startswith("android-"))] | sort_by(.createdAt) | reverse | .[10:] | .[].tagName' |
             while read -r tag; do gh release delete "$tag" --cleanup-tag --yes; done
+
+      # Same pattern as ai-stock-market: plain Bot API sendMessage, skipped if secrets aren't set,
+      # allowed to fail so a Telegram hiccup never turns a real build failure into something else.
+      - name: Notify Telegram
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not set; skipping"
+            exit 0
+          fi
+          SHA7=${GITHUB_SHA::7}
+          if [ "${{ job.status }}" = "success" ]; then
+            MSG="✅ Apoorva Android build succeeded (commit ${SHA7})
+APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ steps.apk.outputs.tag }}"
+          else
+            MSG="❌ Apoorva Android build failed (commit ${SHA7})
+Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode chat_id="${TELEGRAM_CHAT_ID}" \
+            --data-urlencode text="$MSG"
