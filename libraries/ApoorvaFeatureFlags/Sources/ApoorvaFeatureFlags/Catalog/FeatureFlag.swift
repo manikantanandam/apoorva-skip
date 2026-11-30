@@ -20,14 +20,14 @@ import Foundation
 /// `FeatureFlagDefaultValue` so neither `defaultValue` nor `remoteConfigDefaultValue` needs to be
 /// passed in by hand (see `FeatureFlagDefaultValue.swift`); the two scalar flags use the
 /// `String`/`Double`-specific initializers below instead.
-public struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
-    public let key: String
-    public let title: String
-    public let kind: FeatureFlagValueKind
-    public let defaultValue: Value
-    public let remoteConfigDefaultValue: FeatureFlagValue
+struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
+    let key: String
+    let title: String
+    let kind: FeatureFlagValueKind
+    let defaultValue: Value
+    let remoteConfigDefaultValue: FeatureFlagValue
 
-    public init(
+    init(
         key: String,
         title: String,
         kind: FeatureFlagValueKind,
@@ -42,22 +42,22 @@ public struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
     }
 }
 
-public extension FeatureFlag where Value == String {
+extension FeatureFlag where Value == String {
     init(key: String, title: String, kind: FeatureFlagValueKind, defaultValue: String) {
         self.init(key: key, title: title, kind: kind, defaultValue: defaultValue, remoteConfigDefaultValue: .string(defaultValue))
     }
 }
 
-public extension FeatureFlag where Value == Double {
+extension FeatureFlag where Value == Double {
     init(key: String, title: String, kind: FeatureFlagValueKind, defaultValue: Double) {
         self.init(key: key, title: title, kind: kind, defaultValue: defaultValue, remoteConfigDefaultValue: .number(defaultValue))
     }
 }
 
 extension FeatureFlag: Equatable {
-    public static func == (lhs: FeatureFlag, rhs: FeatureFlag) -> Bool { lhs.key == rhs.key }
+    static func == (lhs: FeatureFlag, rhs: FeatureFlag) -> Bool { lhs.key == rhs.key }
 }
 
 extension FeatureFlag: Hashable {
-    public func hash(into hasher: inout Hasher) { hasher.combine(key) }
+    func hash(into hasher: inout Hasher) { hasher.combine(key) }
 }

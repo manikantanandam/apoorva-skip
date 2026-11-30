@@ -6,15 +6,15 @@
 import SwiftUI
 import ManiSwiftUIComponents
 
-public struct FlagOverridesView: View {
+struct FlagOverridesView: View {
     @State var viewModel: FlagOverridesViewModel
     @State var selectedObjectRowID: String?
 
-    public init(viewModel: FlagOverridesViewModel) {
+    init(viewModel: FlagOverridesViewModel) {
         self.viewModel = viewModel
     }
 
-    public var body: some View {
+    var body: some View {
         List {
             Section {
                 ForEach(viewModel.remoteConfigRows) { row in

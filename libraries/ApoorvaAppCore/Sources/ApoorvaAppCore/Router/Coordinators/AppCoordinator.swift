@@ -60,7 +60,7 @@ public final class AppCoordinator {
     /// Launch fetch; the service logs the outcome. A changed `min_app_version` only matters once it is activated.
     private func fetchRemoteConfig() async {
         do {
-            try await appContainer.featureFlagManager.fetchAndActivate()
+            try await appContainer.featureFlagProvider.fetchAndActivate()
             await recompute()
         } catch {
             // Already logged by the service; the compiled defaults and last activated values stay in effect.

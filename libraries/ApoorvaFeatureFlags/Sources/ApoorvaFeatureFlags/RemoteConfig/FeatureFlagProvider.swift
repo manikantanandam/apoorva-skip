@@ -4,19 +4,92 @@
 //
 
 import Foundation
+import SwiftUI
 
-/// The public, read-only surface this package exposes to the rest of the app: one named, typed
-/// property per catalogue flag, each a thin wrapper over `FeatureFlagManager.object(_:)`/`string(_:)`/
-/// `number(_:)`. Callers outside `ApoorvaFeatureFlags` (e.g. `AppSession`) read flags through this
-/// instead of reaching for `FeatureFlagManager` directly or holding onto a raw `FeatureFlag<Value>`.
-/// Developer Settings is the one exception — it still talks to `FeatureFlagManager` directly, since
-/// overriding/resetting/fetching is management, not a flag read.
+/// The single public type this package exposes. Everything else in `ApoorvaFeatureFlags` —
+/// `FeatureFlagManager`, the raw `FeatureFlag<Value>`/`FeatureFlags` catalogue, the
+/// `RemoteConfigServicing` conformers, the Developer Settings view/view model — is `internal`; only
+/// the 13 `*Config` model structs these typed properties return are public too, since they're part
+/// of this type's signature.
+///
+/// Construct one with `live(isUITesting:)` (production/`AppContainer`) or `test(...)` (previews,
+/// unit tests in other packages — pass only the configs a test cares about; everything else keeps
+/// its compiled default). Read flags through the named properties below; call `fetchAndActivate()`
+/// to refresh them from the remote provider; call `makeOverridesView(onChange:)` to get the
+/// Developer Settings editor as an opaque view.
 @MainActor
 public final class FeatureFlagProvider {
     private let manager: FeatureFlagManager
 
-    public init(manager: FeatureFlagManager) {
+    init(manager: FeatureFlagManager) {
         self.manager = manager
+    }
+
+    /// Wires the real (or UI-testing fake) remote config provider, exactly as `ServicesContainer`
+    /// used to. `isUITesting` is passed in rather than read here because `ApoorvaFeatureFlags` sits
+    /// below `ApoorvaAppCore` in the dependency graph and can't see its `UITestingConfig`.
+    public static func live(isUITesting: Bool) -> FeatureFlagProvider {
+        let service: RemoteConfigServicing
+        if isUITesting {
+            let fake = FakeRemoteConfigService()
+            fake.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
+            service = fake
+        } else {
+            #if DEBUG
+            // Debug builds always hit the network so console changes show up immediately.
+            let firebase = FirebaseRemoteConfigService(minimumFetchInterval: 0)
+            #else
+            let firebase = FirebaseRemoteConfigService()
+            #endif
+            firebase.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
+            service = firebase
+        }
+        let manager = FeatureFlagManager(service: service, overrideStore: UserDefaultsFeatureFlagOverrideStore())
+        return FeatureFlagProvider(manager: manager)
+    }
+
+    /// For previews and unit tests outside this package: an in-memory provider seeded with whichever
+    /// configs/scalars the caller passes; anything left out keeps its compiled default.
+    public static func test(
+        auth: AuthConfig = .defaultValue,
+        billing: BillingConfig = .defaultValue,
+        printing: PrintingConfig = .defaultValue,
+        inventory: InventoryConfig = .defaultValue,
+        insights: InsightsConfig = .defaultValue,
+        staff: StaffConfig = .defaultValue,
+        offers: OffersConfig = .defaultValue,
+        summary: SummaryConfig = .defaultValue,
+        plan: PlanConfig = .defaultValue,
+        kill: KillConfig = .defaultValue,
+        orders: OrdersConfig = .defaultValue,
+        suppliers: SuppliersConfig = .defaultValue,
+        expenses: ExpensesConfig = .defaultValue,
+        minAppVersion: String = FeatureFlags.minAppVersion.defaultValue,
+        syncIntervalSec: Double = FeatureFlags.syncIntervalSec.defaultValue
+    ) -> FeatureFlagProvider {
+        let service = NoOpRemoteConfigService()
+        service.setDefaults([
+            FeatureFlags.auth.key: .json(encoded(auth)),
+            FeatureFlags.billing.key: .json(encoded(billing)),
+            FeatureFlags.printing.key: .json(encoded(printing)),
+            FeatureFlags.inventory.key: .json(encoded(inventory)),
+            FeatureFlags.insights.key: .json(encoded(insights)),
+            FeatureFlags.staff.key: .json(encoded(staff)),
+            FeatureFlags.offers.key: .json(encoded(offers)),
+            FeatureFlags.summary.key: .json(encoded(summary)),
+            FeatureFlags.plan.key: .json(encoded(plan)),
+            FeatureFlags.kill.key: .json(encoded(kill)),
+            FeatureFlags.orders.key: .json(encoded(orders)),
+            FeatureFlags.suppliers.key: .json(encoded(suppliers)),
+            FeatureFlags.expenses.key: .json(encoded(expenses)),
+            FeatureFlags.minAppVersion.key: .string(minAppVersion),
+            FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
+        ])
+        return FeatureFlagProvider(manager: FeatureFlagManager(service: service))
+    }
+
+    private static func encoded<Value: Encodable>(_ value: Value) -> Data {
+        (try? JSONEncoder().encode(value)) ?? Data()
     }
 
     public var authConfig: AuthConfig { manager.object(FeatureFlags.auth) }
@@ -35,4 +108,15 @@ public final class FeatureFlagProvider {
 
     public var minAppVersion: String { manager.minAppVersion }
     public var syncIntervalSec: Double { manager.number(FeatureFlags.syncIntervalSec) }
+
+    /// Re-fetches from the remote provider and re-resolves every flag.
+    public func fetchAndActivate() async throws {
+        try await manager.fetchAndActivate()
+    }
+
+    /// The Developer Settings flag-override editor, as an opaque view so callers never need
+    /// `FlagOverridesView`/`FlagOverridesViewModel` themselves.
+    public func makeOverridesView(onChange: @escaping () -> Void) -> AnyView {
+        AnyView(FlagOverridesView(viewModel: FlagOverridesViewModel(featureFlagManager: manager, onChange: onChange)))
+    }
 }

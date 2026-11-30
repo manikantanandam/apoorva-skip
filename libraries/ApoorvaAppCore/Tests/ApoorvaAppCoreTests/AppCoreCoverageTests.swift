@@ -204,7 +204,6 @@ struct ContainerWiringTests {
         _ = services.analyticsService
         _ = services.crashReportingService
         _ = services.performanceMonitoringService
-        _ = services.remoteConfigService
     }
 
     @Test func offlineStorageUsesAnEnvironmentSpecificDatabaseFile() {
@@ -273,7 +272,6 @@ struct ContainerWiringTests {
     @Test func appContainerExposesConfigSessionAndDeveloperTools() {
         _ = configureFakeFirebase
         let container = AppContainer()
-        _ = container.featureFlagManager
         _ = container.featureFlagProvider
         _ = container.appSession
         _ = container.modulesContainer
@@ -281,7 +279,7 @@ struct ContainerWiringTests {
         #if DEBUG
         #expect(container.showsDeveloperTools)
         #expect(container.makeDeveloperSettingsViewModel() != nil)
-        #expect(container.makeFlagOverridesViewModel() != nil)
+        #expect(container.makeFlagOverridesView() != nil)
         #expect(container.makeLogViewerViewModel() != nil)
         container.onConfigChanged = {}
         #else

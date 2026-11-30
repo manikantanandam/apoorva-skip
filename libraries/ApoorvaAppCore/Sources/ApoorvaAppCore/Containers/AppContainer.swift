@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 import ApoorvaModels
 import ApoorvaModules
 import ApoorvaUtilities
@@ -50,17 +51,10 @@ public class AppContainer {
 
     public let themeStore = ThemeStore()
 
-    /// The single read path for app-level config. Local overrides persist via
-    /// `UserDefaultsFeatureFlagOverrideStore` regardless of build config — the Developer Settings
-    /// screen that can set them is itself gated to debug builds (`makeFlagOverridesViewModel()`).
-    public lazy var featureFlagManager = FeatureFlagManager(
-        service: servicesContainer.remoteConfigService,
-        overrideStore: UserDefaultsFeatureFlagOverrideStore()
-    )
-
-    /// The read-only facade `AppSession` (and anything else outside `ApoorvaFeatureFlags`) reads
-    /// flags through; Developer Settings reads/writes `featureFlagManager` directly instead.
-    public lazy var featureFlagProvider = FeatureFlagProvider(manager: featureFlagManager)
+    /// The single read path for app-level config. Local overrides persist regardless of build
+    /// config — the Developer Settings screen that can set them is itself gated to debug builds
+    /// (`makeFlagOverridesView()`).
+    public lazy var featureFlagProvider = FeatureFlagProvider.live(isUITesting: UITestingConfig.isEnabled)
 
     /// Whether developer tools are offered (debug builds only).
     public var showsDeveloperTools: Bool {
@@ -117,10 +111,9 @@ public class AppContainer {
         #endif
     }
 
-    public func makeFlagOverridesViewModel() -> FlagOverridesViewModel? {
+    public func makeFlagOverridesView() -> AnyView? {
         #if DEBUG
-        return FlagOverridesViewModel(featureFlagManager: featureFlagManager,
-                                      onChange: { [weak self] in self?.onConfigChanged?() })
+        return featureFlagProvider.makeOverridesView(onChange: { [weak self] in self?.onConfigChanged?() })
         #else
         return nil
         #endif

@@ -75,7 +75,7 @@ public final class AppSession {
                             developerTools: DeveloperToolsProtocol,
                             analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
                             crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-                            featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(manager: FeatureFlagManager(service: NoOpRemoteConfigService()))) {
+                            featureFlagProvider: FeatureFlagProvider = .test()) {
         self.init(settingsRepository: settingsRepository, storeRepository: storeRepository,
                   memberRepository: memberRepository, saleRepository: saleRepository,
                   developerTools: developerTools, preferences: .standard, analyticsService: analyticsService,
@@ -90,7 +90,7 @@ public final class AppSession {
          preferences: UserDefaults,
          analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
          crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-         featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(manager: FeatureFlagManager(service: NoOpRemoteConfigService()))) {
+         featureFlagProvider: FeatureFlagProvider = .test()) {
         self.settingsRepository = settingsRepository
         self.storeRepository = storeRepository
         self.memberRepository = memberRepository

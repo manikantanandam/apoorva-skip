@@ -7,7 +7,6 @@
 
 import Foundation
 import ApoorvaServices
-import ApoorvaFeatureFlags
 
 // In ApoorvaAppCore
 @MainActor
@@ -55,22 +54,6 @@ public class ServicesContainer {
     public lazy var crashReportingService: CrashReportingServicing = UITestingConfig.isEnabled ? NoOpCrashReportingService() : FirebaseCrashReportingService()
 
     public lazy var performanceMonitoringService: PerformanceMonitoringServicing = UITestingConfig.isEnabled ? NoOpPerformanceMonitoringService() : FirebasePerformanceMonitoringService()
-
-    public lazy var remoteConfigService: RemoteConfigServicing = {
-        if UITestingConfig.isEnabled {
-            let fake = FakeRemoteConfigService()
-            fake.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
-            return fake
-        }
-        #if DEBUG
-        // Debug builds always hit the network so console changes show up immediately.
-        let service = FirebaseRemoteConfigService(minimumFetchInterval: 0)
-        #else
-        let service = FirebaseRemoteConfigService()
-        #endif
-        service.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
-        return service
-    }()
 
     public init() {}
 }

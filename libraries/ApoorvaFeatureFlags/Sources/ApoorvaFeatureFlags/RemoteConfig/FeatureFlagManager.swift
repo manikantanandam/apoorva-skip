@@ -8,18 +8,18 @@ import Foundation
 /// One catalogue flag, fully resolved: its live value (remote, or the compiled default if Remote
 /// Config has nothing for it yet) plus any local override on top. For "list every flag" UIs
 /// (Developer Settings) — see `FeatureFlagManager.allFlags`.
-public struct ResolvedFeatureFlag: Identifiable, Sendable {
-    public let key: String
-    public let title: String
-    public let kind: FeatureFlagValueKind
-    public let liveValue: FeatureFlagValue
-    public let isFromRemote: Bool
-    public let overrideValue: FeatureFlagValue?
+struct ResolvedFeatureFlag: Identifiable, Sendable {
+    let key: String
+    let title: String
+    let kind: FeatureFlagValueKind
+    let liveValue: FeatureFlagValue
+    let isFromRemote: Bool
+    let overrideValue: FeatureFlagValue?
 
-    public var id: String { key }
-    public var isOverridden: Bool { overrideValue != nil }
+    var id: String { key }
+    var isOverridden: Bool { overrideValue != nil }
     /// The override, if set, else the live value — what callers should actually treat as "the" value.
-    public var value: FeatureFlagValue { overrideValue ?? liveValue }
+    var value: FeatureFlagValue { overrideValue ?? liveValue }
 }
 
 /// The one read path for app-level Remote Config — typed (`object(_:)`/`string(_:)`/`number(_:)`) and
@@ -29,14 +29,14 @@ public struct ResolvedFeatureFlag: Identifiable, Sendable {
 /// never synced. Built once by the app container; `@MainActor` since every known call site already
 /// reads it from the main actor (`AppSession`, `AppCoordinator`).
 @MainActor
-public final class FeatureFlagManager {
+final class FeatureFlagManager {
     private let service: RemoteConfigServicing
     private let overrideStore: FeatureFlagOverrideStoring
     private var liveValues: [String: FeatureFlagValue]
     private var remoteKeys: Set<String> = []
     private var overrides: [String: FeatureFlagValue]
 
-    public init(service: RemoteConfigServicing, overrideStore: FeatureFlagOverrideStoring = InMemoryFeatureFlagOverrideStore()) {
+    init(service: RemoteConfigServicing, overrideStore: FeatureFlagOverrideStoring = InMemoryFeatureFlagOverrideStore()) {
         self.service = service
         self.overrideStore = overrideStore
         let liveValues = Dictionary(uniqueKeysWithValues: FeatureFlagCatalog.entries.map { ($0.key, $0.remoteConfigDefaultValue) })
@@ -54,7 +54,7 @@ public final class FeatureFlagManager {
 
     /// Fetches from the remote provider, then re-reads every catalogue key so `get(_:)`/`allFlags`
     /// reflect the newly-activated config.
-    public func fetchAndActivate() async throws {
+    func fetchAndActivate() async throws {
         try await service.fetchAndActivate()
         refreshLiveValues()
     }
@@ -84,13 +84,13 @@ public final class FeatureFlagManager {
 
     /// The resolved value for any catalogue key — the override if one is set, else the live/default
     /// value. `nil` only for a key that isn't in the catalogue at all.
-    public func get(_ key: String) -> FeatureFlagValue? {
+    func get(_ key: String) -> FeatureFlagValue? {
         guard let live = liveValues[key] else { return nil }
         return overrides[key] ?? live
     }
 
     /// Every catalogue flag, fully resolved — for Developer Settings or any other "list every flag" UI.
-    public var allFlags: [ResolvedFeatureFlag] {
+    var allFlags: [ResolvedFeatureFlag] {
         FeatureFlagCatalog.entries.map { entry in
             ResolvedFeatureFlag(
                 key: entry.key,
@@ -106,14 +106,14 @@ public final class FeatureFlagManager {
     /// Sets (or, with `value: nil`, clears) a local override for `key`. Ignored for a key not in the
     /// catalogue. A value equal to the current live value clears the override instead of storing a
     /// redundant one.
-    public func setOverride(_ key: String, value: FeatureFlagValue?) {
+    func setOverride(_ key: String, value: FeatureFlagValue?) {
         guard let live = liveValues[key] else { return }
         let stored = (value == live) ? nil : value
         overrides[key] = stored
         overrideStore.set(key, value: stored)
     }
 
-    public func clearOverrides() {
+    func clearOverrides() {
         overrides = [:]
         overrideStore.clearAll()
     }
@@ -121,23 +121,23 @@ public final class FeatureFlagManager {
     /// The decoded config for a whole group — `JSONDecoder`-decoded straight into whatever `Value`
     /// type the caller's `FeatureFlag` declares, falling back to `flag.defaultValue` if there's no
     /// remote value yet or it fails to decode.
-    public func object<V: Decodable>(_ flag: FeatureFlag<V>) -> V {
+    func object<V: Decodable>(_ flag: FeatureFlag<V>) -> V {
         if case .json(let data) = get(flag.key), let decoded = try? JSONDecoder().decode(V.self, from: data) {
             return decoded
         }
         return flag.defaultValue
     }
 
-    public func string(_ flag: FeatureFlag<String>) -> String {
+    func string(_ flag: FeatureFlag<String>) -> String {
         if case .string(let value) = get(flag.key) { return value }
         return flag.defaultValue
     }
 
-    public func number(_ flag: FeatureFlag<Double>) -> Double {
+    func number(_ flag: FeatureFlag<Double>) -> Double {
         if case .number(let value) = get(flag.key) { return value }
         return flag.defaultValue
     }
 
     /// Minimum supported app version; below it the app shows the force-update screen.
-    public var minAppVersion: String { string(FeatureFlags.minAppVersion) }
+    var minAppVersion: String { string(FeatureFlags.minAppVersion) }
 }
