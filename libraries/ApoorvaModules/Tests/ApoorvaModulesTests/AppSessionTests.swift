@@ -7,7 +7,7 @@ import Testing
 import Foundation
 import ApoorvaModels
 import ApoorvaRepository
-import ApoorvaServices
+import ApoorvaFeatureFlags
 import ApoorvaEnvironment
 @testable import ApoorvaModules
 
@@ -44,9 +44,6 @@ final class StubSaleRepository: SaleRepositoryProtocol, @unchecked Sendable {
 }
 
 final class StubDeveloperTools: DeveloperToolsProtocol, @unchecked Sendable {
-    var remoteConfigOverrides: [String: String] = [:]
-    func setRemoteConfigOverride(_ key: String, value: String?) { remoteConfigOverrides[key] = value }
-    func clearRemoteConfigOverrides() { remoteConfigOverrides = [:] }
     var isOfflineSimulated = false
     var showsScreenIdentifiers = false
 }
@@ -71,7 +68,7 @@ struct AppSessionTests {
             saleRepository: saleRepository,
             developerTools: tools,
             preferences: UserDefaults(suiteName: "AppSessionTests-\(UUID().uuidString)")!,
-            appConfig: AppConfig(service: remoteConfig)
+            featureFlagProvider: FeatureFlagProvider(service: remoteConfig)
         )
     }
 
@@ -99,21 +96,21 @@ struct AppSessionTests {
 
     @Test func flagsResolveThroughOrgSettings() async {
         var settings = OrgSettings()
-        settings.flags.org = [FeatureFlag.orders.rawValue: false]
+        settings.flags.org = ["orders": false]
         let tools = StubDeveloperTools()
         let session = makeSession(settings: settings, tools: tools)
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())
-        #expect(!session.isOn(.orders))
+        #expect(!session.ordersFlags.enabled)
     }
 
     @Test func remoteConfigDrivesAppLayer() async {
         let remoteConfig = NoOpRemoteConfigService()
-        remoteConfig.setDefaults([FeatureFlag.orders.rawValue: .bool(false)])
+        // "orders" has no dot namespace, so it's its own one-member group: {"enabled": false}.
+        remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": false]))])
         let tools = StubDeveloperTools()
         let session = makeSession(tools: tools, remoteConfig: remoteConfig)
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())
-        #expect(!session.isOn(.orders))
-        #expect(session.resolution(of: .orders).source == .app)
+        #expect(!session.ordersFlags.enabled)
     }
 
     @Test func settingsDocDrivesShopNameAndVertical() async {

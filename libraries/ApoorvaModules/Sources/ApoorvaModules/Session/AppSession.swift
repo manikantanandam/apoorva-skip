@@ -9,6 +9,7 @@ import Observation
 import ApoorvaModels
 import ApoorvaRepository
 import ApoorvaServices
+import ApoorvaFeatureFlags
 import ApoorvaEnvironment
 
 /// Plan usage for the current month, from local bills plus the org plan config.
@@ -63,7 +64,7 @@ public final class AppSession {
     private let analyticsService: AnalyticsServicing
     private let crashReportingService: CrashReportingServicing
     /// Typed app-level config; screens read non-bool flags through it (bool flags via `isOn`).
-    public let config: AppConfig
+    public let config: FeatureFlagProvider
 
     /// Uses `UserDefaults.standard`. The defaults are injectable only internally (tests): on Android, Skip maps
     /// `UserDefaults` in this module to an internal bridge type, so it can't appear in a public signature.
@@ -74,11 +75,11 @@ public final class AppSession {
                             developerTools: DeveloperToolsProtocol,
                             analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
                             crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-                            appConfig: AppConfig = AppConfig(service: NoOpRemoteConfigService())) {
+                            featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
         self.init(settingsRepository: settingsRepository, storeRepository: storeRepository,
                   memberRepository: memberRepository, saleRepository: saleRepository,
                   developerTools: developerTools, preferences: .standard, analyticsService: analyticsService,
-                  crashReportingService: crashReportingService, appConfig: appConfig)
+                  crashReportingService: crashReportingService, featureFlagProvider: featureFlagProvider)
     }
 
     init(settingsRepository: any OrgCollectionRepositoryProtocol<OrgSettings>,
@@ -89,7 +90,7 @@ public final class AppSession {
          preferences: UserDefaults,
          analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
          crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-         appConfig: AppConfig = AppConfig(service: NoOpRemoteConfigService())) {
+         featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
         self.settingsRepository = settingsRepository
         self.storeRepository = storeRepository
         self.memberRepository = memberRepository
@@ -98,7 +99,7 @@ public final class AppSession {
         self.preferences = preferences
         self.analyticsService = analyticsService
         self.crashReportingService = crashReportingService
-        self.config = appConfig
+        self.config = featureFlagProvider
     }
 
     // MARK: - Identity
@@ -141,19 +142,21 @@ public final class AppSession {
         return effective.isActive && effective.status != "invited"
     }
 
-    public func isOn(_ flag: FeatureFlag) -> Bool {
-        resolution(of: flag).isOn
-    }
-
-    public func resolution(of flag: FeatureFlag) -> FlagResolution {
-        var appFlags = platform.flags
-        appFlags[flag.rawValue] = config.bool(flag)
-        return FlagResolver.resolve(flag,
-                             app: appFlags,
-                             org: settings.flags.org,
-                             store: settings.flags.stores[currentStoreId] ?? [:],
-                             role: settings.flags.roles[role.rawValue] ?? [:])
-    }
+    /// App-level only: feature flags read straight from Remote Config. Per-org/store/role
+    /// permissioning is a separate concern (a permission matrix), not handled here.
+    public var authFlags: AuthConfig { config.object(FeatureFlags.auth) }
+    public var billingFlags: BillingConfig { config.object(FeatureFlags.billing) }
+    public var printingFlags: PrintingConfig { config.object(FeatureFlags.printing) }
+    public var inventoryFlags: InventoryConfig { config.object(FeatureFlags.inventory) }
+    public var insightsFlags: InsightsConfig { config.object(FeatureFlags.insights) }
+    public var staffFlags: StaffConfig { config.object(FeatureFlags.staff) }
+    public var offersFlags: OffersConfig { config.object(FeatureFlags.offers) }
+    public var summaryFlags: SummaryConfig { config.object(FeatureFlags.summary) }
+    public var planFlags: PlanConfig { config.object(FeatureFlags.plan) }
+    public var killFlags: KillConfig { config.object(FeatureFlags.kill) }
+    public var ordersFlags: OrdersConfig { config.object(FeatureFlags.orders) }
+    public var suppliersFlags: SuppliersConfig { config.object(FeatureFlags.suppliers) }
+    public var expensesFlags: ExpensesConfig { config.object(FeatureFlags.expenses) }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {
@@ -163,15 +166,6 @@ public final class AppSession {
 
     public func access(_ permission: Permission) -> AccessDecision {
         can(permission) ? .allowed : .locked(reason: "\(permission.title) isn't allowed for the \(role.title) role. Ask your owner for access.")
-    }
-
-    public func access(_ flag: FeatureFlag) -> AccessDecision {
-        let resolution = resolution(of: flag)
-        guard !resolution.isOn else { return .allowed }
-        if flag.rawValue.hasPrefix("plan.") {
-            return .locked(reason: "This is a Pro feature. Upgrade to use it.")
-        }
-        return .locked(reason: "This feature is turned off for your shop.")
     }
 
     // MARK: - Loading

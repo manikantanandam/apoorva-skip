@@ -7,7 +7,7 @@ import Testing
 import Foundation
 import ApoorvaModels
 import ApoorvaRepository
-import ApoorvaServices
+import ApoorvaFeatureFlags
 import ApoorvaEnvironment
 import ApoorvaUtilities
 @testable import ApoorvaModules
@@ -23,7 +23,7 @@ func makeSeededSession(settings: OrgSettings = OrgSettings()) -> AppSession {
         saleRepository: StubSaleRepository(),
         developerTools: StubDeveloperTools(),
         preferences: UserDefaults(suiteName: "seeded-\(UUID().uuidString)")!,
-        appConfig: AppConfig(service: NoOpRemoteConfigService())
+        featureFlagProvider: FeatureFlagProvider(service: NoOpRemoteConfigService())
     )
     session.seed(user: makeSessionUser(), settings: settings)
     return session

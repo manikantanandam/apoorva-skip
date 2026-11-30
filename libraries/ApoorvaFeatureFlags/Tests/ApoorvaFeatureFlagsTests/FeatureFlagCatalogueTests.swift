@@ -1,0 +1,29 @@
+//
+//  FeatureFlagCatalogueTests.swift
+//  ApoorvaFeatureFlags
+//
+
+import Testing
+import Foundation
+@testable import ApoorvaFeatureFlags
+
+@Suite("FeatureFlag catalogue tests")
+struct FeatureFlagCatalogueTests {
+
+    @Test("Scalar flags expose their compiled default directly")
+    func scalarDefaults() {
+        #expect(FeatureFlags.minAppVersion.defaultValue == "1.0.0")
+        #expect(FeatureFlags.syncIntervalSec.defaultValue == 30)
+    }
+
+    @Test("Object flags carry a decodable compiled default config")
+    func objectDefaults() {
+        #expect(FeatureFlags.billing.defaultValue == BillingConfig.defaultValue)
+    }
+
+    @Test("Catalog keys are unique")
+    func uniqueKeys() {
+        let keys = FeatureFlagCatalog.entries.map(\.key)
+        #expect(Set(keys).count == keys.count)
+    }
+}

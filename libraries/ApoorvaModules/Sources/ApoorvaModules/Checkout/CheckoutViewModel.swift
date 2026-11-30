@@ -80,7 +80,7 @@ public class CheckoutViewModel {
     public var enabledModes: [PaymentMode] {
         let allowed = Set(session?.settings.payments.enabledModes ?? PaymentMode.allCases.map(\.rawValue))
         var modes = [PaymentMode.cash, .upi, .card, .credit].filter { allowed.contains($0.rawValue) }
-        if session?.isOn(.creditSales) == false || session?.can(.creditSales) == false { modes.removeAll { $0 == .credit } }
+        if session?.billingFlags.creditSales == false || session?.can(.creditSales) == false { modes.removeAll { $0 == .credit } }
         return modes
     }
 

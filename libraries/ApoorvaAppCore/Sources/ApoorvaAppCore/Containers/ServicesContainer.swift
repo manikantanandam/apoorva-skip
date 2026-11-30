@@ -7,6 +7,7 @@
 
 import Foundation
 import ApoorvaServices
+import ApoorvaFeatureFlags
 
 // In ApoorvaAppCore
 @MainActor
@@ -58,7 +59,7 @@ public class ServicesContainer {
     public lazy var remoteConfigService: RemoteConfigServicing = {
         if UITestingConfig.isEnabled {
             let fake = FakeRemoteConfigService()
-            fake.setDefaults(RemoteConfigCatalogDefaults.make())
+            fake.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
             return fake
         }
         #if DEBUG
@@ -67,7 +68,7 @@ public class ServicesContainer {
         #else
         let service = FirebaseRemoteConfigService()
         #endif
-        service.setDefaults(RemoteConfigCatalogDefaults.make())
+        service.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
         return service
     }()
 
