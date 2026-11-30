@@ -5,6 +5,6 @@
 
 import Foundation
 
-public enum FeatureFlagValueKind: String, Sendable, CaseIterable {
+enum FeatureFlagValueKind: String, Sendable, CaseIterable {
     case bool, string, number, object
 }

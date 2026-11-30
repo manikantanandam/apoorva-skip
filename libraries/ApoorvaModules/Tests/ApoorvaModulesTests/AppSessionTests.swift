@@ -57,7 +57,7 @@ func makeSessionUser(role: AppUserRole = .admin) -> AppUser {
 struct AppSessionTests {
 
     private func makeSession(settings: OrgSettings? = nil, sales: [Sale] = [], tools: StubDeveloperTools = StubDeveloperTools(),
-                              remoteConfig: RemoteConfigServicing = NoOpRemoteConfigService())
+                              featureFlagProvider: FeatureFlagProvider = .test())
     -> AppSession {
         let saleRepository = StubSaleRepository()
         saleRepository.sales = sales
@@ -68,7 +68,7 @@ struct AppSessionTests {
             saleRepository: saleRepository,
             developerTools: tools,
             preferences: UserDefaults(suiteName: "AppSessionTests-\(UUID().uuidString)")!,
-            featureFlagProvider: FeatureFlagProvider(service: remoteConfig)
+            featureFlagProvider: featureFlagProvider
         )
     }
 
@@ -104,11 +104,11 @@ struct AppSessionTests {
     }
 
     @Test func remoteConfigDrivesAppLayer() async {
-        let remoteConfig = NoOpRemoteConfigService()
         // "orders" has no dot namespace, so it's its own one-member group: {"enabled": false}.
-        remoteConfig.setDefaults(["orders": .json(try! JSONEncoder().encode(["enabled": false]))])
+        var orders = OrdersConfig.defaultValue
+        orders.enabled = false
         let tools = StubDeveloperTools()
-        let session = makeSession(tools: tools, remoteConfig: remoteConfig)
+        let session = makeSession(tools: tools, featureFlagProvider: .test(orders: orders))
         await session.configure(user: makeSessionUser(), platform: PlatformConfig())
         #expect(!session.ordersFlags.enabled)
     }

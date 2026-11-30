@@ -7,7 +7,7 @@ import Foundation
 
 /// Persists local feature-flag overrides, keyed by Remote Config key. Never synced — callers (e.g.
 /// Developer Settings) gate who can set an override; this type just stores whatever it's given.
-public protocol FeatureFlagOverrideStoring: Sendable {
+protocol FeatureFlagOverrideStoring: Sendable {
     func loadAll() -> [String: FeatureFlagValue]
     /// `nil` removes the override for `key`.
     func set(_ key: String, value: FeatureFlagValue?)
@@ -17,29 +17,29 @@ public protocol FeatureFlagOverrideStoring: Sendable {
 /// `UserDefaults`-backed persistence for local overrides. Values are stored as prefixed raw strings
 /// (`"b:true"`, `"s:hello"`, `"n:30"`, `"j:{...}"`) so every `FeatureFlagValue` case round-trips
 /// through a single string-keyed dictionary.
-public final class UserDefaultsFeatureFlagOverrideStore: FeatureFlagOverrideStoring, @unchecked Sendable {
+final class UserDefaultsFeatureFlagOverrideStore: FeatureFlagOverrideStoring, @unchecked Sendable {
     private let defaults: UserDefaults
     private let lock = NSLock()
     private let storageKey = "apoorva.featureFlags.overrides"
 
-    public init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
 
-    public func loadAll() -> [String: FeatureFlagValue] {
+    func loadAll() -> [String: FeatureFlagValue] {
         lock.lock(); defer { lock.unlock() }
         let raw = defaults.dictionary(forKey: storageKey) as? [String: String] ?? [:]
         return raw.compactMapValues(Self.decode)
     }
 
-    public func set(_ key: String, value: FeatureFlagValue?) {
+    func set(_ key: String, value: FeatureFlagValue?) {
         lock.lock(); defer { lock.unlock() }
         var raw = defaults.dictionary(forKey: storageKey) as? [String: String] ?? [:]
         raw[key] = value.map(Self.encode)
         defaults.set(raw, forKey: storageKey)
     }
 
-    public func clearAll() {
+    func clearAll() {
         lock.lock(); defer { lock.unlock() }
         defaults.removeObject(forKey: storageKey)
     }

@@ -12,7 +12,7 @@ struct FlagOverridesViewModelTests {
     private func makeViewModel(remoteConfig: RemoteConfigServicing = NoOpRemoteConfigService(),
                                 overrideStore: FeatureFlagOverrideStoring = InMemoryFeatureFlagOverrideStore(),
                                 onChange: @escaping () -> Void = {}) -> FlagOverridesViewModel {
-        FlagOverridesViewModel(featureFlagProvider: FeatureFlagProvider(service: remoteConfig, overrideStore: overrideStore),
+        FlagOverridesViewModel(featureFlagManager: FeatureFlagManager(service: remoteConfig, overrideStore: overrideStore),
                                onChange: onChange)
     }
 

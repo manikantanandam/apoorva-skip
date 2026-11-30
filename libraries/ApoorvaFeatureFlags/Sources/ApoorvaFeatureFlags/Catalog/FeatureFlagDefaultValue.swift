@@ -13,11 +13,11 @@ import Foundation
 /// number/json value a `RemoteConfigServicing` conformer hands back; this one is a typed config's
 /// own default. Refines `Encodable` so the `FeatureFlag` initializer below can JSON-encode
 /// `Value.defaultValue` into that raw `FeatureFlagValue` itself.
-public protocol FeatureFlagDefaultValue: Encodable {
+protocol FeatureFlagDefaultValue: Encodable {
     static var defaultValue: Self { get }
 }
 
-public extension FeatureFlag where Value: FeatureFlagDefaultValue {
+extension FeatureFlag where Value: FeatureFlagDefaultValue {
     init(key: String, title: String, kind: FeatureFlagValueKind) {
         self.init(
             key: key,

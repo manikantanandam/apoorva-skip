@@ -204,7 +204,6 @@ struct ContainerWiringTests {
         _ = services.analyticsService
         _ = services.crashReportingService
         _ = services.performanceMonitoringService
-        _ = services.remoteConfigService
     }
 
     @Test func offlineStorageUsesAnEnvironmentSpecificDatabaseFile() {
@@ -280,7 +279,7 @@ struct ContainerWiringTests {
         #if DEBUG
         #expect(container.showsDeveloperTools)
         #expect(container.makeDeveloperSettingsViewModel() != nil)
-        #expect(container.makeFlagOverridesViewModel() != nil)
+        #expect(container.makeFlagOverridesView() != nil)
         #expect(container.makeLogViewerViewModel() != nil)
         container.onConfigChanged = {}
         #else

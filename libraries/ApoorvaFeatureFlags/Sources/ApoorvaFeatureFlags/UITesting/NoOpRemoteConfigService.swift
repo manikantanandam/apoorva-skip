@@ -7,22 +7,22 @@ import Foundation
 
 /// For previews and unit tests — never talks to any remote config provider.
 /// Returns whatever was passed to `setDefaults`, or the type's zero value otherwise.
-public final class NoOpRemoteConfigService: RemoteConfigServicing, @unchecked Sendable {
+final class NoOpRemoteConfigService: RemoteConfigServicing, @unchecked Sendable {
     private let lock = NSLock()
     private var defaults: [String: FeatureFlagValue] = [:]
     private var remoteKeys: Set<String> = []
 
-    public init() {}
+    init() {}
 
-    public func fetchAndActivate() async throws {}
+    func fetchAndActivate() async throws {}
 
-    public func boolValue(forKey key: String) -> Bool {
+    func boolValue(forKey key: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
         if case .bool(let value) = defaults[key] { return value }
         return false
     }
 
-    public func stringValue(forKey key: String) -> String? {
+    func stringValue(forKey key: String) -> String? {
         lock.lock(); defer { lock.unlock() }
         switch defaults[key] {
         case .string(let value): return value
@@ -33,30 +33,30 @@ public final class NoOpRemoteConfigService: RemoteConfigServicing, @unchecked Se
         }
     }
 
-    public func numberValue(forKey key: String) -> Double? {
+    func numberValue(forKey key: String) -> Double? {
         lock.lock(); defer { lock.unlock() }
         if case .number(let value) = defaults[key] { return value }
         return nil
     }
 
-    public func jsonValue<T: Decodable>(forKey key: String, as type: T.Type) -> T? {
+    func jsonValue<T: Decodable>(forKey key: String, as type: T.Type) -> T? {
         lock.lock(); defer { lock.unlock() }
         guard case .json(let data) = defaults[key] else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
     /// Test hook: pretend these keys were served by the provider rather than the defaults.
-    public func markRemote(_ keys: Set<String>) {
+    func markRemote(_ keys: Set<String>) {
         lock.lock(); defer { lock.unlock() }
         remoteKeys = keys
     }
 
-    public func isRemoteValue(forKey key: String) -> Bool {
+    func isRemoteValue(forKey key: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
         return remoteKeys.contains(key)
     }
 
-    public func setDefaults(_ defaults: [String: FeatureFlagValue]) {
+    func setDefaults(_ defaults: [String: FeatureFlagValue]) {
         lock.lock(); defer { lock.unlock() }
         self.defaults = defaults
     }

@@ -1,6 +1,5 @@
 import SwiftUI
 import ApoorvaModules
-import ApoorvaFeatureFlags
 import ManiLogger
 
 /// Developer settings in its own `NavigationStack`, for places outside the More tab.
@@ -40,8 +39,8 @@ struct DeveloperRouteView: View {
                 NotBuiltView(PlaceholderScreen("Environment"))
             }
         case .flags:
-            if let viewModel = container.makeFlagOverridesViewModel() {
-                FlagOverridesView(viewModel: viewModel)
+            if let flagsView = container.makeFlagOverridesView() {
+                flagsView
             } else {
                 NotBuiltView(PlaceholderScreen("Feature flags"))
             }

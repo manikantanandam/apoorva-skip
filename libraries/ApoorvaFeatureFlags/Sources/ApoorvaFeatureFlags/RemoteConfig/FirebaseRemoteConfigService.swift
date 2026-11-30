@@ -34,13 +34,13 @@ protocol RemoteConfigBackend: Sendable {
     func setDefaults(_ defaults: [String: NSObject])
 }
 
-public final class FirebaseRemoteConfigService: RemoteConfigServicing {
+final class FirebaseRemoteConfigService: RemoteConfigServicing {
 
     private let backend: RemoteConfigBackend
 
     /// - Parameter minimumFetchInterval: seconds a fetched template is cached before the next fetch
     ///   hits the network. Firebase's default is 12 hours; pass 0 to always fetch (debug builds).
-    public convenience init(minimumFetchInterval: TimeInterval = 43_200) {
+    convenience init(minimumFetchInterval: TimeInterval = 43_200) {
         self.init(backend: FirebaseRemoteConfigBackend(), minimumFetchInterval: minimumFetchInterval)
     }
 
@@ -49,7 +49,7 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
         backend.configure(minimumFetchInterval: minimumFetchInterval)
     }
 
-    public func fetchAndActivate() async throws {
+    func fetchAndActivate() async throws {
         logger.info("Remote Config fetch started")
         let start = Date()
         do {
@@ -95,27 +95,27 @@ public final class FirebaseRemoteConfigService: RemoteConfigServicing {
         Int(Date().timeIntervalSince(start) * 1000)
     }
 
-    public func boolValue(forKey key: String) -> Bool {
+    func boolValue(forKey key: String) -> Bool {
         backend.value(forKey: key).bool
     }
 
-    public func stringValue(forKey key: String) -> String? {
+    func stringValue(forKey key: String) -> String? {
         backend.value(forKey: key).string
     }
 
-    public func numberValue(forKey key: String) -> Double? {
+    func numberValue(forKey key: String) -> Double? {
         backend.value(forKey: key).number
     }
 
-    public func jsonValue<T: Decodable>(forKey key: String, as type: T.Type) -> T? {
+    func jsonValue<T: Decodable>(forKey key: String, as type: T.Type) -> T? {
         try? JSONDecoder().decode(T.self, from: backend.value(forKey: key).data)
     }
 
-    public func isRemoteValue(forKey key: String) -> Bool {
+    func isRemoteValue(forKey key: String) -> Bool {
         backend.value(forKey: key).source == .remote
     }
 
-    public func setDefaults(_ defaults: [String: FeatureFlagValue]) {
+    func setDefaults(_ defaults: [String: FeatureFlagValue]) {
         var bridged: [String: NSObject] = [:]
         for (key, value) in defaults {
             switch value {

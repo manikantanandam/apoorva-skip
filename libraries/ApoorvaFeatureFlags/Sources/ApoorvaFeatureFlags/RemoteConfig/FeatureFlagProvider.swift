@@ -4,140 +4,119 @@
 //
 
 import Foundation
+import SwiftUI
 
-/// One catalogue flag, fully resolved: its live value (remote, or the compiled default if Remote
-/// Config has nothing for it yet) plus any local override on top. For "list every flag" UIs
-/// (Developer Settings) — see `FeatureFlagProvider.allFlags`.
-public struct ResolvedFeatureFlag: Identifiable, Sendable {
-    public let key: String
-    public let title: String
-    public let kind: FeatureFlagValueKind
-    public let liveValue: FeatureFlagValue
-    public let isFromRemote: Bool
-    public let overrideValue: FeatureFlagValue?
-
-    public var id: String { key }
-    public var isOverridden: Bool { overrideValue != nil }
-    /// The override, if set, else the live value — what callers should actually treat as "the" value.
-    public var value: FeatureFlagValue { overrideValue ?? liveValue }
-}
-
-/// The one read path for app-level Remote Config — typed (`object(_:)`/`string(_:)`/`number(_:)`) and
-/// raw (`get(_:)`/`allFlags`). Every catalogue flag's compiled default is loaded at init;
-/// `fetchAndActivate()` re-reads the whole catalogue from `service` afterwards. Local overrides are
-/// layered on top of whichever of those is current and persisted via `FeatureFlagOverrideStoring` —
-/// never synced. Built once by the app container; `@MainActor` since every known call site already
-/// reads it from the main actor (`AppSession`, `AppCoordinator`).
+/// The single public type this package exposes. Everything else in `ApoorvaFeatureFlags` —
+/// `FeatureFlagManager`, the raw `FeatureFlag<Value>`/`FeatureFlags` catalogue, the
+/// `RemoteConfigServicing` conformers, the Developer Settings view/view model — is `internal`; only
+/// the 13 `*Config` model structs these typed properties return are public too, since they're part
+/// of this type's signature.
+///
+/// Construct one with `live(isUITesting:)` (production/`AppContainer`) or `test(...)` (previews,
+/// unit tests in other packages — pass only the configs a test cares about; everything else keeps
+/// its compiled default). Read flags through the named properties below; call `fetchAndActivate()`
+/// to refresh them from the remote provider; call `makeOverridesView(onChange:)` to get the
+/// Developer Settings editor as an opaque view.
 @MainActor
 public final class FeatureFlagProvider {
-    private let service: RemoteConfigServicing
-    private let overrideStore: FeatureFlagOverrideStoring
-    private var liveValues: [String: FeatureFlagValue]
-    private var remoteKeys: Set<String> = []
-    private var overrides: [String: FeatureFlagValue]
+    private let manager: FeatureFlagManager
 
-    public init(service: RemoteConfigServicing, overrideStore: FeatureFlagOverrideStoring = InMemoryFeatureFlagOverrideStore()) {
-        self.service = service
-        self.overrideStore = overrideStore
-        let liveValues = Dictionary(uniqueKeysWithValues: FeatureFlagCatalog.entries.map { ($0.key, $0.remoteConfigDefaultValue) })
-        self.liveValues = liveValues
-        // Overrides may only target keys that currently exist; drop any invented/retired keys
-        // persisted by an older build (e.g. a pre-grouping per-field key).
-        let loaded = overrideStore.loadAll()
-        var valid = loaded
-        for key in loaded.keys where liveValues[key] == nil {
-            valid[key] = nil
-            overrideStore.set(key, value: nil)
-        }
-        self.overrides = valid
+    init(manager: FeatureFlagManager) {
+        self.manager = manager
     }
 
-    /// Fetches from the remote provider, then re-reads every catalogue key so `get(_:)`/`allFlags`
-    /// reflect the newly-activated config.
+    /// Wires the real (or UI-testing fake) remote config provider, exactly as `ServicesContainer`
+    /// used to. `isUITesting` is passed in rather than read here because `ApoorvaFeatureFlags` sits
+    /// below `ApoorvaAppCore` in the dependency graph and can't see its `UITestingConfig`.
+    public static func live(isUITesting: Bool) -> FeatureFlagProvider {
+        let service: RemoteConfigServicing
+        if isUITesting {
+            let fake = FakeRemoteConfigService()
+            fake.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
+            service = fake
+        } else {
+            #if DEBUG
+            // Debug builds always hit the network so console changes show up immediately.
+            let firebase = FirebaseRemoteConfigService(minimumFetchInterval: 0)
+            #else
+            let firebase = FirebaseRemoteConfigService()
+            #endif
+            firebase.setDefaults(FeatureFlagCatalog.remoteConfigDefaults())
+            service = firebase
+        }
+        let manager = FeatureFlagManager(service: service, overrideStore: UserDefaultsFeatureFlagOverrideStore())
+        return FeatureFlagProvider(manager: manager)
+    }
+
+    /// For previews and unit tests outside this package: an in-memory provider seeded with whichever
+    /// configs/scalars the caller passes; anything left out keeps its compiled default.
+    public static func test(
+        auth: AuthConfig = .defaultValue,
+        billing: BillingConfig = .defaultValue,
+        printing: PrintingConfig = .defaultValue,
+        inventory: InventoryConfig = .defaultValue,
+        insights: InsightsConfig = .defaultValue,
+        staff: StaffConfig = .defaultValue,
+        offers: OffersConfig = .defaultValue,
+        summary: SummaryConfig = .defaultValue,
+        plan: PlanConfig = .defaultValue,
+        kill: KillConfig = .defaultValue,
+        orders: OrdersConfig = .defaultValue,
+        suppliers: SuppliersConfig = .defaultValue,
+        expenses: ExpensesConfig = .defaultValue,
+        minAppVersion: String = FeatureFlags.minAppVersion.defaultValue,
+        syncIntervalSec: Double = FeatureFlags.syncIntervalSec.defaultValue
+    ) -> FeatureFlagProvider {
+        let service = NoOpRemoteConfigService()
+        service.setDefaults([
+            FeatureFlags.auth.key: .json(encoded(auth)),
+            FeatureFlags.billing.key: .json(encoded(billing)),
+            FeatureFlags.printing.key: .json(encoded(printing)),
+            FeatureFlags.inventory.key: .json(encoded(inventory)),
+            FeatureFlags.insights.key: .json(encoded(insights)),
+            FeatureFlags.staff.key: .json(encoded(staff)),
+            FeatureFlags.offers.key: .json(encoded(offers)),
+            FeatureFlags.summary.key: .json(encoded(summary)),
+            FeatureFlags.plan.key: .json(encoded(plan)),
+            FeatureFlags.kill.key: .json(encoded(kill)),
+            FeatureFlags.orders.key: .json(encoded(orders)),
+            FeatureFlags.suppliers.key: .json(encoded(suppliers)),
+            FeatureFlags.expenses.key: .json(encoded(expenses)),
+            FeatureFlags.minAppVersion.key: .string(minAppVersion),
+            FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
+        ])
+        return FeatureFlagProvider(manager: FeatureFlagManager(service: service))
+    }
+
+    private static func encoded<Value: Encodable>(_ value: Value) -> Data {
+        (try? JSONEncoder().encode(value)) ?? Data()
+    }
+
+    public var authConfig: AuthConfig { manager.object(FeatureFlags.auth) }
+    public var billingConfig: BillingConfig { manager.object(FeatureFlags.billing) }
+    public var printingConfig: PrintingConfig { manager.object(FeatureFlags.printing) }
+    public var inventoryConfig: InventoryConfig { manager.object(FeatureFlags.inventory) }
+    public var insightsConfig: InsightsConfig { manager.object(FeatureFlags.insights) }
+    public var staffConfig: StaffConfig { manager.object(FeatureFlags.staff) }
+    public var offersConfig: OffersConfig { manager.object(FeatureFlags.offers) }
+    public var summaryConfig: SummaryConfig { manager.object(FeatureFlags.summary) }
+    public var planConfig: PlanConfig { manager.object(FeatureFlags.plan) }
+    public var killConfig: KillConfig { manager.object(FeatureFlags.kill) }
+    public var ordersConfig: OrdersConfig { manager.object(FeatureFlags.orders) }
+    public var suppliersConfig: SuppliersConfig { manager.object(FeatureFlags.suppliers) }
+    public var expensesConfig: ExpensesConfig { manager.object(FeatureFlags.expenses) }
+
+    public var minAppVersion: String { manager.minAppVersion }
+    public var syncIntervalSec: Double { manager.number(FeatureFlags.syncIntervalSec) }
+
+    /// Re-fetches from the remote provider and re-resolves every flag.
     public func fetchAndActivate() async throws {
-        try await service.fetchAndActivate()
-        refreshLiveValues()
+        try await manager.fetchAndActivate()
     }
 
-    private func refreshLiveValues() {
-        for entry in FeatureFlagCatalog.entries {
-            liveValues[entry.key] = Self.liveValue(for: entry, service: service)
-            if service.isRemoteValue(forKey: entry.key) {
-                remoteKeys.insert(entry.key)
-            } else {
-                remoteKeys.remove(entry.key)
-            }
-        }
+    /// The Developer Settings flag-override editor, as an opaque view so callers never need
+    /// `FlagOverridesView`/`FlagOverridesViewModel` themselves.
+    public func makeOverridesView(onChange: @escaping () -> Void) -> AnyView {
+        AnyView(FlagOverridesView(viewModel: FlagOverridesViewModel(featureFlagManager: manager, onChange: onChange)))
     }
-
-    /// Reads one entry's current value directly from `service`, by kind. `stringValue` works for any
-    /// Remote Config value type (same as the Firebase console), so an object-kind entry's raw JSON
-    /// text comes back that way too.
-    private static func liveValue(for entry: AnyFeatureFlag, service: RemoteConfigServicing) -> FeatureFlagValue {
-        switch entry.kind {
-        case .bool: return .bool(service.boolValue(forKey: entry.key))
-        case .string: return .string(service.stringValue(forKey: entry.key) ?? "")
-        case .number: return .number(service.numberValue(forKey: entry.key) ?? 0)
-        case .object: return .json(Data((service.stringValue(forKey: entry.key) ?? "{}").utf8))
-        }
-    }
-
-    /// The resolved value for any catalogue key — the override if one is set, else the live/default
-    /// value. `nil` only for a key that isn't in the catalogue at all.
-    public func get(_ key: String) -> FeatureFlagValue? {
-        guard let live = liveValues[key] else { return nil }
-        return overrides[key] ?? live
-    }
-
-    /// Every catalogue flag, fully resolved — for Developer Settings or any other "list every flag" UI.
-    public var allFlags: [ResolvedFeatureFlag] {
-        FeatureFlagCatalog.entries.map { entry in
-            ResolvedFeatureFlag(
-                key: entry.key,
-                title: entry.title,
-                kind: entry.kind,
-                liveValue: liveValues[entry.key] ?? entry.remoteConfigDefaultValue,
-                isFromRemote: remoteKeys.contains(entry.key),
-                overrideValue: overrides[entry.key]
-            )
-        }
-    }
-
-    /// Sets (or, with `value: nil`, clears) a local override for `key`. Ignored for a key not in the
-    /// catalogue. A value equal to the current live value clears the override instead of storing a
-    /// redundant one.
-    public func setOverride(_ key: String, value: FeatureFlagValue?) {
-        guard let live = liveValues[key] else { return }
-        let stored = (value == live) ? nil : value
-        overrides[key] = stored
-        overrideStore.set(key, value: stored)
-    }
-
-    public func clearOverrides() {
-        overrides = [:]
-        overrideStore.clearAll()
-    }
-
-    /// The decoded config for a whole group — `JSONDecoder`-decoded straight into whatever `Value`
-    /// type the caller's `FeatureFlag` declares, falling back to `flag.defaultValue` if there's no
-    /// remote value yet or it fails to decode.
-    public func object<V: Decodable>(_ flag: FeatureFlag<V>) -> V {
-        if case .json(let data) = get(flag.key), let decoded = try? JSONDecoder().decode(V.self, from: data) {
-            return decoded
-        }
-        return flag.defaultValue
-    }
-
-    public func string(_ flag: FeatureFlag<String>) -> String {
-        if case .string(let value) = get(flag.key) { return value }
-        return flag.defaultValue
-    }
-
-    public func number(_ flag: FeatureFlag<Double>) -> Double {
-        if case .number(let value) = get(flag.key) { return value }
-        return flag.defaultValue
-    }
-
-    /// Minimum supported app version; below it the app shows the force-update screen.
-    public var minAppVersion: String { string(FeatureFlags.minAppVersion) }
 }

@@ -194,7 +194,7 @@ public final class AppCoordinator {
             var consecutiveFailures = 0
             while !Task.isCancelled {
                 guard let self else { return }
-                let base = self.appContainer.featureFlagProvider.number(FeatureFlags.syncIntervalSec)
+                let base = self.appContainer.featureFlagProvider.syncIntervalSec
                 let delay = Self.backoffDelay(base: base, failures: consecutiveFailures)
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 guard !Task.isCancelled else { return }

@@ -33,8 +33,8 @@ struct RemoteConfigCoverageTests {
         #expect(service.isRemoteValue(forKey: "k"))
     }
 
-    @Test @MainActor func featureFlagProviderFetchDelegates() async throws {
-        try await FeatureFlagProvider(service: NoOpRemoteConfigService()).fetchAndActivate()
+    @Test @MainActor func featureFlagManagerFetchDelegates() async throws {
+        try await FeatureFlagManager(service: NoOpRemoteConfigService()).fetchAndActivate()
     }
 
     @Test func catalogDefaultsCoverEveryKind() {
