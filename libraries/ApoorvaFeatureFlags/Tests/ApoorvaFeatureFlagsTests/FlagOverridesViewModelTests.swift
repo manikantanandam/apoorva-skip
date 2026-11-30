@@ -200,4 +200,56 @@ struct FlagOverridesViewModelTests {
         #expect(viewModel.setRemoteConfigOverride(for: row, rawValue: "2.0.0"))
         #expect(viewModel.remoteConfigRows.first { $0.id == "min_app_version" }?.overrideValue == "2.0.0")
     }
+
+    // MARK: - per-field editing (object-kind rows)
+
+    @Test func objectRowDecomposesIntoOneFieldPerJSONKey() {
+        let viewModel = makeViewModel()
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+
+        #expect(row.fields.count == 8)
+        #expect(row.fields.allSatisfy(\.isBool))
+        #expect(row.fields.contains { $0.id == "hold_bills" })
+        #expect(row.fields.first { $0.id == "hold_bills" }?.title == "Hold Bills")
+    }
+
+    @Test func settingABoolFieldLeavesSiblingFieldsUnchanged() {
+        let viewModel = makeViewModel()
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+
+        viewModel.setBoolField(for: row, fieldKey: "hold_bills", value: false)
+
+        let updated = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+        #expect(updated.isOverridden)
+        #expect(updated.fields.first { $0.id == "hold_bills" }?.displayValue == "Off")
+        // Every other field keeps its live/default value.
+        #expect(updated.fields.first { $0.id == "credit_sales" }?.displayValue == "On")
+    }
+
+    /// The Remote Config value is raw JSON regardless of the local `BillingConfig` shape, so a field
+    /// not in that struct (here a number) still round-trips through the generic field display/edit.
+    @Test func settingANonBoolFieldParsesItAsNumberWhenItIsCurrentlyNumeric() {
+        let viewModel = makeViewModel()
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+        #expect(viewModel.setRemoteConfigOverride(for: row, rawValue: "{\"limit\": 5}"))
+        let withLimit = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+        #expect(withLimit.fields.first { $0.id == "limit" }?.isBool == false)
+
+        #expect(viewModel.setTextField(for: withLimit, fieldKey: "limit", rawValue: "9"))
+        let updated = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+        #expect(updated.fields.first { $0.id == "limit" }?.displayValue == "9.0" || updated.fields.first { $0.id == "limit" }?.displayValue == "9")
+
+        #expect(!viewModel.setTextField(for: updated, fieldKey: "limit", rawValue: "not a number"))
+    }
+
+    @Test func clearingTheWholeRowClearsEveryFieldOverride() {
+        let viewModel = makeViewModel()
+        let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
+        viewModel.setBoolField(for: row, fieldKey: "hold_bills", value: false)
+        #expect(viewModel.remoteConfigRows.first { $0.id == "billing" }?.isOverridden == true)
+
+        viewModel.resetRemoteConfigOverrides()
+
+        #expect(viewModel.remoteConfigRows.first { $0.id == "billing" }?.isOverridden == false)
+    }
 }

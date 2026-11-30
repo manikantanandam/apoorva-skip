@@ -7,9 +7,18 @@ import Foundation
 import SkipFuse
 import Observation
 
+/// One field inside an object-kind row's JSON blob — editable by value only, never by key.
+public struct RemoteConfigFieldDisplay: Identifiable, Sendable {
+    public let id: String
+    public let title: String
+    public let isBool: Bool
+    public let displayValue: String
+}
+
 /// One row of the catalogue-driven Remote Config list in Developer Settings: the live remote
-/// value, plus the local override if one is set. An object-kind flag (a group) shows/accepts its
-/// whole config as one JSON blob — same editing model as the Firebase console itself.
+/// value, plus the local override if one is set. An object-kind flag (a group) is a single Remote
+/// Config parameter, but each of its JSON fields gets its own row in `fields` — a bool field edits
+/// via a toggle, anything else via a text field; the field's key is never editable, only its value.
 public struct RemoteConfigRowDisplay: Identifiable, Sendable {
     public let id: String
     public let title: String
@@ -18,14 +27,17 @@ public struct RemoteConfigRowDisplay: Identifiable, Sendable {
     /// False when Firebase has no value for the key and the compiled default is showing.
     public let isFromRemote: Bool
     public let overrideValue: String?
+    /// Populated only for `.object`-kind rows — see type doc.
+    public let fields: [RemoteConfigFieldDisplay]
     public var isOverridden: Bool { overrideValue != nil }
     public var effectiveDisplayValue: String { overrideValue ?? remoteDisplayValue }
 }
 
 /// Backs `FlagOverridesView`: local overrides of the existing Remote Config catalogue keys. One row
-/// per flag — there's no per-field expansion, since a group is a single flag. All resolution,
-/// caching and override persistence live in `FeatureFlagProvider` itself; this view model only
-/// formats its `allFlags` for display and parses raw text back into a `FeatureFlagValue`.
+/// per flag; an object-kind row additionally decomposes into one `RemoteConfigFieldDisplay` per JSON
+/// field for per-field editing. All resolution, caching and override persistence live in
+/// `FeatureFlagProvider` itself — overriding one field still snapshots and stores the whole group's
+/// JSON blob (Remote Config overrides are atomic per parameter, there's no partial-object override).
 @MainActor @Observable
 public class FlagOverridesViewModel {
     private let featureFlagProvider: FeatureFlagProvider
@@ -42,11 +54,13 @@ public class FlagOverridesViewModel {
     /// One row per catalogue flag.
     public var remoteConfigRows: [RemoteConfigRowDisplay] {
         featureFlagProvider.allFlags.map { resolved in
-            RemoteConfigRowDisplay(
+            let overrideText = resolved.overrideValue.map(Self.displayString)
+            return RemoteConfigRowDisplay(
                 id: resolved.key, title: resolved.title, kind: resolved.kind,
                 remoteDisplayValue: Self.displayString(resolved.liveValue),
                 isFromRemote: resolved.isFromRemote,
-                overrideValue: resolved.overrideValue.map(Self.displayString)
+                overrideValue: overrideText,
+                fields: resolved.kind == .object ? Self.fields(forJSONText: overrideText ?? Self.displayString(resolved.liveValue)) : []
             )
         }
     }
@@ -58,6 +72,34 @@ public class FlagOverridesViewModel {
         case .number(let value): return value == value.rounded() ? String(Int(value)) : String(value)
         case .json(let data): return String(data: data, encoding: .utf8) ?? "{}"
         }
+    }
+
+    /// Decodes an object-kind row's current JSON text into one display entry per field, sorted by
+    /// key for a stable, deterministic order (plain `[String: Any]` has none of its own).
+    private static func fields(forJSONText text: String) -> [RemoteConfigFieldDisplay] {
+        guard let data = text.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return [] }
+        return object.keys.sorted().map { key in
+            let value = object[key]
+            if let bool = value as? Bool {
+                return RemoteConfigFieldDisplay(id: key, title: Self.titleized(key), isBool: true, displayValue: bool ? "On" : "Off")
+            }
+            return RemoteConfigFieldDisplay(id: key, title: Self.titleized(key), isBool: false, displayValue: "\(value ?? "")")
+        }
+    }
+
+    private static func titleized(_ key: String) -> String {
+        key.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+
+    /// Pretty-prints an object-kind row's JSON text for the detail screen; falls back to the raw
+    /// text if it doesn't parse.
+    static func prettyJSON(_ text: String) -> String {
+        guard let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data),
+              let prettyData = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
+              let pretty = String(data: prettyData, encoding: .utf8) else { return text }
+        return pretty
     }
 
     /// Parses `raw` against `kind`. `nil` means the text doesn't parse for that kind.
@@ -94,6 +136,42 @@ public class FlagOverridesViewModel {
         featureFlagProvider.setOverride(row.id, value: parsedValue)
         onChange()
         return true
+    }
+
+    /// Sets one field's bool value inside an object-kind row, leaving every other field as-is.
+    public func setBoolField(for row: RemoteConfigRowDisplay, fieldKey: String, value: Bool) {
+        guard var object = Self.jsonObject(for: row) else { return }
+        object[fieldKey] = value
+        Self.storeJSONObject(object, for: row, featureFlagProvider: featureFlagProvider)
+        onChange()
+    }
+
+    /// Sets one non-bool field's value (string or number, matching its current shape) inside an
+    /// object-kind row, leaving every other field as-is. Returns `false` (no change) if `rawValue`
+    /// doesn't parse as a number when the field is currently numeric.
+    @discardableResult
+    public func setTextField(for row: RemoteConfigRowDisplay, fieldKey: String, rawValue: String) -> Bool {
+        guard var object = Self.jsonObject(for: row) else { return false }
+        if object[fieldKey] is Double || object[fieldKey] is Int {
+            guard let number = Double(rawValue) else { return false }
+            object[fieldKey] = number
+        } else {
+            object[fieldKey] = rawValue
+        }
+        Self.storeJSONObject(object, for: row, featureFlagProvider: featureFlagProvider)
+        onChange()
+        return true
+    }
+
+    private static func jsonObject(for row: RemoteConfigRowDisplay) -> [String: Any]? {
+        let text = row.overrideValue ?? row.remoteDisplayValue
+        guard let data = text.data(using: .utf8) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    private static func storeJSONObject(_ object: [String: Any], for row: RemoteConfigRowDisplay, featureFlagProvider: FeatureFlagProvider) {
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
+        featureFlagProvider.setOverride(row.id, value: .json(data))
     }
 
     public func resetRemoteConfigOverrides() {
