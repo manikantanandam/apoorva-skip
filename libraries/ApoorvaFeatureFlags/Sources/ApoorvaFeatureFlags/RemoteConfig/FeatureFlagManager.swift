@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import Observation
 
 /// One catalogue flag, fully resolved: its live value (remote, or the compiled default if Remote
 /// Config has nothing for it yet) plus any local override on top. For "list every flag" UIs
@@ -28,7 +29,7 @@ struct ResolvedFeatureFlag: Identifiable, Sendable {
 /// layered on top of whichever of those is current and persisted via `FeatureFlagOverrideStoring` —
 /// never synced. Built once by the app container; `@MainActor` since every known call site already
 /// reads it from the main actor (`AppSession`, `AppCoordinator`).
-@MainActor
+@MainActor @Observable
 final class FeatureFlagManager {
     private let service: RemoteConfigServicing
     private let overrideStore: FeatureFlagOverrideStoring
@@ -50,6 +51,7 @@ final class FeatureFlagManager {
             overrideStore.set(key, value: nil)
         }
         self.overrides = valid
+        pruneOverridesMatchingLive()
     }
 
     /// Fetches from the remote provider, then re-reads every catalogue key so `get(_:)`/`allFlags`
@@ -68,6 +70,19 @@ final class FeatureFlagManager {
                 remoteKeys.remove(entry.key)
             }
         }
+        pruneOverridesMatchingLive()
+    }
+
+    /// Drops any persisted override that's now equal to the live value — e.g. one stored under an
+    /// older build (before `.json` comparison became key-order-independent), or a remote value that
+    /// has since changed to match what was overridden. Without this, a stale-but-equal override would
+    /// stay marked "Overridden" forever since `setOverride`'s equality check only runs when a new
+    /// value is actively set, not on load or re-fetch.
+    private func pruneOverridesMatchingLive() {
+        for (key, overrideValue) in overrides where overrideValue == liveValues[key] {
+            overrides[key] = nil
+            overrideStore.set(key, value: nil)
+        }
     }
 
     /// Reads one entry's current value directly from `service`, by kind. `stringValue` works for any
@@ -82,25 +97,34 @@ final class FeatureFlagManager {
         }
     }
 
-    /// The resolved value for any catalogue key — the override if one is set, else the live/default
-    /// value. `nil` only for a key that isn't in the catalogue at all.
+    /// The resolved value for any catalogue key — the override if one is set and distinct from the
+    /// live value, else the live/default value. `nil` only for a key that isn't in the catalogue.
     func get(_ key: String) -> FeatureFlagValue? {
         guard let live = liveValues[key] else { return nil }
-        return overrides[key] ?? live
+        return effectiveOverride(key, live: live) ?? live
     }
 
     /// Every catalogue flag, fully resolved — for Developer Settings or any other "list every flag" UI.
     var allFlags: [ResolvedFeatureFlag] {
         FeatureFlagCatalog.entries.map { entry in
-            ResolvedFeatureFlag(
+            let live = liveValues[entry.key] ?? entry.remoteConfigDefaultValue
+            return ResolvedFeatureFlag(
                 key: entry.key,
                 title: entry.title,
                 kind: entry.kind,
-                liveValue: liveValues[entry.key] ?? entry.remoteConfigDefaultValue,
+                liveValue: live,
                 isFromRemote: remoteKeys.contains(entry.key),
-                overrideValue: overrides[entry.key]
+                overrideValue: effectiveOverride(entry.key, live: live)
             )
         }
+    }
+
+    /// The stored override for `key`, unless it's equal to `live` — computed fresh on every read so
+    /// "Overridden" never lags behind a value that now matches live, regardless of when `overrides`
+    /// was last pruned (see `pruneOverridesMatchingLive`).
+    private func effectiveOverride(_ key: String, live: FeatureFlagValue) -> FeatureFlagValue? {
+        guard let override = overrides[key], override != live else { return nil }
+        return override
     }
 
     /// Sets (or, with `value: nil`, clears) a local override for `key`. Ignored for a key not in the
