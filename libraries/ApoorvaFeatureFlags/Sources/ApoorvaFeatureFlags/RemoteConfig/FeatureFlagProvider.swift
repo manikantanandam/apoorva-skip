@@ -64,8 +64,8 @@ public final class FeatureFlagProvider {
         orders: OrdersConfig = .defaultValue,
         suppliers: SuppliersConfig = .defaultValue,
         expenses: ExpensesConfig = .defaultValue,
-        minAppVersion: String = FeatureFlags.minAppVersion.defaultValue,
-        syncIntervalSec: Double = FeatureFlags.syncIntervalSec.defaultValue
+        minAppVersion: String = FeatureFlagProvider.defaultMinAppVersion,
+        syncIntervalSec: Double = FeatureFlagProvider.defaultSyncIntervalSec
     ) -> FeatureFlagProvider {
         let service = NoOpRemoteConfigService()
         service.setDefaults([
@@ -91,6 +91,12 @@ public final class FeatureFlagProvider {
     private static func encoded<Value: Encodable>(_ value: Value) -> Data {
         (try? JSONEncoder().encode(value)) ?? Data()
     }
+
+    /// Exposed only so `test(...)`'s default parameter values can reference them — a default value
+    /// must be at least as visible as the function, and `FeatureFlags`/`FeatureFlag.defaultValue`
+    /// are internal.
+    public static var defaultMinAppVersion: String { FeatureFlags.minAppVersion.defaultValue }
+    public static var defaultSyncIntervalSec: Double { FeatureFlags.syncIntervalSec.defaultValue }
 
     public var authConfig: AuthConfig { manager.object(FeatureFlags.auth) }
     public var billingConfig: BillingConfig { manager.object(FeatureFlags.billing) }

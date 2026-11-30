@@ -125,14 +125,14 @@ struct RemoteConfigJSONDetailView: View {
         List {
             if let row {
                 Section {
-                    Text(FlagOverridesViewModel.prettyJSON(row.effectiveDisplayValue))
+                    Text(FlagOverridesViewModel.prettyJSON(row.remoteDisplayValue))
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
                 } header: {
                     Text(row.isFromRemote ? "Remote" : "Default (not in Firebase)")
                 } footer: {
                     if row.isOverridden {
-                        Text("Showing the local override value.")
+                        Text("A local override is active (see the per-field toggles on the previous screen). This is what Firebase/the compiled default is actually serving.")
                     }
                 }
             }
