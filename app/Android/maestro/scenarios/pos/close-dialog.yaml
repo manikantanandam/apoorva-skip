@@ -50,6 +50,12 @@ appId: com.apoorva.app
       id: "pos.customerRow"
     timeout: 10000
 - assertVisible: "Your cart is empty" # discarded cart must not come back
+# POSViewModel.heldBillsCount refreshes partway through prepareData(), after pos.customerRow is
+# already visible, so reading the badge right away can catch a stale value - wait for the count
+# to settle first.
+- extendedWaitUntil:
+    visible: ".*Held bills \\(${output.heldBefore}\\).*"
+    timeout: 8000
 - copyTextFrom:
     id: "pos.heldBills"
 - assertTrue: # discard must not park the bill
@@ -74,6 +80,9 @@ appId: com.apoorva.app
       id: "pos.customerRow"
     timeout: 10000
 - assertVisible: "Your cart is empty"
+- extendedWaitUntil: # see the comment above about heldBillsCount settling late
+    visible: ".*Held bills \\(${output.heldBefore + 1}\\).*"
+    timeout: 8000
 - copyTextFrom:
     id: "pos.heldBills"
 - assertTrue:

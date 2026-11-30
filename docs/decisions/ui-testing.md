@@ -135,3 +135,7 @@
 ## Round 8 (2026-11-30)
 - `customer-picker` and `kirana-pos` now fully pass.
 - `pos` still fails: same keyboard-covers-content issue as "No match", now hit one assertion earlier - `assertVisible: "Photo Frame"` right after typing "Photo" into Find, before the keyboard was ever hidden. Added `hideKeyboard` there too.
+
+## Round 9 (2026-11-30)
+- `customer-picker` and `kirana-pos` fully pass again; `find-and-quick-item.yaml` now passes too.
+- `close-dialog.yaml` ("held count +1 after hold" false): `POSViewModel.heldBillsCount` refreshes partway through `prepareData()`, after `pos.customerRow` is already visible, so reading the toolbar badge right after that wait can catch a stale value. Added an `extendedWaitUntil` on the expected badge text before each `copyTextFrom`, for both the "unchanged after discard" and "+1 after hold" checks.
