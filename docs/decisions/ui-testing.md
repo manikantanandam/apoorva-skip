@@ -142,3 +142,6 @@
 
 ## Round 10 (2026-11-30): the real close-dialog.yaml bug
 - Round 9's wait fix didn't help - same failure. Root cause was the `copyTextFrom` itself: `id: "pos.heldBills"` is on the toolbar button's empty-text container, same split-node shape as every other `pos.*` composite we've hit - the real "Held bills (N)" string is a child's `accessibilityText`, so `copyTextFrom` always copied `""`  (parsed as count 0). That made "unchanged after discard" trivially pass (0==0) and "+1 after hold" trivially fail (0≠1), regardless of real state, on every round including before round 9. Fixed all 3 `copyTextFrom`s to select by `text: "Held bills \\(.*\\)"` instead of `id:`. Round 9's waits are now redundant but harmless; left them.
+
+## Round 11 (2026-11-30)
+- `close-dialog.yaml` fix held; `pos` progressed further to `checkout-totals.yaml`, same `copyTextFrom`-by-`id` bug, 4th instance: `id: "checkout.collect"` (a `ManiButton`, same shape). Always copied empty text, making both `!=` comparisons trivially false. Fixed all 4 to select by `text: "Collect .*"`.

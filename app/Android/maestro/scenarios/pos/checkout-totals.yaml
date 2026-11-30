@@ -1,10 +1,12 @@
 # iOS: POSUITests "Checkout totals"
 appId: com.apoorva.app
 ---
+# checkout.collect's id is on the button container (empty text); the "Collect ₹N" label is a
+# separate child node (see close-dialog.yaml) - copyTextFrom must select by text, not id.
 - runFlow: ../../common/start-bill.yaml
 - runFlow: ../../common/open-checkout.yaml
 - copyTextFrom:
-    id: "checkout.collect"
+    text: "Collect .*"
 - evalScript: ${output.single = maestro.copiedText}
 - back
 - extendedWaitUntil:
@@ -16,7 +18,7 @@ appId: com.apoorva.app
     env: { ITEM: "Hair Clips Set" }
 - runFlow: ../../common/open-checkout.yaml
 - copyTextFrom:
-    id: "checkout.collect"
+    text: "Collect .*"
 - assertTrue:
     condition: ${maestro.copiedText != output.single}
     label: "two items increase the collect amount"
@@ -24,7 +26,7 @@ appId: com.apoorva.app
 - runFlow: ../../common/start-bill.yaml
 - runFlow: ../../common/open-checkout.yaml
 - copyTextFrom:
-    id: "checkout.collect"
+    text: "Collect .*"
 - evalScript: ${output.before = maestro.copiedText}
 - back
 - extendedWaitUntil:
@@ -40,7 +42,7 @@ appId: com.apoorva.app
     id: "billDiscount.apply"
 - runFlow: ../../common/open-checkout.yaml
 - copyTextFrom:
-    id: "checkout.collect"
+    text: "Collect .*"
 - assertTrue:
     condition: ${maestro.copiedText != output.before}
     label: "collect amount drops after a 10% discount"
