@@ -131,3 +131,7 @@
 - `kirana-pos` now fully passes. Round 6's fixes held (`close-dialog.yaml`, QTY, swipe-to-blur).
 - `find-and-quick-item.yaml` ("No match" not visible): typing now works (prior tapOn fix held), but the native keyboard covers the empty state below the fold. Added `hideKeyboard` before the assertion.
 - `form-validation.yaml` (picker stayed open for a should-succeed case): same env-override bug a third time - `fill-customer-form.yaml` had its own top-level `env: PHONE: "", NAME: ""`, always blanking the caller's values. Removed. Swept all of `app/Android/maestro` for the same pattern - none left.
+
+## Round 8 (2026-11-30)
+- `customer-picker` and `kirana-pos` now fully pass.
+- `pos` still fails: same keyboard-covers-content issue as "No match", now hit one assertion earlier - `assertVisible: "Photo Frame"` right after typing "Photo" into Find, before the keyboard was ever hidden. Added `hideKeyboard` there too.
