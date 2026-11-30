@@ -23,7 +23,7 @@ func makeSeededSession(settings: OrgSettings = OrgSettings()) -> AppSession {
         saleRepository: StubSaleRepository(),
         developerTools: StubDeveloperTools(),
         preferences: UserDefaults(suiteName: "seeded-\(UUID().uuidString)")!,
-        featureFlagProvider: FeatureFlagProvider(service: NoOpRemoteConfigService())
+        featureFlagProvider: FeatureFlagProvider(manager: FeatureFlagManager(service: NoOpRemoteConfigService()))
     )
     session.seed(user: makeSessionUser(), settings: settings)
     return session

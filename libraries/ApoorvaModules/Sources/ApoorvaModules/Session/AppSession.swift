@@ -75,7 +75,7 @@ public final class AppSession {
                             developerTools: DeveloperToolsProtocol,
                             analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
                             crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-                            featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
+                            featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(manager: FeatureFlagManager(service: NoOpRemoteConfigService()))) {
         self.init(settingsRepository: settingsRepository, storeRepository: storeRepository,
                   memberRepository: memberRepository, saleRepository: saleRepository,
                   developerTools: developerTools, preferences: .standard, analyticsService: analyticsService,
@@ -90,7 +90,7 @@ public final class AppSession {
          preferences: UserDefaults,
          analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
          crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
-         featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(service: NoOpRemoteConfigService())) {
+         featureFlagProvider: FeatureFlagProvider = FeatureFlagProvider(manager: FeatureFlagManager(service: NoOpRemoteConfigService()))) {
         self.settingsRepository = settingsRepository
         self.storeRepository = storeRepository
         self.memberRepository = memberRepository
@@ -144,19 +144,19 @@ public final class AppSession {
 
     /// App-level only: feature flags read straight from Remote Config. Per-org/store/role
     /// permissioning is a separate concern (a permission matrix), not handled here.
-    public var authFlags: AuthConfig { config.object(FeatureFlags.auth) }
-    public var billingFlags: BillingConfig { config.object(FeatureFlags.billing) }
-    public var printingFlags: PrintingConfig { config.object(FeatureFlags.printing) }
-    public var inventoryFlags: InventoryConfig { config.object(FeatureFlags.inventory) }
-    public var insightsFlags: InsightsConfig { config.object(FeatureFlags.insights) }
-    public var staffFlags: StaffConfig { config.object(FeatureFlags.staff) }
-    public var offersFlags: OffersConfig { config.object(FeatureFlags.offers) }
-    public var summaryFlags: SummaryConfig { config.object(FeatureFlags.summary) }
-    public var planFlags: PlanConfig { config.object(FeatureFlags.plan) }
-    public var killFlags: KillConfig { config.object(FeatureFlags.kill) }
-    public var ordersFlags: OrdersConfig { config.object(FeatureFlags.orders) }
-    public var suppliersFlags: SuppliersConfig { config.object(FeatureFlags.suppliers) }
-    public var expensesFlags: ExpensesConfig { config.object(FeatureFlags.expenses) }
+    public var authFlags: AuthConfig { config.authConfig }
+    public var billingFlags: BillingConfig { config.billingConfig }
+    public var printingFlags: PrintingConfig { config.printingConfig }
+    public var inventoryFlags: InventoryConfig { config.inventoryConfig }
+    public var insightsFlags: InsightsConfig { config.insightsConfig }
+    public var staffFlags: StaffConfig { config.staffConfig }
+    public var offersFlags: OffersConfig { config.offersConfig }
+    public var summaryFlags: SummaryConfig { config.summaryConfig }
+    public var planFlags: PlanConfig { config.planConfig }
+    public var killFlags: KillConfig { config.killConfig }
+    public var ordersFlags: OrdersConfig { config.ordersConfig }
+    public var suppliersFlags: SuppliersConfig { config.suppliersConfig }
+    public var expensesFlags: ExpensesConfig { config.expensesConfig }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {

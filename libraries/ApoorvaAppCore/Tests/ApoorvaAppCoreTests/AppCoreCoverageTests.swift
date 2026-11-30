@@ -273,6 +273,7 @@ struct ContainerWiringTests {
     @Test func appContainerExposesConfigSessionAndDeveloperTools() {
         _ = configureFakeFirebase
         let container = AppContainer()
+        _ = container.featureFlagManager
         _ = container.featureFlagProvider
         _ = container.appSession
         _ = container.modulesContainer

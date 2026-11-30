@@ -36,24 +36,24 @@ public struct RemoteConfigRowDisplay: Identifiable, Sendable {
 /// Backs `FlagOverridesView`: local overrides of the existing Remote Config catalogue keys. One row
 /// per flag; an object-kind row additionally decomposes into one `RemoteConfigFieldDisplay` per JSON
 /// field for per-field editing. All resolution, caching and override persistence live in
-/// `FeatureFlagProvider` itself — overriding one field still snapshots and stores the whole group's
+/// `FeatureFlagManager` itself — overriding one field still snapshots and stores the whole group's
 /// JSON blob (Remote Config overrides are atomic per parameter, there's no partial-object override).
 @MainActor @Observable
 public class FlagOverridesViewModel {
-    private let featureFlagProvider: FeatureFlagProvider
+    private let featureFlagManager: FeatureFlagManager
     /// Called after anything that can change an effective flag value, so the app can re-evaluate (e.g. force update).
     private let onChange: () -> Void
 
     public var errorMessage: String?
 
-    public init(featureFlagProvider: FeatureFlagProvider, onChange: @escaping () -> Void = {}) {
-        self.featureFlagProvider = featureFlagProvider
+    public init(featureFlagManager: FeatureFlagManager, onChange: @escaping () -> Void = {}) {
+        self.featureFlagManager = featureFlagManager
         self.onChange = onChange
     }
 
     /// One row per catalogue flag.
     public var remoteConfigRows: [RemoteConfigRowDisplay] {
-        featureFlagProvider.allFlags.map { resolved in
+        featureFlagManager.allFlags.map { resolved in
             let overrideText = resolved.overrideValue.map(Self.displayString)
             return RemoteConfigRowDisplay(
                 id: resolved.key, title: resolved.title, kind: resolved.kind,
@@ -124,7 +124,7 @@ public class FlagOverridesViewModel {
     public func setRemoteConfigOverride(_ key: String, value: String?) {
         guard let row = remoteConfigRows.first(where: { $0.id == key }) else { return }
         let parsedValue = value.flatMap { Self.parsed($0, kind: row.kind) }
-        featureFlagProvider.setOverride(key, value: parsedValue)
+        featureFlagManager.setOverride(key, value: parsedValue)
         onChange()
     }
 
@@ -133,7 +133,7 @@ public class FlagOverridesViewModel {
     @discardableResult
     public func setRemoteConfigOverride(for row: RemoteConfigRowDisplay, rawValue: String) -> Bool {
         guard let parsedValue = Self.parsed(rawValue, kind: row.kind) else { return false }
-        featureFlagProvider.setOverride(row.id, value: parsedValue)
+        featureFlagManager.setOverride(row.id, value: parsedValue)
         onChange()
         return true
     }
@@ -142,7 +142,7 @@ public class FlagOverridesViewModel {
     public func setBoolField(for row: RemoteConfigRowDisplay, fieldKey: String, value: Bool) {
         guard var object = Self.jsonObject(for: row) else { return }
         object[fieldKey] = value
-        Self.storeJSONObject(object, for: row, featureFlagProvider: featureFlagProvider)
+        Self.storeJSONObject(object, for: row, featureFlagManager: featureFlagManager)
         onChange()
     }
 
@@ -158,7 +158,7 @@ public class FlagOverridesViewModel {
         } else {
             object[fieldKey] = rawValue
         }
-        Self.storeJSONObject(object, for: row, featureFlagProvider: featureFlagProvider)
+        Self.storeJSONObject(object, for: row, featureFlagManager: featureFlagManager)
         onChange()
         return true
     }
@@ -169,19 +169,19 @@ public class FlagOverridesViewModel {
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
-    private static func storeJSONObject(_ object: [String: Any], for row: RemoteConfigRowDisplay, featureFlagProvider: FeatureFlagProvider) {
+    private static func storeJSONObject(_ object: [String: Any], for row: RemoteConfigRowDisplay, featureFlagManager: FeatureFlagManager) {
         guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
-        featureFlagProvider.setOverride(row.id, value: .json(data))
+        featureFlagManager.setOverride(row.id, value: .json(data))
     }
 
     public func resetRemoteConfigOverrides() {
-        featureFlagProvider.clearOverrides()
+        featureFlagManager.clearOverrides()
         onChange()
     }
 
     public func fetchRemoteConfigNow() async {
         do {
-            try await featureFlagProvider.fetchAndActivate()
+            try await featureFlagManager.fetchAndActivate()
             onChange()
         } catch {
             errorMessage = error.localizedDescription

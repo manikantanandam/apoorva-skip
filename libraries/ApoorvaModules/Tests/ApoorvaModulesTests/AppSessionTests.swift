@@ -68,7 +68,7 @@ struct AppSessionTests {
             saleRepository: saleRepository,
             developerTools: tools,
             preferences: UserDefaults(suiteName: "AppSessionTests-\(UUID().uuidString)")!,
-            featureFlagProvider: FeatureFlagProvider(service: remoteConfig)
+            featureFlagProvider: FeatureFlagProvider(manager: FeatureFlagManager(service: remoteConfig))
         )
     }
 

@@ -479,3 +479,20 @@ decision's stated motivation.
 - `FeatureFlagCatalogDefaultsTests.swift` deleted; its 3 assertions folded into `FeatureFlagCatalogTests.swift` against `FeatureFlagCatalog.remoteConfigDefaults()`. `RemoteConfigCoverageTests.swift`'s `catalogDefaultsCoverEveryKind` updated to the same call.
 - **Not yet run:** no iOS simulator runtime is installed on this machine (`xcrun simctl list devices available` returns none), so `scripts/build.sh ApoorvaFeatureFlags test` couldn't be verified locally.
 - **Not yet run:** same build/test caveat as the updates above.
+
+## Update 2026-11-30: `FeatureFlagProvider` renamed to `FeatureFlagManager`
+
+**Decision:** renamed, file and type together: `RemoteConfig/FeatureFlagProvider.swift` → `RemoteConfig/FeatureFlagManager.swift`, `FeatureFlagProviderTests.swift` → `FeatureFlagManagerTests.swift`. The `featureFlagProvider` property/parameter name was renamed to `featureFlagManager` everywhere for consistency with the type. Call sites updated: `AppContainer.swift`, `AppCoordinator.swift`, `FlagOverridesViewModel.swift` (`ApoorvaFeatureFlags`); `AppSession.swift` (`ApoorvaModules`); test files in both packages and `ApoorvaAppCore`.
+- **Not yet run:** same build/test caveat as the updates above.
+
+## Update 2026-11-30 (later): new `FeatureFlagProvider` — the package's public read-only facade
+
+**Problem found:** every external reader of a flag (`AppSession.authFlags`, `.billingFlags`, ...) called `FeatureFlagManager.object(FeatureFlags.auth)` directly, so anything outside `ApoorvaFeatureFlags` depended on the manager's full surface (overrides, `allFlags`, `fetchAndActivate`) just to read one typed config.
+
+**Decision:**
+- New `RemoteConfig/FeatureFlagProvider.swift`: a `@MainActor` class wrapping a `FeatureFlagManager`, exposing one named property per catalogue flag — `authConfig`, `billingConfig`, `printingConfig`, `inventoryConfig`, `insightsConfig`, `staffConfig`, `offersConfig`, `summaryConfig`, `planConfig`, `killConfig`, `ordersConfig`, `suppliersConfig`, `expensesConfig` (each `manager.object(FeatureFlags.x)`), plus `minAppVersion` and `syncIntervalSec`. No override/fetch/`allFlags` surface — that stays manager-only.
+- `AppContainer` gained `featureFlagProvider` (lazy, built from `featureFlagManager`) alongside the existing `featureFlagManager`. `AppSession`'s `config` property and init parameter changed type from `FeatureFlagManager` to `FeatureFlagProvider`; its existing `authFlags`/`billingFlags`/etc. computed properties were left in place (so the ~10 call-site files across `ApoorvaModules`/`ApoorvaAppCore` that read `session.authFlags` etc. needed no change) but now delegate to `config.authConfig` etc. instead of `config.object(_:)`.
+- `AppCoordinator`'s two scalar reads (`minAppVersion`, the sync-interval base delay) switched to `appContainer.featureFlagProvider`; `fetchAndActivate()` stayed on `appContainer.featureFlagManager` since that's a management/lifecycle call, not a flag read.
+- `FlagOverridesViewModel`/Developer Settings unchanged — still takes `FeatureFlagManager` directly via `AppContainer.makeFlagOverridesViewModel()`.
+- New `FeatureFlagProviderTests.swift` (`ApoorvaFeatureFlags`) covers: default fallback, reading a live/overridden remote value through to the typed property.
+- **Not yet run:** same build/test caveat as the updates above.

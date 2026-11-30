@@ -53,10 +53,14 @@ public class AppContainer {
     /// The single read path for app-level config. Local overrides persist via
     /// `UserDefaultsFeatureFlagOverrideStore` regardless of build config — the Developer Settings
     /// screen that can set them is itself gated to debug builds (`makeFlagOverridesViewModel()`).
-    public lazy var featureFlagProvider = FeatureFlagProvider(
+    public lazy var featureFlagManager = FeatureFlagManager(
         service: servicesContainer.remoteConfigService,
         overrideStore: UserDefaultsFeatureFlagOverrideStore()
     )
+
+    /// The read-only facade `AppSession` (and anything else outside `ApoorvaFeatureFlags`) reads
+    /// flags through; Developer Settings reads/writes `featureFlagManager` directly instead.
+    public lazy var featureFlagProvider = FeatureFlagProvider(manager: featureFlagManager)
 
     /// Whether developer tools are offered (debug builds only).
     public var showsDeveloperTools: Bool {
@@ -115,7 +119,7 @@ public class AppContainer {
 
     public func makeFlagOverridesViewModel() -> FlagOverridesViewModel? {
         #if DEBUG
-        return FlagOverridesViewModel(featureFlagProvider: featureFlagProvider,
+        return FlagOverridesViewModel(featureFlagManager: featureFlagManager,
                                       onChange: { [weak self] in self?.onConfigChanged?() })
         #else
         return nil

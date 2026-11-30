@@ -5,8 +5,8 @@
 
 import Foundation
 
-/// Ephemeral `FeatureFlagOverrideStoring` — the default for `FeatureFlagProvider` so a plain
-/// `FeatureFlagProvider(service:)` never touches real persistence (tests, previews, call sites that
+/// Ephemeral `FeatureFlagOverrideStoring` — the default for `FeatureFlagManager` so a plain
+/// `FeatureFlagManager(service:)` never touches real persistence (tests, previews, call sites that
 /// don't care about overrides). Production composes `UserDefaultsFeatureFlagOverrideStore` explicitly.
 public final class InMemoryFeatureFlagOverrideStore: FeatureFlagOverrideStoring, @unchecked Sendable {
     private let lock = NSLock()

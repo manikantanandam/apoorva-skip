@@ -60,7 +60,7 @@ public final class AppCoordinator {
     /// Launch fetch; the service logs the outcome. A changed `min_app_version` only matters once it is activated.
     private func fetchRemoteConfig() async {
         do {
-            try await appContainer.featureFlagProvider.fetchAndActivate()
+            try await appContainer.featureFlagManager.fetchAndActivate()
             await recompute()
         } catch {
             // Already logged by the service; the compiled defaults and last activated values stay in effect.
@@ -194,7 +194,7 @@ public final class AppCoordinator {
             var consecutiveFailures = 0
             while !Task.isCancelled {
                 guard let self else { return }
-                let base = self.appContainer.featureFlagProvider.number(FeatureFlags.syncIntervalSec)
+                let base = self.appContainer.featureFlagProvider.syncIntervalSec
                 let delay = Self.backoffDelay(base: base, failures: consecutiveFailures)
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 guard !Task.isCancelled else { return }

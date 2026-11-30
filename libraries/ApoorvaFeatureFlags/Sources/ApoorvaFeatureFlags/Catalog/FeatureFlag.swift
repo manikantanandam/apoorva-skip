@@ -12,7 +12,7 @@ import Foundation
 /// permissioning is a separate concern (a permission matrix), not handled here. Create the matching
 /// parameter in the Firebase console with this `key` after adding it here; `defaultValue` keeps the
 /// app safe before the console parameter exists or has been fetched. `Value: Decodable` so
-/// `FeatureFlagProvider.object(_:)` can decode it straight off `JSONDecoder`. `remoteConfigDefaultValue` is
+/// `FeatureFlagManager.object(_:)` can decode it straight off `JSONDecoder`. `remoteConfigDefaultValue` is
 /// `defaultValue` re-expressed as the `FeatureFlagValue` Firebase's `setDefaults(_:)` wants
 /// (`.json` for an object config, `.string`/`.number` for a scalar) — computed once here, at the
 /// one place each flag's concrete `Value` type is known, instead of a separate catalogue-wide pass
