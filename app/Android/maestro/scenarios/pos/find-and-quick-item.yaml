@@ -22,6 +22,7 @@ appId: com.apoorva.app
     id: "pos.find"
 - tapOn: "Search items…"
 - inputText: "zzzzqq"
+- hideKeyboard # the empty state is below the fold with the keyboard up
 - assertVisible: "No match"
 - assertVisible: "Quick item"
 

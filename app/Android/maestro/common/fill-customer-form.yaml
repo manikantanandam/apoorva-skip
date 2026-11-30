@@ -1,9 +1,9 @@
 # Twin of CustomerPickerUITests.fillForm: types into the new-customer form; an empty PHONE or NAME leaves that
 # field untouched. Submitting Name restores the bottom bar.
+# No env header here: a subflow's own top-level env always overrides a caller's runFlow.env (the
+# same bug already fixed for new-bill.yaml/SEED and set-variant-quantity.yaml/QTY) - it silently
+# forced PHONE/NAME to "" for every caller.
 appId: com.apoorva.app
-env:
-  PHONE: ""
-  NAME: ""
 ---
 - extendedWaitUntil:
     visible: "98480 55667"

@@ -126,3 +126,8 @@
 - `variant-sheet.yaml` (₹360 never shown): `common/set-variant-quantity.yaml` had its own top-level `env: QTY: ""`, which always overrides a caller's `runFlow.env` - the exact same scoping bug already fixed once for `new-bill.yaml`/`SEED`. `inputText: ${QTY}` was being silently skipped every time. Removed the header.
 - `customer-picker/search.yaml` (round 5's blur fix didn't work): `CustomerPickerView` uses `.scrollDismissesKeyboard(.interactively)` - a drag gesture, not a tap - so neither `hideKeyboard` nor tapping the title actually blurs the field on Android. Replaced with a `swipe`.
 - Round 5's `variantSheet.quantity` id+text drop and `.held` Retained fix are unverified but plausible (no contradicting evidence this round).
+
+## Round 7 (2026-11-30)
+- `kirana-pos` now fully passes. Round 6's fixes held (`close-dialog.yaml`, QTY, swipe-to-blur).
+- `find-and-quick-item.yaml` ("No match" not visible): typing now works (prior tapOn fix held), but the native keyboard covers the empty state below the fold. Added `hideKeyboard` before the assertion.
+- `form-validation.yaml` (picker stayed open for a should-succeed case): same env-override bug a third time - `fill-customer-form.yaml` had its own top-level `env: PHONE: "", NAME: ""`, always blanking the caller's values. Removed. Swept all of `app/Android/maestro` for the same pattern - none left.
