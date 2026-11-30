@@ -41,6 +41,9 @@ appId: com.apoorva.app
     notVisible: ".*, Ravi Kumar, .*"
     timeout: 5000
 - hideKeyboard
+# hideKeyboard alone doesn't blur the search field on Android, so the New customer section (gated on
+# focus == nil) stays hidden; tap the title to force blur, same as a real user tapping away.
+- tapOn: "Customer for this bill"
 # Unknown phone prefills the new customer form: the search field and the phone field both hold the number.
 - assertVisible:
     text: "9000022222"

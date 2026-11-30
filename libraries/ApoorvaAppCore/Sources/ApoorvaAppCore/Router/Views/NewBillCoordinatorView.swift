@@ -279,13 +279,15 @@ struct NewBillCoordinatorView: View {
                 ReceiptPreviewView(viewModel: viewModel, printerName: session.settings.receipt.printerName)
             }
         case .held:
-            HeldBillsView(
-                viewModel: container.modulesContainer.makeHeldBillsViewModel(),
-                onResume: { bill in
-                    posViewModel.resume(heldBill: bill)
-                    coordinator.popToRoot()
-                }
-            )
+            Retained(container.modulesContainer.makeHeldBillsViewModel()) { viewModel in
+                HeldBillsView(
+                    viewModel: viewModel,
+                    onResume: { bill in
+                        posViewModel.resume(heldBill: bill)
+                        coordinator.popToRoot()
+                    }
+                )
+            }
         case .returnExchange(let billId):
             Retained(container.modulesContainer.makeReturnViewModel(saleId: billId, session: session)) { viewModel in
                 ReturnView(viewModel: viewModel,

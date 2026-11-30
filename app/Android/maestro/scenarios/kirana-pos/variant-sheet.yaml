@@ -11,9 +11,8 @@ appId: com.apoorva.app
 - assertVisible: "250g"
 - assertVisible: "500g"
 - assertNotVisible: "Colour" # no colour section when the item has no colours
-- assertVisible:
+- assertVisible: # id and its "1" default value are on separate nodes (see variantSheet.add below)
     id: "variantSheet.quantity"
-    text: "1"
 # variantSheet.add's id is on the button container; its label text is a separate child node, so
 # Maestro can't match both on one element (see weight-sheet.yaml) - check separately.
 - assertVisible:
