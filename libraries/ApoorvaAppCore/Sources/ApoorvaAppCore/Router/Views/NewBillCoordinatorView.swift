@@ -95,7 +95,10 @@ struct NewBillCoordinatorView: View {
                     }
                 }
             }
-            Button("Discard bill", role: .destructive) { close() }
+            Button("Discard bill", role: .destructive) {
+                posViewModel.clearCart()
+                close()
+            }
             Button("Keep billing", role: .cancel) {}
         }
         .maniTheme(from: container.themeStore)

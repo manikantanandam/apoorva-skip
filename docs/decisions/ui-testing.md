@@ -119,3 +119,10 @@
 - `variant-sheet.yaml`: `variantSheet.quantity` combined id+text has the same split-node issue as `*.add`; dropped the text check.
 - `customer-picker/search.yaml`: `hideKeyboard` doesn't blur the search field on Android, so the New customer section (gated on focus) stayed hidden. Added a tap on the title to force blur.
 - Not CI-confirmed yet.
+
+## Round 6 (2026-11-30): real app bug + env scoping repeat
+- `hold-and-resume.yaml` passed this round - the `HeldBillsView` fix held.
+- `close-dialog.yaml` ("Discard bill" then "New bill" still showed the old cart): real app bug, not test authoring. `NewBillCoordinatorView`'s "Discard bill" button only called `close()`; unlike "Hold bill" (clears cart via `holdCurrentBill()`) it never called `posViewModel.clearCart()`. Fixed.
+- `variant-sheet.yaml` (₹360 never shown): `common/set-variant-quantity.yaml` had its own top-level `env: QTY: ""`, which always overrides a caller's `runFlow.env` - the exact same scoping bug already fixed once for `new-bill.yaml`/`SEED`. `inputText: ${QTY}` was being silently skipped every time. Removed the header.
+- `customer-picker/search.yaml` (round 5's blur fix didn't work): `CustomerPickerView` uses `.scrollDismissesKeyboard(.interactively)` - a drag gesture, not a tap - so neither `hideKeyboard` nor tapping the title actually blurs the field on Android. Replaced with a `swipe`.
+- Round 5's `variantSheet.quantity` id+text drop and `.held` Retained fix are unverified but plausible (no contradicting evidence this round).

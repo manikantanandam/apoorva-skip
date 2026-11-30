@@ -40,10 +40,12 @@ appId: com.apoorva.app
 - extendedWaitUntil:
     notVisible: ".*, Ravi Kumar, .*"
     timeout: 5000
-- hideKeyboard
-# hideKeyboard alone doesn't blur the search field on Android, so the New customer section (gated on
-# focus == nil) stays hidden; tap the title to force blur, same as a real user tapping away.
-- tapOn: "Customer for this bill"
+# The view uses .scrollDismissesKeyboard(.interactively), a drag gesture, not a tap - hideKeyboard
+# and tapping elsewhere don't blur the field on Android, so the New customer section (gated on
+# focus == nil) stayed hidden. A swipe matches the real dismiss gesture.
+- swipe:
+    direction: UP
+    duration: 200
 # Unknown phone prefills the new customer form: the search field and the phone field both hold the number.
 - assertVisible:
     text: "9000022222"

@@ -1,7 +1,8 @@
 # Twin of KiranaPOSUITests.setVariantQuantity: replaces the variant sheet's quantity text with QTY ("" leaves it blank).
+# No env header here: Maestro resolves a subflow's own top-level env before a caller's runFlow.env
+# override, so declaring QTY here would silently force every caller's value back to "" (the same bug
+# already fixed for new-bill.yaml/seeded-home.yaml's SEED).
 appId: com.apoorva.app
-env:
-  QTY: ""
 ---
 - tapOn:
     id: "variantSheet.quantity"
