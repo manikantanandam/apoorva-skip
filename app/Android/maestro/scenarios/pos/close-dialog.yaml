@@ -17,8 +17,10 @@ appId: com.apoorva.app
     visible:
       id: "pos.customerRow"
     timeout: 10000
+# pos.heldBills' id is on the toolbar button container (empty text); the "Held bills (N)" string is
+# its child's accessibilityText, so copyTextFrom by id always copied "" (count 0) - select by text instead.
 - copyTextFrom:
-    id: "pos.heldBills"
+    text: "Held bills \\(.*\\)"
 - evalScript: ${output.heldBefore = parseInt((maestro.copiedText.match(/\d+/) || ['0'])[0])}
 
 - runFlow:
@@ -57,7 +59,7 @@ appId: com.apoorva.app
     visible: ".*Held bills \\(${output.heldBefore}\\).*"
     timeout: 8000
 - copyTextFrom:
-    id: "pos.heldBills"
+    text: "Held bills \\(.*\\)"
 - assertTrue: # discard must not park the bill
     condition: ${parseInt((maestro.copiedText.match(/\d+/) || ['0'])[0]) == output.heldBefore}
     label: "held count unchanged after discard"
@@ -84,7 +86,7 @@ appId: com.apoorva.app
     visible: ".*Held bills \\(${output.heldBefore + 1}\\).*"
     timeout: 8000
 - copyTextFrom:
-    id: "pos.heldBills"
+    text: "Held bills \\(.*\\)"
 - assertTrue:
     condition: ${parseInt((maestro.copiedText.match(/\d+/) || ['0'])[0]) == output.heldBefore + 1}
     label: "held count +1 after hold"
