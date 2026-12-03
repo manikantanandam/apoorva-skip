@@ -51,7 +51,9 @@ final class FeatureFlagManager {
             overrideStore.set(key, value: nil)
         }
         self.overrides = valid
-        pruneOverridesMatchingLive()
+        // Reads whatever `service` already has (e.g. `setDefaults` applied before construction) so a
+        // caller doesn't need to call `fetchAndActivate()` just to see values that were already there.
+        refreshLiveValues()
     }
 
     /// Fetches from the remote provider, then re-reads every catalogue key so `get(_:)`/`allFlags`
@@ -91,9 +93,15 @@ final class FeatureFlagManager {
     private static func liveValue(for entry: AnyFeatureFlag, service: RemoteConfigServicing) -> FeatureFlagValue {
         switch entry.kind {
         case .bool: return .bool(service.boolValue(forKey: entry.key))
-        case .string: return .string(service.stringValue(forKey: entry.key) ?? "")
-        case .number: return .number(service.numberValue(forKey: entry.key) ?? 0)
-        case .object: return .json(Data((service.stringValue(forKey: entry.key) ?? "{}").utf8))
+        case .string:
+            guard let value = service.stringValue(forKey: entry.key) else { return entry.remoteConfigDefaultValue }
+            return .string(value)
+        case .number:
+            guard let value = service.numberValue(forKey: entry.key) else { return entry.remoteConfigDefaultValue }
+            return .number(value)
+        case .object:
+            guard let value = service.stringValue(forKey: entry.key) else { return entry.remoteConfigDefaultValue }
+            return .json(Data(value.utf8))
         }
     }
 

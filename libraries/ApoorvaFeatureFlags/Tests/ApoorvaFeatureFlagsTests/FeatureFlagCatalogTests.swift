@@ -36,7 +36,7 @@ struct FeatureFlagCatalogTests {
         #expect(FeatureFlagValueKind.allCases.map(\.rawValue) == ["bool", "string", "number", "object"])
     }
 
-    /// `min_app_version` and `sync.interval_sec` are the only flags with a flat (non-JSON)
+    /// `min_app_version` and `sync_interval_sec` are the only flags with a flat (non-JSON)
     /// remote config default — every object config, even a standalone one like `orders` (its own
     /// one-field group), encodes to JSON.
     @Test func remoteConfigDefaultsBuildFlatDefaultsOnlyForScalarFlags() {

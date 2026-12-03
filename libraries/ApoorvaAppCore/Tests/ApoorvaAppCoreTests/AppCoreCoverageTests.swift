@@ -7,6 +7,7 @@ import Testing
 import Foundation
 import SwiftUI
 import FirebaseCore
+import ApoorvaEnvironment
 import ApoorvaModels
 import ApoorvaModules
 import ApoorvaServices
