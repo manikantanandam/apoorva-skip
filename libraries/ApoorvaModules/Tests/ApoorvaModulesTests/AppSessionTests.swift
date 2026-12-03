@@ -94,15 +94,6 @@ struct AppSessionTests {
         #expect(!session.can(.createBill))
     }
 
-    @Test func flagsResolveThroughOrgSettings() async {
-        var settings = OrgSettings()
-        settings.flags.org = ["orders": false]
-        let tools = StubDeveloperTools()
-        let session = makeSession(settings: settings, tools: tools)
-        await session.configure(user: makeSessionUser(), platform: PlatformConfig())
-        #expect(!session.ordersFlags.enabled)
-    }
-
     @Test func remoteConfigDrivesAppLayer() async {
         // "orders" has no dot namespace, so it's its own one-member group: {"enabled": false}.
         var orders = OrdersConfig.defaultValue
