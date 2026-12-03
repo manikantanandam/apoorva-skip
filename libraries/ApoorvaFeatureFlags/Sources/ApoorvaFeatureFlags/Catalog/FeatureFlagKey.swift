@@ -11,5 +11,5 @@ import Foundation
 enum FeatureFlagKey: String {
     case auth, billing, printing, inventory, insights, staff, offers, summary, plan, kill, orders, suppliers, expenses
     case minAppVersion = "min_app_version"
-    case syncIntervalSec = "sync.interval_sec"
+    case syncIntervalSec = "sync_interval_sec"
 }
