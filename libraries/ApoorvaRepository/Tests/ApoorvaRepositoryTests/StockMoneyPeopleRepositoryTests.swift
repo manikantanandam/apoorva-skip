@@ -95,6 +95,52 @@ struct StockMoneyPeopleRepositoryTests {
         #expect(try await movements.all().allSatisfy { $0.reason == .adjustment && $0.note == "Stock count #1" })
     }
 
+    @Test func adjustingFromAStockCountNeverAppliesALineTwice() async throws {
+        let inventory = LifecycleInventoryRepository()
+        inventory.items["b"] = InventoryItem(id: "b", name: "B", currentStock: 5)
+        let movements = collection(StockMovement.self)
+        let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: collection(StockCountSession.self),
+                                    cashBook: CashBook(repository: nil), audit: nil)
+        let session = StockCountSession(number: 1, scope: .all,
+                                        lines: [StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8)], startedBy: "u1")
+        let once = try await stock.adjustFromStockCount(session, itemIds: nil, by: "u1")
+        let twice = try await stock.adjustFromStockCount(once, itemIds: nil, by: "u1")
+        #expect(inventory.items["b"]?.currentStock == 8)
+        #expect(try await movements.all().count == 1)
+        #expect(twice.lines.first?.adjustedAt != nil)
+    }
+
+    @Test func adjustingFromAStockCountKeepsSalesMadeSinceTheCount() async throws {
+        let inventory = LifecycleInventoryRepository()
+        inventory.items["b"] = InventoryItem(id: "b", name: "B", currentStock: 5)
+        let stock = StockRepository(inventoryRepository: inventory, movements: collection(StockMovement.self), purchases: collection(Purchase.self),
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: collection(StockCountSession.self),
+                                    cashBook: CashBook(repository: nil), audit: nil)
+        let session = StockCountSession(number: 1, scope: .all,
+                                        lines: [StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8)], startedBy: "u1")
+        inventory.items["b"]?.currentStock = 4  // one sold after the count
+        _ = try await stock.adjustFromStockCount(session, itemIds: nil, by: "u1")
+        #expect(inventory.items["b"]?.currentStock == 7)
+    }
+
+    @Test func adjustingFromAStockCountWithNothingPendingChangesNothing() async throws {
+        let inventory = LifecycleInventoryRepository()
+        inventory.items["a"] = InventoryItem(id: "a", name: "A", currentStock: 10)
+        let movements = collection(StockMovement.self)
+        let sessions = collection(StockCountSession.self)
+        let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: sessions,
+                                    cashBook: CashBook(repository: nil), audit: nil)
+        let session = StockCountSession(number: 1, scope: .all,
+                                        lines: [StockCountLine(itemId: "a", itemName: "A", expectedQty: 10, countedQty: 10),
+                                                StockCountLine(itemId: "x", itemName: "X", expectedQty: 2)], startedBy: "u1")
+        let result = try await stock.adjustFromStockCount(session, itemIds: ["a", "x", "missing"], by: "u1")
+        #expect(result.lines == session.lines)
+        #expect(try await movements.all().isEmpty)
+        #expect(try await sessions.get(id: session.id) == nil)
+    }
+
     @Test func purchaseOnPartCreditUpdatesStockCostLedgerAndCash() async throws {
         let inventory = LifecycleInventoryRepository()
         inventory.items["atta"] = InventoryItem(id: "atta", name: "Atta", currentStock: 2)
