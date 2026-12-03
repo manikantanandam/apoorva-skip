@@ -146,6 +146,70 @@ public extension AnalyticsEvent {
     }
 }
 
+// MARK: - Funnel, plan limits and operations
+
+public extension AnalyticsEvent {
+    /// Fires once per install, on the first bill the shop ever saves.
+    static func firstBillSaved(itemCount: Int, value: Double) -> AnalyticsEvent {
+        AnalyticsEvent(name: "first_bill_saved", parameters: money(value).merging(["item_count": .int(itemCount)]) { $1 })
+    }
+
+    /// `step`: vertical, shop_created.
+    static func onboardingStep(_ step: String, index: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "onboarding_step", parameters: ["step": .string(step), "index": .int(index)])
+    }
+
+    static func limit80pct(billsUsed: Int, limit: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "limit_80pct", parameters: ["bills_used": .int(billsUsed), "limit": .int(limit)])
+    }
+
+    static func limitReached(billsUsed: Int, limit: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "limit_reached", parameters: ["bills_used": .int(billsUsed), "limit": .int(limit)])
+    }
+
+    static func limitGraceExhausted(graceBills: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "limit_grace_exhausted", parameters: ["grace_bills": .int(graceBills)])
+    }
+
+    static func staffSwitched(role: String, isOwner: Bool) -> AnalyticsEvent {
+        AnalyticsEvent(name: "staff_switched", parameters: ["role": .string(role), "is_owner": .bool(isOwner)])
+    }
+
+    static func dayClosed(expected: Double, counted: Double, carryForward: Bool) -> AnalyticsEvent {
+        AnalyticsEvent(name: "day_closed", parameters: [
+            "expected": .double(expected), "counted": .double(counted),
+            "difference": .double(counted - expected), "carry_forward": .bool(carryForward), "currency": .string(currency)
+        ])
+    }
+
+    /// `varianceCount`: lines whose counted quantity differs from the expected one.
+    static func stockCountFinished(lineCount: Int, countedLines: Int, varianceCount: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "stock_count_finished", parameters: [
+            "line_count": .int(lineCount), "counted_lines": .int(countedLines), "variance_count": .int(varianceCount)
+        ])
+    }
+
+    /// `scope`: all (adjust all) or item (a single line).
+    static func stockAdjusted(scope: String, lineCount: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "stock_adjusted", parameters: ["scope": .string(scope), "line_count": .int(lineCount)])
+    }
+
+    /// `action`: replace, repair, refund.
+    static func warrantyClaimed(action: String) -> AnalyticsEvent {
+        AnalyticsEvent(name: "warranty_claimed", parameters: ["action": .string(action)])
+    }
+
+    /// `status`: the status the tap moved the day to (present, half day, absent…).
+    static func attendanceMarked(status: String) -> AnalyticsEvent {
+        AnalyticsEvent(name: "attendance_marked", parameters: ["status": .string(status)])
+    }
+
+    /// `kind`: salary or advance.
+    static func salaryPaid(kind: String, value: Double, mode: String) -> AnalyticsEvent {
+        AnalyticsEvent(name: "salary_paid", parameters: money(value).merging(["kind": .string(kind), "mode": .string(mode)]) { $1 })
+    }
+}
+
 // MARK: - Reliability
 
 public extension AnalyticsEvent {

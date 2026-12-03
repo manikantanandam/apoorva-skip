@@ -10,6 +10,7 @@ import SkipFuse
 import Observation
 import ApoorvaModels
 import ApoorvaRepository
+import ApoorvaServices
 
 // MARK: - Attendance (71)
 
@@ -27,9 +28,12 @@ public final class AttendanceViewModel {
     private let attendanceRepository: any OrgCollectionRepositoryProtocol<AttendanceRecord>
     private let people: PeopleRepositoryProtocol
     private let actorId: String
+    private let analyticsService: AnalyticsServicing
 
     public init(memberRepository: any OrgCollectionRepositoryProtocol<Member>,
-                attendanceRepository: any OrgCollectionRepositoryProtocol<AttendanceRecord>, people: PeopleRepositoryProtocol, actorId: String) {
+                attendanceRepository: any OrgCollectionRepositoryProtocol<AttendanceRecord>, people: PeopleRepositoryProtocol, actorId: String,
+                analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
+        self.analyticsService = analyticsService
         self.memberRepository = memberRepository
         self.attendanceRepository = attendanceRepository
         self.people = people
@@ -59,6 +63,7 @@ public final class AttendanceViewModel {
             try await people.mark(record)
             records.removeAll { $0.id == record.id }
             records.append(record)
+            analyticsService.log(.attendanceMarked(status: record.status.rawValue))
         } catch {
             errorMessage = "Couldn't save attendance."
         }
@@ -132,11 +137,13 @@ public final class SalaryViewModel {
     private let saleRepository: SaleRepositoryProtocol
     private let people: PeopleRepositoryProtocol
     private let actorId: String
+    private let analyticsService: AnalyticsServicing
 
     public init(memberRepository: any OrgCollectionRepositoryProtocol<Member>,
                 attendanceRepository: any OrgCollectionRepositoryProtocol<AttendanceRecord>,
                 salaryRepository: any OrgCollectionRepositoryProtocol<SalaryPayment>, saleRepository: SaleRepositoryProtocol,
-                people: PeopleRepositoryProtocol, actorId: String) {
+                people: PeopleRepositoryProtocol, actorId: String, analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
+        self.analyticsService = analyticsService
         self.memberRepository = memberRepository
         self.attendanceRepository = attendanceRepository
         self.salaryRepository = salaryRepository
@@ -193,6 +200,7 @@ public final class SalaryViewModel {
     private func record(_ payment: SalaryPayment) async -> Bool {
         do {
             try await people.pay(payment)
+            analyticsService.log(.salaryPaid(kind: payment.kind.rawValue, value: payment.amount, mode: payment.mode))
             await load()
             return true
         } catch {

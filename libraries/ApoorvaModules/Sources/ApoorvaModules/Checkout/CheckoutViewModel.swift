@@ -37,6 +37,7 @@ public class CheckoutViewModel {
     private let session: AppSession?
     private let analyticsService: AnalyticsServicing
     private let performanceMonitoringService: PerformanceMonitoringServicing
+    private let preferences: UserDefaults
     private var didLogBeginCheckout = false
 
     public init(
@@ -47,8 +48,10 @@ public class CheckoutViewModel {
         lifecycle: SaleLifecycleRepositoryProtocol? = nil,
         session: AppSession? = nil,
         analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
-        performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService()
+        performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService(),
+        preferences: UserDefaults = .standard
     ) {
+        self.preferences = preferences
         self.cart = cart
         self.heldBillId = heldBillId
         self.saleRepository = saleRepository
@@ -179,6 +182,7 @@ public class CheckoutViewModel {
                 returnOfSaleId: cart.returnOfSaleId
             )
 
+            let isFirstBill = await isFirstBillEver(sale)
             try await performanceMonitoringService.measure("save_bill") {
                 try await saleRepository.confirmSale(sale, heldBillId: heldBillId)
                 // Stock out and credit dues; a failure here mustn't lose the confirmed sale.
@@ -192,11 +196,24 @@ public class CheckoutViewModel {
             } else {
                 analyticsService.log(.purchase(transactionId: sale.id, value: sale.netPayable, discount: overallDiscountAmount,
                                                itemCount: sale.items.count, paymentType: modes))
+                if isFirstBill {
+                    analyticsService.log(.firstBillSaved(itemCount: sale.items.count, value: sale.netPayable))
+                }
             }
             return sale
         } catch {
             errorMessage = "Couldn't confirm this sale. Please try again."
             return nil
         }
+    }
+
+    /// True only for the first real bill this install has seen. The flag is set after the first check so later
+    /// saves skip loading every sale.
+    private func isFirstBillEver(_ sale: Sale) async -> Bool {
+        let key = "analytics.firstBillChecked"
+        guard sale.returnOfSaleId == nil, !preferences.bool(forKey: key) else { return false }
+        let isFirst = ((try? await saleRepository.getSales()) ?? []).isEmpty
+        preferences.set(true, forKey: key)
+        return isFirst
     }
 }

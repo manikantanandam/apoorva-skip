@@ -62,6 +62,7 @@ public final class AppSession {
     private let developerTools: DeveloperToolsProtocol
     private let preferences: UserDefaults
     private let analyticsService: AnalyticsServicing
+    private var loggedLimitEvents: Set<String> = []
     private let crashReportingService: CrashReportingServicing
     /// Typed app-level config; screens read non-bool flags through it (bool flags via `isOn`).
     public let config: FeatureFlagProvider
@@ -245,6 +246,19 @@ public final class AppSession {
                                 freeBillLimit: platform.freeBillLimit,
                                 graceBills: platform.graceBills,
                                 proPrice: platform.proPriceMonthly)
+        logLimitEvents()
+    }
+
+    /// Each threshold is logged once per launch, so a shop sitting over the limit doesn't repeat the event on every refresh.
+    private func logLimitEvents() {
+        let status = planStatus
+        guard !status.isUnlimited else { return }
+        func logOnce(_ key: String, _ event: AnalyticsEvent) {
+            if loggedLimitEvents.insert(key).inserted { analyticsService.log(event) }
+        }
+        if status.isNearLimit { logOnce("80", .limit80pct(billsUsed: status.billsUsed, limit: status.freeBillLimit)) }
+        if status.isOverLimit { logOnce("reached", .limitReached(billsUsed: status.billsUsed, limit: status.freeBillLimit)) }
+        if status.isOverLimit, status.graceLeft == 0 { logOnce("grace", .limitGraceExhausted(graceBills: status.graceBills)) }
     }
 
     // MARK: - Mutations
@@ -289,6 +303,7 @@ public final class AppSession {
         actingMember = member
         applyStoreAccess()
         analyticsService.setUserProperty(role.rawValue, forName: "role")
+        analyticsService.log(.staffSwitched(role: role.rawValue, isOwner: member == nil))
     }
 
     /// Limits `stores` to the effective member's store access (empty `storeIds` or the owner means every store),

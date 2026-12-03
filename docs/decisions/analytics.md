@@ -15,8 +15,14 @@
 - **Amounts:** exact `value` + `currency: "INR"`, as the user chose on 2026-11-25. This replaces the earlier "no per-customer amounts" rule in docs/06. Names, phone numbers and free-text notes are still never sent; a cancel logs only the preset reason.
 - **Reliability:** `SyncEngine` logs one `sync_completed` per `syncAll` pass (duration, collection count, failed count), never one per collection. It also logs `sync_failed` with the collection key and the error *type* name; the error message can contain data, so it isn't sent.
 
+## Follow-up: missing events added (2026-12-03)
+- **Funnel:** `onboarding_step` (vertical chosen = 1, shop created = 2) in `ShopSetupViewModel`; `first_bill_saved` in `CheckoutViewModel`, guarded by a `UserDefaults` flag (`analytics.firstBillChecked`) so only the first save loads all sales.
+- **Plan limits:** `limit_80pct`, `limit_reached`, `limit_grace_exhausted` come from `AppSession.refreshPlanStatus`, once per launch each.
+- **Operations:** `staff_switched` (`AppSession.actAs`), `day_closed`, `stock_count_finished`, `stock_adjusted`, `warranty_claimed`, `attendance_marked`, `salary_paid`. Each VM takes `analyticsService` with a no-op default, injected in `ModulesContainer`.
+- **Console:** register `step`, `scope`, `action`, `status`, `difference` as custom dimensions/metrics.
+
 ## Deferred
-`onboarding_step`, `first_bill_saved` (needs a persisted first-bill flag), `search_used`, the monetisation-limit events (`limit_80pct`, `limit_reached`, …) and `firestore_usage`.
+`search_used` (the search fields filter on every keystroke; needs a debounce or a commit action first), receipt share/print (`ShareLink` gives no completion callback and there is no printer driver), `subscribed` (no purchase flow) and `firestore_usage`.
 
 ## Next steps outside the code
 In the Firebase / GA4 console: mark `purchase` as a key event, register the custom parameters (`source`, `payment_type`, `item_count`, `category`, `kind`, `reason`) as custom dimensions, and turn on the BigQuery export.

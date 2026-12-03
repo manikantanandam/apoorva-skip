@@ -10,6 +10,7 @@ import SkipFuse
 import Observation
 import ApoorvaModels
 import ApoorvaRepository
+import ApoorvaServices
 
 @MainActor
 @Observable
@@ -32,9 +33,12 @@ public final class StockCountViewModel {
     private let stock: StockRepositoryProtocol
     private let sessions: any OrgCollectionRepositoryProtocol<StockCountSession>
     private let actorId: String
+    private let analyticsService: AnalyticsServicing
 
     public init(inventoryRepository: InventoryItemRepositoryProtocol, categoryRepository: any OrgCollectionRepositoryProtocol<ItemCategory>,
-                stock: StockRepositoryProtocol, sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, actorId: String) {
+                stock: StockRepositoryProtocol, sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, actorId: String,
+                analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
+        self.analyticsService = analyticsService
         self.inventoryRepository = inventoryRepository
         self.categoryRepository = categoryRepository
         self.stock = stock
@@ -107,6 +111,9 @@ public final class StockCountViewModel {
         do {
             let finished = try await stock.finishStockCount(session, by: actorId)
             self.session = finished
+            let counted = finished.lines.filter { $0.countedQty != nil }
+            analyticsService.log(.stockCountFinished(lineCount: finished.lines.count, countedLines: counted.count,
+                                                     varianceCount: counted.filter { ($0.delta ?? 0) != 0 }.count))
             return finished.id
         } catch {
             errorMessage = "Couldn't save the stock count. Try again."
@@ -126,8 +133,11 @@ public final class StockCountReportViewModel {
     private let sessions: any OrgCollectionRepositoryProtocol<StockCountSession>
     private let stock: StockRepositoryProtocol
     private let actorId: String
+    private let analyticsService: AnalyticsServicing
 
-    public init(sessionId: String, sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, stock: StockRepositoryProtocol, actorId: String) {
+    public init(sessionId: String, sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, stock: StockRepositoryProtocol, actorId: String,
+                analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
+        self.analyticsService = analyticsService
         self.sessionId = sessionId
         self.sessions = sessions
         self.stock = stock
@@ -147,6 +157,7 @@ public final class StockCountReportViewModel {
         defer { isSaving = false }
         do {
             self.session = try await stock.adjustFromStockCount(session, itemIds: itemIds, by: actorId)
+            analyticsService.log(.stockAdjusted(scope: itemIds == nil ? "all" : "item", lineCount: itemIds?.count ?? session.lines.count))
             errorMessage = nil
         } catch {
             errorMessage = "Couldn't adjust stock. Try again."
