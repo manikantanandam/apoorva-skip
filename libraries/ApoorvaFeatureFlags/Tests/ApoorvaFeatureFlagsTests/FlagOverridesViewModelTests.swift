@@ -208,7 +208,8 @@ struct FlagOverridesViewModelTests {
         let row = viewModel.remoteConfigRows.first { $0.id == "billing" }!
 
         #expect(row.fields.count == 8)
-        #expect(row.fields.allSatisfy { $0.isBool })
+        let allBool = row.fields.allSatisfy { $0.isBool }
+        #expect(allBool)
         #expect(row.fields.contains { $0.id == "hold_bills" })
         #expect(row.fields.first { $0.id == "hold_bills" }?.title == "Hold Bills")
     }
