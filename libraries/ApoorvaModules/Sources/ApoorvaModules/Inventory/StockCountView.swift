@@ -15,9 +15,9 @@ public struct StockCountView: View {
     @State var selectedCategoryId: String?
     @State var scopeSearchText = ""
     @State var heroText = ""
-    private let onFinished: () -> Void
+    private let onFinished: (String) -> Void
 
-    public init(viewModel: StockCountViewModel, onFinished: @escaping () -> Void) {
+    public init(viewModel: StockCountViewModel, onFinished: @escaping (String) -> Void) {
         self.viewModel = viewModel
         self.onFinished = onFinished
     }
@@ -38,12 +38,12 @@ public struct StockCountView: View {
     }
 
     private func resetHeroText() {
-        heroText = viewModel.currentLine.map { String($0.countedQty ?? $0.expectedQty) } ?? ""
+        heroText = viewModel.currentLine?.countedQty.map { String($0) } ?? ""
     }
 
     private func commitHero() {
         guard let line = viewModel.currentLine else { return }
-        viewModel.setCount(Int(heroText) ?? line.expectedQty, for: line.itemId)
+        viewModel.setCount(Int(heroText), for: line.itemId)
     }
 
     @ViewBuilder private var scopeBody: some View {
@@ -98,9 +98,10 @@ public struct StockCountView: View {
                             Text("System: \(line.expectedQty)").font(theme.typography.secondary).foregroundStyle(theme.base.textSecondary)
                         }
                         Spacer()
-                        Stepper("\(line.countedQty ?? line.expectedQty)",
-                                value: Binding(get: { line.countedQty ?? line.expectedQty }, set: { viewModel.setCount($0, for: line.itemId) }),
-                                in: 0...999_999)
+                        ManiInputField(label: "", text: Binding(get: { line.countedQty.map { String($0) } ?? "" },
+                                                                 set: { viewModel.setCount(Int($0.filter(\.isNumber).prefix(6)), for: line.itemId) }),
+                                       placeholder: "Count", keyboard: .number)
+                            .frame(width: 110)
                     }
                 }
             }
@@ -110,7 +111,7 @@ public struct StockCountView: View {
     @ViewBuilder private var heroEntry: some View {
         if let line = viewModel.currentLine {
             ScreenSubtitle(text: "\(line.itemName) · system \(line.expectedQty)")
-            ManiHeroAmount(heroText.isEmpty ? "0" : heroText, caption: "item \(viewModel.currentIndex + 1) of \(viewModel.totalCount)")
+            ManiHeroAmount(heroText.isEmpty ? "–" : heroText, caption: "item \(viewModel.currentIndex + 1) of \(viewModel.totalCount)")
             ManiKeypad(showsDecimal: false) { key in heroText = key.apply(to: heroText, maxDecimals: 0, maxLength: 6) }
             HStack(spacing: ManiSpacing.sm) {
                 ManiButton("Previous", kind: .outline, isEnabled: viewModel.canGoPrevious) {
@@ -130,6 +131,7 @@ public struct StockCountView: View {
     @ViewBuilder private var reviewBody: some View {
         ScreenScroll {
             ScreenSubtitle(text: viewModel.variance.isEmpty ? "Everything matches" : "\(viewModel.variance.count) items don't match")
+            ManiNote("Finishing creates a report only. Stock isn't changed until you adjust it from the report.", kind: .info)
             if viewModel.variance.isEmpty {
                 ManiEmptyState(icon: .checkCircle, title: "No adjustments needed")
             } else {
@@ -142,15 +144,17 @@ public struct StockCountView: View {
                 }
             }
             #if !os(Android)  // ShareLink with SharePreview isn't available in SkipSwiftUI.
-            ShareLink(item: viewModel.csvReport, preview: SharePreview("stock-count-\(viewModel.session?.number ?? 0).csv")) {
-                Text("Export CSV").frame(maxWidth: .infinity, minHeight: ManiTouchTarget.minimum)
+            if let session = viewModel.session {
+                ShareLink(item: session.csvReport, preview: SharePreview("stock-count-\(session.number).csv")) {
+                    Text("Export CSV").frame(maxWidth: .infinity, minHeight: ManiTouchTarget.minimum)
+                }
             }
             #endif
             if let error = viewModel.errorMessage { ManiNote(error, kind: .error) }
         } bottom: {
             VStack(spacing: ManiSpacing.sm) {
-                ManiButton("Apply & finish", isLoading: viewModel.isSaving) {
-                    Task { if await viewModel.applyAndFinish() { onFinished() } }
+                ManiButton("Finish & create report", isLoading: viewModel.isSaving) {
+                    Task { if let id = await viewModel.finish() { onFinished(id) } }
                 }
                 ManiButton("Back to counting", kind: .outline) { viewModel.backToCounting() }
             }
@@ -158,11 +162,64 @@ public struct StockCountView: View {
     }
 }
 
+public struct StockCountReportView: View {
+    @Bindable var viewModel: StockCountReportViewModel
+    private let canAdjust: Bool
+
+    public init(viewModel: StockCountReportViewModel, canAdjust: Bool = true) {
+        self.viewModel = viewModel
+        self.canAdjust = canAdjust
+    }
+
+    public var body: some View {
+        ScreenScroll {
+            if let session = viewModel.session {
+                ScreenSubtitle(text: "\(session.scope.title) · \(session.variance.count) mismatched · \(session.pendingAdjustments.count) not adjusted")
+                if session.variance.isEmpty {
+                    ManiEmptyState(icon: .checkCircle, title: "Everything matched", message: "No adjustments needed.")
+                } else {
+                    RowsCard {
+                        ForEach(session.variance) { line in
+                            let delta = line.delta ?? 0
+                            HStack {
+                                ManiListRow(title: line.itemName, subtitle: "System \(line.expectedQty) · Counted \(line.countedQty ?? 0)",
+                                            value: delta > 0 ? "+\(delta)" : "\(delta)",
+                                            status: line.isAdjusted ? ("Adjusted", .success) : (delta > 0 ? "Over" : "Short", delta > 0 ? .warning : .error))
+                                if canAdjust && session.locked && !line.isAdjusted {
+                                    Button("Adjust") { Task { await viewModel.adjust(itemId: line.itemId) } }
+                                        .disabled(viewModel.isSaving)
+                                }
+                            }
+                        }
+                    }
+                }
+                #if !os(Android)  // ShareLink with SharePreview isn't available in SkipSwiftUI.
+                ShareLink(item: session.csvReport, preview: SharePreview("stock-count-\(session.number).csv")) {
+                    Text("Export CSV").frame(maxWidth: .infinity, minHeight: ManiTouchTarget.minimum)
+                }
+                #endif
+                if let error = viewModel.errorMessage { ManiNote(error, kind: .error) }
+            }
+        } bottom: {
+            if canAdjust, let session = viewModel.session, session.locked, !session.pendingAdjustments.isEmpty {
+                ManiButton("Adjust all (\(session.pendingAdjustments.count))", isLoading: viewModel.isSaving) {
+                    Task { await viewModel.adjustAll() }
+                }
+            }
+        }
+        .navigationTitle("Count #\(viewModel.session?.number ?? 0) report")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await viewModel.load() }
+    }
+}
+
 public struct StockCountHistoryView: View {
     @Bindable var viewModel: StockCountHistoryViewModel
+    private let onSelect: (String) -> Void
 
-    public init(viewModel: StockCountHistoryViewModel) {
+    public init(viewModel: StockCountHistoryViewModel, onSelect: @escaping (String) -> Void = { _ in }) {
         self.viewModel = viewModel
+        self.onSelect = onSelect
     }
 
     public var body: some View {
@@ -176,6 +233,8 @@ public struct StockCountHistoryView: View {
                                     subtitle: session.startedAt.formatted(date: .abbreviated, time: .shortened),
                                     value: "\(session.variance.count) mismatched",
                                     status: session.locked ? ("Done", .success) : ("In progress", .warning))
+                            .contentShape(Rectangle())
+                            .onTapGesture { onSelect(session.id) }
                     }
                 }
             }

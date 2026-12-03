@@ -50,10 +50,27 @@ struct StockMoneyPeopleRepositoryTests {
         await #expect(throws: StockError.itemNotFound) { try await stock.adjust(itemId: "x", .add(1), reason: .purchase, note: nil, by: "u1") }
     }
 
-    @Test func applyingAStockCountAdjustsOnlyVaryingLinesAndLocksTheSession() async throws {
+    @Test func finishingAStockCountLocksTheSessionWithoutChangingStock() async throws {
+        let inventory = LifecycleInventoryRepository()
+        inventory.items["b"] = InventoryItem(id: "b", name: "B", currentStock: 5)
+        let movements = collection(StockMovement.self)
+        let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: collection(StockCountSession.self),
+                                    cashBook: CashBook(repository: nil), audit: nil)
+        let session = StockCountSession(number: 1, scope: .all,
+                                        lines: [StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8)], startedBy: "u1")
+        let updated = try await stock.finishStockCount(session, by: "u1")
+        #expect(updated.locked == true)
+        #expect(inventory.items["b"]?.currentStock == 5)
+        #expect(try await movements.all().isEmpty)
+        #expect(updated.pendingAdjustments.count == 1)
+    }
+
+    @Test func adjustingFromAStockCountSupportsItemWiseAndAll() async throws {
         let inventory = LifecycleInventoryRepository()
         inventory.items["a"] = InventoryItem(id: "a", name: "A", currentStock: 10)
         inventory.items["b"] = InventoryItem(id: "b", name: "B", currentStock: 5)
+        inventory.items["c"] = InventoryItem(id: "c", name: "C", currentStock: 3)
         let movements = collection(StockMovement.self)
         let sessions = collection(StockCountSession.self)
         let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
@@ -61,17 +78,21 @@ struct StockMoneyPeopleRepositoryTests {
                                     cashBook: CashBook(repository: nil), audit: nil)
         let session = StockCountSession(number: 1, scope: .all,
                                         lines: [StockCountLine(itemId: "a", itemName: "A", expectedQty: 10, countedQty: 10),
-                                                StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8)],
+                                                StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8),
+                                                StockCountLine(itemId: "c", itemName: "C", expectedQty: 3, countedQty: 1)],
                                         startedBy: "u1")
-        let updated = try await stock.applyStockCount(session, by: "u1")
+        let one = try await stock.adjustFromStockCount(session, itemIds: ["b"], by: "u1")
+        #expect(inventory.items["b"]?.currentStock == 8)
+        #expect(inventory.items["c"]?.currentStock == 3)
+        #expect(one.pendingAdjustments.map(\.itemId) == ["c"])
+
+        let all = try await stock.adjustFromStockCount(one, itemIds: nil, by: "u1")
         #expect(inventory.items["a"]?.currentStock == 10)
         #expect(inventory.items["b"]?.currentStock == 8)
-        #expect(try await movements.all().count == 1)
-        #expect(try await movements.all().first?.reason == .adjustment)
-        #expect(try await movements.all().first?.note == "Stock count #1")
-        #expect(updated.locked == true)
-        #expect(updated.completedAt != nil)
-        #expect(try await sessions.get(id: session.id)?.locked == true)
+        #expect(inventory.items["c"]?.currentStock == 1)
+        #expect(all.pendingAdjustments.isEmpty)
+        #expect(try await movements.all().count == 2)
+        #expect(try await movements.all().allSatisfy { $0.reason == .adjustment && $0.note == "Stock count #1" })
     }
 
     @Test func purchaseOnPartCreditUpdatesStockCostLedgerAndCash() async throws {

@@ -12,16 +12,19 @@ public struct StockCountLine: Codable, Sendable, Hashable, Identifiable {
     public let expectedQty: Int
     public var countedQty: Int?
     public var note: String?
+    public var adjustedAt: Date?
 
-    public init(itemId: String, itemName: String, expectedQty: Int, countedQty: Int? = nil, note: String? = nil) {
+    public init(itemId: String, itemName: String, expectedQty: Int, countedQty: Int? = nil, note: String? = nil, adjustedAt: Date? = nil) {
         self.itemId = itemId
         self.itemName = itemName
         self.expectedQty = expectedQty
         self.countedQty = countedQty
         self.note = note
+        self.adjustedAt = adjustedAt
     }
 
     public var delta: Int? { countedQty.map { $0 - expectedQty } }
+    public var isAdjusted: Bool { adjustedAt != nil }
 }
 
 public enum StockCountScope: Codable, Sendable, Hashable {
@@ -39,8 +42,8 @@ public enum StockCountScope: Codable, Sendable, Hashable {
 }
 
 /// A periodic physical count, checked against `InventoryItem.currentStock` (design: stock count).
-/// Finishing one calls `StockRepository.applyStockCount`, which adjusts every varying item through
-/// the same `adjust(...)` path a manual stock adjustment uses, so the movement ledger stays append-only.
+/// Finishing one only locks it and produces the report; stock is untouched. Mismatches are applied afterwards,
+/// all at once or item by item, through the same `adjust(...)` path a manual adjustment uses (append-only ledger).
 public struct StockCountSession: OrgDocument {
     public static let collection = "stockCountSessions"
 
@@ -73,4 +76,13 @@ public struct StockCountSession: OrgDocument {
     }
 
     public var variance: [StockCountLine] { lines.filter { $0.countedQty != nil && $0.delta != 0 } }
+    public var pendingAdjustments: [StockCountLine] { variance.filter { !$0.isAdjusted } }
+
+    public var csvReport: String {
+        var text = "Item,Expected,Counted,Difference,Adjusted\n"
+        for line in variance {
+            text += "\(line.itemName),\(line.expectedQty),\(line.countedQty ?? 0),\(line.delta ?? 0),\(line.isAdjusted ? "yes" : "no")\n"
+        }
+        return text
+    }
 }

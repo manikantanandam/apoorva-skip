@@ -2,7 +2,7 @@
 //  StockCountViewModels.swift
 //  ApoorvaModules
 //
-//  Periodic stock count: choose a scope, count items, review what doesn't match, apply.
+//  Periodic stock count: choose a scope, count items, review what doesn't match, finish into a report.
 //
 
 import Foundation
@@ -73,9 +73,10 @@ public final class StockCountViewModel {
         return session.lines.filter { $0.itemName.lowercased().contains(query) }
     }
 
-    public func setCount(_ qty: Int, for itemId: String) {
+    /// nil clears the count, so an item stays "not counted" until the user enters a number.
+    public func setCount(_ qty: Int?, for itemId: String) {
         guard var session, let index = session.lines.firstIndex(where: { $0.itemId == itemId }) else { return }
-        session.lines[index].countedQty = max(0, qty)
+        session.lines[index].countedQty = qty.map { max(0, $0) }
         self.session = session
         Task { try? await sessions.save(session) }
     }
@@ -98,22 +99,57 @@ public final class StockCountViewModel {
     public func proceedToReview() { phase = .review }
     public func backToCounting() { phase = .counting }
 
-    public var csvReport: String {
-        var text = "Item,Expected,Counted,Difference\n"
-        for line in variance { text += "\(line.itemName),\(line.expectedQty),\(line.countedQty ?? 0),\(line.delta ?? 0)\n" }
-        return text
-    }
-
-    public func applyAndFinish() async -> Bool {
-        guard let session else { return false }
+    /// Locks the count and saves the report. Stock is not changed; that's done from the report screen.
+    public func finish() async -> String? {
+        guard let session else { return nil }
         isSaving = true
         defer { isSaving = false }
         do {
-            self.session = try await stock.applyStockCount(session, by: actorId)
-            return true
+            let finished = try await stock.finishStockCount(session, by: actorId)
+            self.session = finished
+            return finished.id
         } catch {
             errorMessage = "Couldn't save the stock count. Try again."
-            return false
+            return nil
+        }
+    }
+}
+
+@MainActor
+@Observable
+public final class StockCountReportViewModel {
+    public private(set) var session: StockCountSession?
+    public private(set) var isSaving = false
+    public var errorMessage: String?
+
+    private let sessionId: String
+    private let sessions: any OrgCollectionRepositoryProtocol<StockCountSession>
+    private let stock: StockRepositoryProtocol
+    private let actorId: String
+
+    public init(sessionId: String, sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, stock: StockRepositoryProtocol, actorId: String) {
+        self.sessionId = sessionId
+        self.sessions = sessions
+        self.stock = stock
+        self.actorId = actorId
+    }
+
+    public func load() async {
+        session = try? await sessions.get(id: sessionId)
+    }
+
+    public func adjust(itemId: String) async { await apply(itemIds: [itemId]) }
+    public func adjustAll() async { await apply(itemIds: nil) }
+
+    private func apply(itemIds: [String]?) async {
+        guard let session else { return }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            self.session = try await stock.adjustFromStockCount(session, itemIds: itemIds, by: actorId)
+            errorMessage = nil
+        } catch {
+            errorMessage = "Couldn't adjust stock. Try again."
         }
     }
 }

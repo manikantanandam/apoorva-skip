@@ -94,9 +94,11 @@ public protocol StockRepositoryProtocol: Sendable {
     func adjust(itemId: String, _ adjustment: StockAdjustment, reason: StockMovementReason, note: String?, by actorId: String) async throws -> InventoryItem
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws
-    /// Adjusts every line whose counted quantity differs from the system quantity (via `adjust`, one movement
-    /// each), then saves the session as completed and locked.
-    func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession
+    /// Saves the session as completed and locked. Does not touch stock.
+    func finishStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession
+    /// Adjusts stock for the given items (nil = every unadjusted mismatch) by their counted-vs-system difference
+    /// (one movement each), marks those lines adjusted and saves the session.
+    func adjustFromStockCount(_ session: StockCountSession, itemIds: [String]?, by actorId: String) async throws -> StockCountSession
 }
 
 public enum StockError: Error, Equatable {
@@ -195,20 +197,35 @@ public final actor StockRepository: StockRepositoryProtocol {
                          targetId: supplier.id)
     }
 
-    public func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+    public func finishStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
         var updated = session
-        for line in session.lines {
-            guard let counted = line.countedQty, counted != line.expectedQty else { continue }
-            _ = try await adjust(itemId: line.itemId, .setExact(counted), reason: .adjustment,
-                                 note: "Stock count #\(session.number)", by: actorId)
-        }
         updated.completedAt = Date()
         updated.completedBy = actorId
         updated.locked = true
         updated.updatedAt = Date()
         try await sessions.save(updated)
-        await audit?.log(.stock, action: "stockCount.apply",
-                         summary: "Stock count #\(session.number) · \(session.variance.count) adjusted", targetId: session.id)
+        await audit?.log(.stock, action: "stockCount.finish",
+                         summary: "Stock count #\(session.number) · \(session.variance.count) mismatched", targetId: session.id)
+        return updated
+    }
+
+    public func adjustFromStockCount(_ session: StockCountSession, itemIds: [String]?, by actorId: String) async throws -> StockCountSession {
+        var updated = session
+        var adjusted = 0
+        for index in updated.lines.indices {
+            let line = updated.lines[index]
+            guard let delta = line.delta, delta != 0, !line.isAdjusted, itemIds?.contains(line.itemId) ?? true else { continue }
+            // A delta (not "set to counted") so sales made since the count aren't overwritten.
+            _ = try await adjust(itemId: line.itemId, .add(delta), reason: .adjustment,
+                                 note: "Stock count #\(session.number)", by: actorId)
+            updated.lines[index].adjustedAt = Date()
+            adjusted += 1
+        }
+        guard adjusted > 0 else { return updated }
+        updated.updatedAt = Date()
+        try await sessions.save(updated)
+        await audit?.log(.stock, action: "stockCount.adjust",
+                         summary: "Stock count #\(session.number) · \(adjusted) adjusted", targetId: session.id)
         return updated
     }
 }

@@ -270,11 +270,19 @@ struct MoreCoordinatorView: View {
             }
         case .stockCount:
             Retained(container.modulesContainer.makeStockCountViewModel(actorId: session.actorId)) { viewModel in
-                StockCountView(viewModel: viewModel) { coordinator.path = [.stock(.inventory(.list))] }
+                StockCountView(viewModel: viewModel) { sessionId in
+                    coordinator.path = [.stock(.inventory(.list)), .stock(.inventory(.stockCountReport(sessionId: sessionId)))]
+                }
             }
         case .stockCountHistory:
             Retained(container.modulesContainer.makeStockCountHistoryViewModel()) { viewModel in
-                StockCountHistoryView(viewModel: viewModel)
+                StockCountHistoryView(viewModel: viewModel) { sessionId in
+                    coordinator.push(.stock(.inventory(.stockCountReport(sessionId: sessionId))))
+                }
+            }
+        case .stockCountReport(let sessionId):
+            Retained(container.modulesContainer.makeStockCountReportViewModel(sessionId: sessionId, actorId: session.actorId)) { viewModel in
+                StockCountReportView(viewModel: viewModel)
             }
         case .initialStock:
             InitialStockView(viewModel: container.modulesContainer.makeInitialStockViewModel(),

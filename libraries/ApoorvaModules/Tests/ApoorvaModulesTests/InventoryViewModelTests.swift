@@ -52,13 +52,17 @@ private final class AdjustingStock: StockRepositoryProtocol, @unchecked Sendable
     }
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws {}
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws {}
-    func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+    func finishStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
         if fail { throw NSError(domain: "test", code: 1) }
         var updated = session
         updated.locked = true
         updated.completedAt = Date()
         updated.completedBy = actorId
         return updated
+    }
+    func adjustFromStockCount(_ session: StockCountSession, itemIds: [String]?, by actorId: String) async throws -> StockCountSession {
+        if fail { throw NSError(domain: "test", code: 1) }
+        return session
     }
 }
 
@@ -377,7 +381,7 @@ struct StockCountViewModelTests {
         #expect(model.countedCount == 2)
     }
 
-    @Test func applyAndFinishFailureSetsErrorMessage() async {
+    @Test func finishFailureSetsErrorMessage() async {
         let model = makeModel(items: [item("1", "Bangle", stock: 20)])
         await model.start(scope: .all)
         model.setCount(15, for: "1")
@@ -388,8 +392,8 @@ struct StockCountViewModelTests {
                                           sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
         await failing.start(scope: .all)
         failing.setCount(15, for: "1")
-        let ok = await failing.applyAndFinish()
-        #expect(ok == false)
+        let id = await failing.finish()
+        #expect(id == nil)
         #expect(failing.errorMessage != nil)
     }
 }

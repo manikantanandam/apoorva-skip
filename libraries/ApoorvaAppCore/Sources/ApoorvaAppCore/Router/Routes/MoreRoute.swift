@@ -45,6 +45,7 @@ enum InventoryRoute: Hashable {
     case bulkImport
     case stockCount
     case stockCountHistory
+    case stockCountReport(sessionId: String)
     case initialStock
 }
 

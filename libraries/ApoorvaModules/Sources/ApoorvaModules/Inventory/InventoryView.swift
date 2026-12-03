@@ -79,10 +79,8 @@ public struct InventoryView: View {
                     Button("Import from CSV") { onMenu(.bulkImport) }
                     Button("Reorder low stock") { onMenu(.reorder) }
                     Button("Suppliers") { onMenu(.suppliers) }
-                    if canCount {
-                        Button("Stock count") { onMenu(.stockCount) }
-                        Button("Set initial stock") { onMenu(.initialStock) }
-                    }
+                    Button("Stock count") { onMenu(.stockCount) }
+                    Button("Set initial stock") { onMenu(.initialStock) }
                     Button("Stock count history") { onMenu(.stockCountHistory) }
                 } label: {
                     ManiSwiftUIComponents.IconView(.more, size: 18, color: theme.base.text)

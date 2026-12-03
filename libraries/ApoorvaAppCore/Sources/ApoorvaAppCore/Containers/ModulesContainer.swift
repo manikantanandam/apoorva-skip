@@ -249,6 +249,11 @@ public class ModulesContainer {
                             stock: repositoryContainer.stockRepository, sessions: repositoryContainer.stockCountSessionRepository, actorId: actorId)
     }
 
+    public func makeStockCountReportViewModel(sessionId: String, actorId: String) -> StockCountReportViewModel {
+        StockCountReportViewModel(sessionId: sessionId, sessions: repositoryContainer.stockCountSessionRepository,
+                                  stock: repositoryContainer.stockRepository, actorId: actorId)
+    }
+
     public func makeStockCountHistoryViewModel() -> StockCountHistoryViewModel {
         StockCountHistoryViewModel(repository: repositoryContainer.stockCountSessionRepository)
     }
