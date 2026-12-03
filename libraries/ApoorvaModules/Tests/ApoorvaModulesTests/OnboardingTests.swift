@@ -210,6 +210,38 @@ struct OpeningBalancesViewModelTests {
     }
 }
 
+final class StubInventoryRepository: InventoryItemRepositoryProtocol, @unchecked Sendable {
+    var items: [InventoryItem] = []
+    var saved: [InventoryItem] = []
+    func getInventoryItems() async throws -> [InventoryItem] { items }
+    func saveInventoryItem(item: InventoryItem) async throws { saved.append(item); items.append(item) }
+    func updateInventoryItem(_ item: InventoryItem) async throws {}
+    func deleteInventoryItem(id: String) async throws {}
+    func markAsDeleted(id: String) async throws {}
+    func sync(force: Bool) async throws {}
+    func lastSyncedAt() async throws -> Date? { nil }
+}
+
+@MainActor
+struct InitialStockViewModelTests {
+    @Test func defaultsToBulkAndTogglesToManual() {
+        let importViewModel = ItemImportViewModel(inventoryRepository: StubInventoryRepository(),
+                                                   categoryRepository: StubOrgRepository<ItemCategory>(), audit: nil)
+        let model = InitialStockViewModel(importViewModel: importViewModel)
+        #expect(model.mode == .bulk)
+        model.mode = .manual
+        #expect(model.mode == .manual)
+    }
+
+    @Test func bulkImportWritesNoStockMovement() async {
+        let inventory = StubInventoryRepository()
+        let importViewModel = ItemImportViewModel(inventoryRepository: inventory, categoryRepository: StubOrgRepository<ItemCategory>(), audit: nil)
+        importViewModel.read(text: "Name,Price,Stock\nWatch,500,10\n", fileName: "items.csv")
+        #expect(await importViewModel.importReady() == 1)
+        #expect(inventory.saved.first?.currentStock == 10)
+    }
+}
+
 final class StubCustomerRepository: CustomerRepositoryProtocol, @unchecked Sendable {
     var customers: [Customer] = []
     func getCustomers() async throws -> [Customer] { customers }

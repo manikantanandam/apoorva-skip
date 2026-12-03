@@ -94,6 +94,9 @@ public protocol StockRepositoryProtocol: Sendable {
     func adjust(itemId: String, _ adjustment: StockAdjustment, reason: StockMovementReason, note: String?, by actorId: String) async throws -> InventoryItem
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws
+    /// Adjusts every line whose counted quantity differs from the system quantity (via `adjust`, one movement
+    /// each), then saves the session as completed and locked.
+    func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession
 }
 
 public enum StockError: Error, Equatable {
@@ -106,16 +109,19 @@ public final actor StockRepository: StockRepositoryProtocol {
     private let movements: any OrgCollectionRepositoryProtocol<StockMovement>
     private let purchases: any OrgCollectionRepositoryProtocol<Purchase>
     private let supplierLedger: any OrgCollectionRepositoryProtocol<SupplierLedgerEntry>
+    private let sessions: any OrgCollectionRepositoryProtocol<StockCountSession>
     private let cashBook: CashBook
     private let audit: AuditLogging?
 
     public init(inventoryRepository: InventoryItemRepositoryProtocol, movements: any OrgCollectionRepositoryProtocol<StockMovement>,
                 purchases: any OrgCollectionRepositoryProtocol<Purchase>,
-                supplierLedger: any OrgCollectionRepositoryProtocol<SupplierLedgerEntry>, cashBook: CashBook, audit: AuditLogging?) {
+                supplierLedger: any OrgCollectionRepositoryProtocol<SupplierLedgerEntry>,
+                sessions: any OrgCollectionRepositoryProtocol<StockCountSession>, cashBook: CashBook, audit: AuditLogging?) {
         self.inventoryRepository = inventoryRepository
         self.movements = movements
         self.purchases = purchases
         self.supplierLedger = supplierLedger
+        self.sessions = sessions
         self.cashBook = cashBook
         self.audit = audit
     }
@@ -187,6 +193,23 @@ public final actor StockRepository: StockRepositoryProtocol {
                                    particulars: "Supplier payment · \(supplier.name)", person: supplier.name)
         await audit?.log(.money, action: "supplier.pay", summary: "Paid \(supplier.name) ₹\(Int(amount)) by \(mode.uppercased())",
                          targetId: supplier.id)
+    }
+
+    public func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+        var updated = session
+        for line in session.lines {
+            guard let counted = line.countedQty, counted != line.expectedQty else { continue }
+            _ = try await adjust(itemId: line.itemId, .setExact(counted), reason: .adjustment,
+                                 note: "Stock count #\(session.number)", by: actorId)
+        }
+        updated.completedAt = Date()
+        updated.completedBy = actorId
+        updated.locked = true
+        updated.updatedAt = Date()
+        try await sessions.save(updated)
+        await audit?.log(.stock, action: "stockCount.apply",
+                         summary: "Stock count #\(session.number) · \(session.variance.count) adjusted", targetId: session.id)
+        return updated
     }
 }
 

@@ -115,12 +115,13 @@ public class RepositoryContainer {
     public lazy var dayCloseRepository = makeOrgCollectionRepository(DayClose.self)
     public lazy var attendanceRepository = makeOrgCollectionRepository(AttendanceRecord.self)
     public lazy var salaryPaymentRepository = makeOrgCollectionRepository(SalaryPayment.self)
+    public lazy var stockCountSessionRepository = makeOrgCollectionRepository(StockCountSession.self)
 
     public lazy var cashBook = CashBook(repository: cashflowRepository)
 
     public lazy var stockRepository: StockRepositoryProtocol = StockRepository(
         inventoryRepository: inventoryRepository, movements: stockMovementRepository, purchases: purchaseRepository,
-        supplierLedger: supplierLedgerRepository, cashBook: cashBook, audit: auditLogger)
+        supplierLedger: supplierLedgerRepository, sessions: stockCountSessionRepository, cashBook: cashBook, audit: auditLogger)
 
     public lazy var moneyRepository: MoneyRepositoryProtocol = MoneyRepository(
         expenses: expenseRepository, dayCloses: dayCloseRepository, summaries: dailyCashflowRepository,
@@ -179,6 +180,7 @@ public class RepositoryContainer {
             salaryPaymentRepository,
             customerLedgerRepository,
             stockMovementRepository,
+            stockCountSessionRepository,
             auditRepository
         ], performanceMonitoringService: servicesContainer.performanceMonitoringService,
            crashReportingService: servicesContainer.crashReportingService,

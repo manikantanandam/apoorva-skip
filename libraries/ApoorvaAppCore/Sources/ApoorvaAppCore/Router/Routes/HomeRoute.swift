@@ -5,4 +5,5 @@ enum HomeRoute: Hashable {
     case firstRunGuide
     case planUsage
     case openingBalances
+    case initialStock
 }

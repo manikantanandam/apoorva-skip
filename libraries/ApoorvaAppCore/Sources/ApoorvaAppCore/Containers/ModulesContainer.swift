@@ -55,6 +55,10 @@ public class ModulesContainer {
                            analyticsService: servicesContainer.analyticsService)
     }
 
+    public func makeInitialStockViewModel() -> InitialStockViewModel {
+        InitialStockViewModel(importViewModel: makeItemImportViewModel())
+    }
+
     public func makeOpeningBalancesViewModel(session: AppSession) -> OpeningBalancesViewModel {
         OpeningBalancesViewModel(session: session,
                                  customerRepository: repositoryContainer.customerRepository,
@@ -238,6 +242,15 @@ public class ModulesContainer {
     public func makeItemImportViewModel() -> ItemImportViewModel {
         ItemImportViewModel(inventoryRepository: repositoryContainer.inventoryRepository,
                             categoryRepository: repositoryContainer.categoryRepository, audit: repositoryContainer.auditLogger)
+    }
+
+    public func makeStockCountViewModel(actorId: String) -> StockCountViewModel {
+        StockCountViewModel(inventoryRepository: repositoryContainer.inventoryRepository, categoryRepository: repositoryContainer.categoryRepository,
+                            stock: repositoryContainer.stockRepository, sessions: repositoryContainer.stockCountSessionRepository, actorId: actorId)
+    }
+
+    public func makeStockCountHistoryViewModel() -> StockCountHistoryViewModel {
+        StockCountHistoryViewModel(repository: repositoryContainer.stockCountSessionRepository)
     }
 
     public func makeReorderViewModel(session: AppSession) -> ReorderViewModel {

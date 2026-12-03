@@ -52,6 +52,14 @@ private final class AdjustingStock: StockRepositoryProtocol, @unchecked Sendable
     }
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws {}
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws {}
+    func applyStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+        if fail { throw NSError(domain: "test", code: 1) }
+        var updated = session
+        updated.locked = true
+        updated.completedAt = Date()
+        updated.completedBy = actorId
+        return updated
+    }
 }
 
 private func item(_ id: String, _ name: String, stock: Int, category: String? = nil, barcode: String? = nil) -> InventoryItem {
@@ -326,5 +334,62 @@ struct CategoriesAndImportTests {
         let model = ItemImportViewModel(inventoryRepository: RecordingInventoryRepository(), categoryRepository: StubOrgRepository<ItemCategory>(), audit: nil)
         model.read(text: "Foo,Bar\n1,2\n", fileName: "x.csv")
         #expect(model.errorMessage != nil)
+    }
+}
+
+@MainActor
+struct StockCountViewModelTests {
+    private func makeModel(items: [InventoryItem]) -> StockCountViewModel {
+        StockCountViewModel(inventoryRepository: RecordingInventoryRepository(items),
+                            categoryRepository: StubOrgRepository<ItemCategory>([ItemCategory(id: "c1", name: "Bangles", sortOrder: 0)]),
+                            stock: AdjustingStock(), sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
+    }
+
+    @Test func scopeAllIncludesEveryItemAndScopeCategoryNarrowsIt() async {
+        let items = [item("1", "Bangle", stock: 20, category: "c1"), item("2", "Chain", stock: 2, category: "c2")]
+        let all = makeModel(items: items)
+        await all.start(scope: .all)
+        #expect(all.totalCount == 2)
+
+        let scoped = makeModel(items: items)
+        await scoped.start(scope: .category(id: "c1", name: "Bangles"))
+        #expect(scoped.totalCount == 1)
+        #expect(scoped.currentLine?.itemId == "1")
+    }
+
+    @Test func switchingEntryModePreservesAlreadyEnteredCounts() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20), item("2", "Chain", stock: 2)])
+        await model.start(scope: .all)
+        model.entryMode = .list
+        model.setCount(18, for: "1")
+        model.entryMode = .hero
+        #expect(model.visibleLines.first { $0.itemId == "1" }?.countedQty == 18)
+        model.entryMode = .list
+        #expect(model.visibleLines.first { $0.itemId == "1" }?.countedQty == 18)
+    }
+
+    @Test func varianceOnlyIncludesLinesThatDiffer() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20), item("2", "Chain", stock: 2)])
+        await model.start(scope: .all)
+        model.setCount(20, for: "1")
+        model.setCount(5, for: "2")
+        #expect(model.variance.map(\.itemId) == ["2"])
+        #expect(model.countedCount == 2)
+    }
+
+    @Test func applyAndFinishFailureSetsErrorMessage() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20)])
+        await model.start(scope: .all)
+        model.setCount(15, for: "1")
+        let stock = AdjustingStock()
+        stock.fail = true
+        let failing = StockCountViewModel(inventoryRepository: RecordingInventoryRepository([item("1", "Bangle", stock: 20)]),
+                                          categoryRepository: StubOrgRepository<ItemCategory>(), stock: stock,
+                                          sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
+        await failing.start(scope: .all)
+        failing.setCount(15, for: "1")
+        let ok = await failing.applyAndFinish()
+        #expect(ok == false)
+        #expect(failing.errorMessage != nil)
     }
 }

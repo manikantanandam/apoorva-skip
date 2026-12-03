@@ -224,12 +224,15 @@ struct MoreCoordinatorView: View {
                 InventoryView(viewModel: viewModel,
                               onSelect: { item in coordinator.push(.stock(.inventory(.item(itemId: item.id)))) },
                               onAdd: canEdit ? { coordinator.push(.stock(.inventory(.add))) } : nil,
+                              canCount: canEdit,
                               onMenu: { menu in
                                   switch menu {
                                   case .categories: coordinator.push(.stock(.inventory(.categories)))
                                   case .bulkImport: coordinator.push(.stock(.inventory(.bulkImport)))
                                   case .reorder: coordinator.push(.stock(.reorder))
                                   case .suppliers: coordinator.push(.stock(.suppliers))
+                                  case .stockCount: coordinator.push(.stock(.inventory(.stockCount)))
+                                  case .stockCountHistory: coordinator.push(.stock(.inventory(.stockCountHistory)))
                                   }
                               })
             }
@@ -263,6 +266,14 @@ struct MoreCoordinatorView: View {
         case .bulkImport:
             Retained(container.modulesContainer.makeItemImportViewModel()) { viewModel in
                 ItemImportView(viewModel: viewModel) { _ in coordinator.pop() }
+            }
+        case .stockCount:
+            Retained(container.modulesContainer.makeStockCountViewModel(actorId: session.actorId)) { viewModel in
+                StockCountView(viewModel: viewModel) { coordinator.path = [.stock(.inventory(.list))] }
+            }
+        case .stockCountHistory:
+            Retained(container.modulesContainer.makeStockCountHistoryViewModel()) { viewModel in
+                StockCountHistoryView(viewModel: viewModel)
             }
         }
     }

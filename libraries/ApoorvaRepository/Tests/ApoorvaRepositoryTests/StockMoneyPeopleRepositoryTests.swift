@@ -39,7 +39,8 @@ struct StockMoneyPeopleRepositoryTests {
         let movements = collection(StockMovement.self)
         let audit = RecordingAudit()
         let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
-                                    supplierLedger: collection(SupplierLedgerEntry.self), cashBook: CashBook(repository: nil), audit: audit)
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: collection(StockCountSession.self),
+                                    cashBook: CashBook(repository: nil), audit: audit)
         let item = try await stock.adjust(itemId: "teddy", .add(24), reason: .purchase, note: nil, by: "u1")
         #expect(item.currentStock == 27)
         try await stock.adjust(itemId: "teddy", .setExact(25), reason: .adjustment, note: "count", by: "u1")
@@ -49,13 +50,38 @@ struct StockMoneyPeopleRepositoryTests {
         await #expect(throws: StockError.itemNotFound) { try await stock.adjust(itemId: "x", .add(1), reason: .purchase, note: nil, by: "u1") }
     }
 
+    @Test func applyingAStockCountAdjustsOnlyVaryingLinesAndLocksTheSession() async throws {
+        let inventory = LifecycleInventoryRepository()
+        inventory.items["a"] = InventoryItem(id: "a", name: "A", currentStock: 10)
+        inventory.items["b"] = InventoryItem(id: "b", name: "B", currentStock: 5)
+        let movements = collection(StockMovement.self)
+        let sessions = collection(StockCountSession.self)
+        let stock = StockRepository(inventoryRepository: inventory, movements: movements, purchases: collection(Purchase.self),
+                                    supplierLedger: collection(SupplierLedgerEntry.self), sessions: sessions,
+                                    cashBook: CashBook(repository: nil), audit: nil)
+        let session = StockCountSession(number: 1, scope: .all,
+                                        lines: [StockCountLine(itemId: "a", itemName: "A", expectedQty: 10, countedQty: 10),
+                                                StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8)],
+                                        startedBy: "u1")
+        let updated = try await stock.applyStockCount(session, by: "u1")
+        #expect(inventory.items["a"]?.currentStock == 10)
+        #expect(inventory.items["b"]?.currentStock == 8)
+        #expect(try await movements.all().count == 1)
+        #expect(try await movements.all().first?.reason == .adjustment)
+        #expect(try await movements.all().first?.note == "Stock count #1")
+        #expect(updated.locked == true)
+        #expect(updated.completedAt != nil)
+        #expect(try await sessions.get(id: session.id)?.locked == true)
+    }
+
     @Test func purchaseOnPartCreditUpdatesStockCostLedgerAndCash() async throws {
         let inventory = LifecycleInventoryRepository()
         inventory.items["atta"] = InventoryItem(id: "atta", name: "Atta", currentStock: 2)
         let ledger = collection(SupplierLedgerEntry.self)
         let cashflow = RecordingCashflowRepository()
         let stock = StockRepository(inventoryRepository: inventory, movements: collection(StockMovement.self), purchases: collection(Purchase.self),
-                                    supplierLedger: ledger, cashBook: CashBook(repository: cashflow), audit: nil)
+                                    supplierLedger: ledger, sessions: collection(StockCountSession.self),
+                                    cashBook: CashBook(repository: cashflow), audit: nil)
         let supplier = Supplier(id: "s1", name: "Ramesh Traders", openingDue: 1000)
         let purchase = Purchase(number: "P-001", supplierId: "s1", supplierName: supplier.name,
                                 lines: [PurchaseLine(itemId: "atta", itemName: "Atta", quantity: 10, unitCost: 240)],

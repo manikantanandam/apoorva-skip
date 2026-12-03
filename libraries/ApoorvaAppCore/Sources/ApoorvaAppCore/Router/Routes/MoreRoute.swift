@@ -43,6 +43,8 @@ enum InventoryRoute: Hashable {
     case adjust(itemId: String)
     case categories
     case bulkImport
+    case stockCount
+    case stockCountHistory
 }
 
 enum MoneyRoute: Hashable {
