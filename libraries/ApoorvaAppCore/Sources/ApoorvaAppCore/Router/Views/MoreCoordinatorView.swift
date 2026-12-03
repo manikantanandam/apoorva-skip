@@ -233,6 +233,7 @@ struct MoreCoordinatorView: View {
                                   case .suppliers: coordinator.push(.stock(.suppliers))
                                   case .stockCount: coordinator.push(.stock(.inventory(.stockCount)))
                                   case .stockCountHistory: coordinator.push(.stock(.inventory(.stockCountHistory)))
+                                  case .initialStock: coordinator.push(.stock(.inventory(.initialStock)))
                                   }
                               })
             }
@@ -275,6 +276,11 @@ struct MoreCoordinatorView: View {
             Retained(container.modulesContainer.makeStockCountHistoryViewModel()) { viewModel in
                 StockCountHistoryView(viewModel: viewModel)
             }
+        case .initialStock:
+            InitialStockView(viewModel: container.modulesContainer.makeInitialStockViewModel(),
+                             onAddManually: { coordinator.push(.stock(.inventory(.add))) },
+                             onImported: { _ in coordinator.pop() },
+                             onSkip: { coordinator.pop() })
         }
     }
 

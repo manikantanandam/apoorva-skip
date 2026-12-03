@@ -22,3 +22,6 @@ Ship (2)+(5) and (4) as **two separate features** (user explicitly declined merg
 - Extending `StockRepositoryProtocol` rather than adding a new actor: the only new logic is "call existing adjust per line, then persist" — already that actor's responsibility.
 - `StockCountSession` follows the generic `OrgDocument` pattern (not `InventoryItem`'s bespoke SkipSQL) because every other Org collection already does, and it needs zero new storage plumbing.
 - Deferred/rejected: unifying initial-stock entry into the first stock-count session (simpler, one less screen) — user explicitly wanted them separate; a new design-system stepper component for the list-mode count entry — deferred in favor of reusing `ManiInputField(keyboard: .numberPad)` to avoid scope creep.
+
+## Follow-up: dedicated menu entry for Initial Stock
+Feature A (Initial Stock) was originally reachable only via the Home first-run checklist — no way back in if a shop skipped it or needs to re-run it later. Added a permanent "Set initial stock" item to the Inventory `⋯` menu (`InventoryView.swift`'s `InventoryMenu` enum, gated by the same `canCount`/`editInventory` check as Stock count), routed via a new `InventoryRoute.initialStock` case through `MoreCoordinatorView`/`MoreRoute`, reusing the same `InitialStockView`/`makeInitialStockViewModel()` the onboarding flow uses — no duplicate screen.

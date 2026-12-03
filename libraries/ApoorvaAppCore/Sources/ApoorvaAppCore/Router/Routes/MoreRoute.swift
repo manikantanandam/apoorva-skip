@@ -45,6 +45,7 @@ enum InventoryRoute: Hashable {
     case bulkImport
     case stockCount
     case stockCountHistory
+    case initialStock
 }
 
 enum MoneyRoute: Hashable {
