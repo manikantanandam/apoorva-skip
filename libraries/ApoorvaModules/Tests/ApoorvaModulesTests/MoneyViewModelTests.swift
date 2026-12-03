@@ -119,6 +119,7 @@ struct CashDayViewModelTests {
     @Test func aDeletedCashAccountKeepsItsPastTransfers() async {
         var deletedCash = Account(id: "acc-old-cash", name: "Old till", type: .cash, currentBalance: 0)
         deletedCash.isDeleted = true
+        let deletedCashAccount = deletedCash
         let cashflow = FixedCashflowRepository()
         cashflow.items = [CashflowTransaction(timestamp: Date(), particulars: "Deposit", amount: 500, transactionType: .debit,
                                               paymentMode: .cash, category: .internalTransfer, subCategory: .internalTransfer,
@@ -126,7 +127,7 @@ struct CashDayViewModelTests {
                                               timestampInMs: 0, updatedAtInMs: 0)]
         let model = CashDayViewModel(summaries: StubDailyCashflowRepository(), saleRepository: StubSaleRepository(),
                                      cashflowRepository: cashflow, dayCloses: StubOrgRepository<DayClose>(),
-                                     loadAccounts: { [deletedCash] })
+                                     loadAccounts: { [deletedCashAccount] })
         await model.load()
         #expect(model.day?.cashOut == 500)
         #expect(model.accounts.isEmpty)            // still hidden from pickers and rows
