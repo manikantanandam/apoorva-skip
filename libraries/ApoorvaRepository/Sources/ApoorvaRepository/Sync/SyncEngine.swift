@@ -41,6 +41,8 @@ public actor SyncEngine {
     private let performanceMonitoringService: PerformanceMonitoringServicing
     private let crashReportingService: CrashReportingServicing
     private let analyticsService: AnalyticsServicing
+    /// Pushes the Firestore read/write counters out at the end of each pass, when the reads have just happened.
+    private let usageFlusher: UsageFlushing?
     /// Deadline for one collection's `sync(force:)` or `pendingWriteCount()`. Without this, a single
     /// hung collection blocks every other one queued behind it (both loops are sequential) and never
     /// surfaces anywhere — `syncCompleted`/`syncFailed` only fire on return or throw, and Performance
@@ -51,7 +53,9 @@ public actor SyncEngine {
                 performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService(),
                 crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
                 analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
-                timeoutSeconds: Double = 45) {
+                timeoutSeconds: Double = 45,
+                usageFlusher: UsageFlushing? = nil) {
+        self.usageFlusher = usageFlusher
         self.performanceMonitoringService = performanceMonitoringService
         self.crashReportingService = crashReportingService
         self.analyticsService = analyticsService
@@ -119,6 +123,7 @@ public actor SyncEngine {
         }
         analyticsService.log(.syncCompleted(durationMs: Int(Date().timeIntervalSince(start) * 1000),
                                             collectionCount: repositories.count, failedCount: failedCount))
+        usageFlusher?.flushUsage()
         return allStatuses()
     }
 

@@ -21,8 +21,17 @@
 - **Operations:** `staff_switched` (`AppSession.actAs`), `day_closed`, `stock_count_finished`, `stock_adjusted`, `warranty_claimed`, `attendance_marked`, `salary_paid`. Each VM takes `analyticsService` with a no-op default, injected in `ModulesContainer`.
 - **Console:** register `step`, `scope`, `action`, `status`, `difference` as custom dimensions/metrics.
 
+## Follow-up: Firestore usage and failures (2026-12-03)
+- **Exploration:** every Firestore call already goes through the `FirestoreStoring` seam, but nothing counted calls or documents read. Only sync pass results (`sync_completed`/`sync_failed`) were logged, so per-collection read cost was invisible.
+- **Decision:** `InstrumentedFirestoreStore` (`ApoorvaServices/Firestore`) wraps `FirebaseFirestoreStore`. `ServicesContainer.firestoreStore` is the one shared instance, injected into every Firestore service and into `OrgCollectionService`; UI-testing runs use the plain store.
+- **Events:** `firestore_usage` is one event per operation+collection bucket (`calls`, `docs_read`, `errors`, `avg_ms`, `max_ms`), flushed at the end of each sync pass (`SyncEngine` takes a `UsageFlushing`) or after 100 calls / 5 minutes. `firestore_error` fires per failed call with the error type only. Each call also writes a `logger.debug`/`error` line in the `network` category.
+- **Privacy:** only collection names are sent (`organizations/customers`), never org or document ids.
+- **Read counting:** a query counts the documents it returned (minimum 1), a document get counts 1, each listener snapshot counts 1. Cache-only `pendingWriteCount` is not counted. The seam can't tell cache from server reads, so `docs_read` is an upper bound on billed reads.
+- **Not covered:** writes queued offline can't report their own failure (`setData` is fire-and-forget; only the Android task path logs), and Auth and Remote Config network calls aren't instrumented.
+- **Console:** register `operation`, `collection`, `calls`, `docs_read`, `errors` as custom dimensions/metrics, then chart `docs_read` by `collection` in BigQuery.
+
 ## Deferred
-`search_used` (the search fields filter on every keystroke; needs a debounce or a commit action first), receipt share/print (`ShareLink` gives no completion callback and there is no printer driver), `subscribed` (no purchase flow) and `firestore_usage`.
+`search_used` (the search fields filter on every keystroke; needs a debounce or a commit action first), receipt share/print (`ShareLink` gives no completion callback and there is no printer driver) and `subscribed` (no purchase flow).
 
 ## Next steps outside the code
 In the Firebase / GA4 console: mark `purchase` as a key event, register the custom parameters (`source`, `payment_type`, `item_count`, `category`, `kind`, `reason`) as custom dimensions, and turn on the BigQuery export.

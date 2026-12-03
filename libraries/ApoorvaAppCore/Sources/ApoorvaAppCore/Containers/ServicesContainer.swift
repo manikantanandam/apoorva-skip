@@ -15,34 +15,39 @@ public class ServicesContainer {
 //    public lazy var offlineStorage: OfflineStorageProtocol = ApoorvaDataStore()
 //    public lazy var apiClient: ApiClientProtocol = ApoorvaNetworkClient()
     
+    /// Every Firestore service shares this one store, so reads, writes and failures are counted in one place.
+    public lazy var firestoreStore: FirestoreStoring = UITestingConfig.isEnabled
+        ? FirebaseFirestoreStore()
+        : InstrumentedFirestoreStore(wrapping: FirebaseFirestoreStore(), analytics: analyticsService)
+
     public lazy var authService: AuthServicing = UITestingConfig.isEnabled ? FakeAuthService() : AuthService()
     
     public lazy var userService: UserServiceProtocol = {
         #if DEBUG
         if UITestingConfig.isSeedEnabled { return FakeUserService() }
         #endif
-        return UserService(authService: authService)
+        return UserService(authService: authService, store: firestoreStore)
     }()
     
-    public lazy var inventoryService: InventoryItemServiceProtocol = InventoryItemService()
+    public lazy var inventoryService: InventoryItemServiceProtocol = InventoryItemService(store: firestoreStore)
     
-    public lazy var customerService: CustomerServiceProtocol = UITestingConfig.isEnabled ? NoOpCustomerService() : CustomerService()
+    public lazy var customerService: CustomerServiceProtocol = UITestingConfig.isEnabled ? NoOpCustomerService() : CustomerService(store: firestoreStore)
     
-    public lazy var saleService: SaleServiceProtocol = UITestingConfig.isEnabled ? NoOpSaleService() : SaleService()
+    public lazy var saleService: SaleServiceProtocol = UITestingConfig.isEnabled ? NoOpSaleService() : SaleService(store: firestoreStore)
     
-    public lazy var cashflowService: CashflowTransactionServiceProtocol = CashflowTransactionService()
+    public lazy var cashflowService: CashflowTransactionServiceProtocol = CashflowTransactionService(store: firestoreStore)
     
-    public lazy var dailyCashflowService: DailyCashflowSummaryServiceProtocol = DailyCashflowSummaryService()
+    public lazy var dailyCashflowService: DailyCashflowSummaryServiceProtocol = DailyCashflowSummaryService(store: firestoreStore)
     
-    public lazy var organizationService: OrganizationServiceProtocol = OrganizationService()
+    public lazy var organizationService: OrganizationServiceProtocol = OrganizationService(store: firestoreStore)
 
-    public lazy var heldBillService: HeldBillServiceProtocol = UITestingConfig.isEnabled ? NoOpHeldBillService() : HeldBillService()
+    public lazy var heldBillService: HeldBillServiceProtocol = UITestingConfig.isEnabled ? NoOpHeldBillService() : HeldBillService(store: firestoreStore)
 
-    public lazy var platformConfigService: PlatformConfigServicing = PlatformConfigService()
+    public lazy var platformConfigService: PlatformConfigServicing = PlatformConfigService(store: firestoreStore)
 
-    public lazy var organizationSetupService: OrganizationSetupServicing = OrganizationSetupService()
+    public lazy var organizationSetupService: OrganizationSetupServicing = OrganizationSetupService(store: firestoreStore)
 
-    public lazy var memberInviteService: MemberInviteServicing = MemberInviteService()
+    public lazy var memberInviteService: MemberInviteServicing = MemberInviteService(store: firestoreStore)
 
     public lazy var pinStore: PinStoring = KeychainPinStore()
 

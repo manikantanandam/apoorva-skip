@@ -89,7 +89,7 @@ public class RepositoryContainer {
     public func makeOrgCollectionRepository<Document: OrgDocument>(_ type: Document.Type) -> OrgCollectionRepository<Document> {
         OrgCollectionRepository<Document>(
             storage: OrgCollectionLocalStorage(database: offlineStorageContainer.skipSqlDatabase),
-            service: OrgCollectionService(),
+            service: OrgCollectionService(store: servicesContainer.firestoreStore),
             context: orgContext,
             syncStorage: offlineStorageContainer.syncStorage
         )
@@ -184,7 +184,8 @@ public class RepositoryContainer {
             auditRepository
         ], performanceMonitoringService: servicesContainer.performanceMonitoringService,
            crashReportingService: servicesContainer.crashReportingService,
-           analyticsService: servicesContainer.analyticsService)
+           analyticsService: servicesContainer.analyticsService,
+           usageFlusher: servicesContainer.firestoreStore as? UsageFlushing)
     }()
 
     /// Clears all local SQLite tables and the cached-user UserDefaults keys, in place, no restart needed.
