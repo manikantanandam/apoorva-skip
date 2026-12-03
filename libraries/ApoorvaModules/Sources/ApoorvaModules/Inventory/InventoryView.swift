@@ -146,7 +146,7 @@ public struct InventoryItemView: View {
                 ProgressView()
             }
         } bottom: {
-            if canEdit && viewModel.item != nil { ManiButton("Adjust stock", action: onAdjust) }
+            if viewModel.item != nil { ManiButton("Adjust stock", action: onAdjust) }
         }
         .navigationTitle(viewModel.item?.name ?? "Item")
         .navigationBarTitleDisplayMode(.inline)
