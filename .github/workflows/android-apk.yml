@@ -138,10 +138,10 @@ jobs:
           SHA7=${GITHUB_SHA::7}
           if [ "${{ job.status }}" = "success" ]; then
             MSG="✅ Apoorva Android build succeeded (commit ${SHA7})
-APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ steps.apk.outputs.tag }}"
+            APK: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ steps.apk.outputs.tag }}"
           else
             MSG="❌ Apoorva Android build failed (commit ${SHA7})
-Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           fi
           curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode chat_id="${TELEGRAM_CHAT_ID}" \
