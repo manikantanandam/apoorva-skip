@@ -66,6 +66,7 @@ The `main` Android APK build failed in `buildAndroidSwiftPackageRelease` on thre
 
 - `FlagOverridesView`: `.tertiary` became `.secondary`; `.textSelection(.enabled)` was removed.
 - `UserDefaultsFeatureFlagOverrideStore`: the override map is now stored as a JSON string (`string(forKey:)`) instead of a dictionary. Overrides saved in the old dictionary format are ignored once (debug-only data).
+- `CheckoutViewModel`: the public init took `preferences: UserDefaults`, which Skip maps to an internal bridge type on Android. Same fix as `AppSession`: a public convenience init without it and an internal designated init that takes it (tests only).
 - Not run locally; CI's Android build is the check.
 
 ## Local build
