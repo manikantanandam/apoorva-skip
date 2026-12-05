@@ -76,6 +76,17 @@ jobs:
       - name: Set up Xcode Version
         run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
 
+      # Caches only the cloned SwiftPM sources (e.g. firebase-ios-sdk), never DerivedData/build output,
+      # so stale compiled state cannot mask failures or skew coverage.
+      - name: Cache SwiftPM Package Sources
+        id: spm-cache
+        uses: actions/cache@v4
+        with:
+          path: .spm-cache
+          key: spm-${{ runner.os }}-${{ matrix.module }}-${{ hashFiles('libraries/**/Package.swift', 'libraries/**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-${{ matrix.module }}-
+
       - name: Run Tests and Generate Coverage for All Modules
         env:
           SKIP_ACTION: none
@@ -92,23 +103,34 @@ jobs:
 
           echo "Running tests for ${{ matrix.module }}..."
           
-          # Run xcodebuild for the specific module[cite: 33]
-                    (
-                      cd libraries/${{ matrix.module }}
-                      xcodebuild test \
-                        -scheme "${{ matrix.module }}" \
-                        -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
-                        -skipPackagePluginValidation \
-                        -skipMacroValidation \
-                        -enableCodeCoverage YES \
-                        -resultBundlePath "TestResults.xcresult"
-                    )
-              
-              # Convert the xcodebuild .xcresult bundle to generic XML
-            ./xccov-to-sonarqube-generic.sh libraries/${{ matrix.module }}/TestResults.xcresult > "coverage-reports/${{ matrix.module }}-coverage.xml"
+          # Run xcodebuild for the specific module, timing it and printing Xcode's per-task timing summary
+          TEST_START=$SECONDS
+          (
+            cd libraries/${{ matrix.module }}
+            xcodebuild test \
+              -scheme "${{ matrix.module }}" \
+              -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+              -skipPackagePluginValidation \
+              -skipMacroValidation \
+              -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/.spm-cache" \
+              -enableCodeCoverage YES \
+              -showBuildTimingSummary \
+              -resultBundlePath "TestResults.xcresult"
+          )
+          TEST_SECONDS=$((SECONDS - TEST_START))
 
-            # Strip absolute macOS paths so Ubuntu SonarScanner can read them
+          # Convert the xcodebuild .xcresult bundle to generic XML
+          ./xccov-to-sonarqube-generic.sh libraries/${{ matrix.module }}/TestResults.xcresult > "coverage-reports/${{ matrix.module }}-coverage.xml"
+
+          # Strip absolute macOS paths so Ubuntu SonarScanner can read them
           sed -i '' "s|$(pwd)/||g" "coverage-reports/${{ matrix.module }}-coverage.xml"
+
+          # Build analytics: one row per module in the run's job summary
+          {
+            echo "| Module | xcodebuild test | SPM cache |"
+            echo "|---|---|---|"
+            echo "| ${{ matrix.module }} | ${TEST_SECONDS}s | ${{ steps.spm-cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Extract Module Coverage Summary
         run: |
