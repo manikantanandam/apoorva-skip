@@ -75,7 +75,7 @@ struct RemoteConfigKeyRow: View {
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -126,9 +126,7 @@ struct RemoteConfigJSONDetailView: View {
             if let row {
                 Section {
                     Text(FlagOverridesViewModel.prettyJSON(row.remoteDisplayValue))
-                        .font(.system(.footnote, design: .monospaced))
-                        .textSelection(.enabled)
-                } header: {
+                        .font(.system(.footnote, design: .monospaced))                } header: {
                     Text(row.isFromRemote ? "Remote" : "Default (not in Firebase)")
                 } footer: {
                     if row.isOverridden {

@@ -15,3 +15,4 @@
 - After those five fixes the local release APK launches and stays running on the Redmi Note 10 Pro (2026-11-26).
 - Local builds: `scripts/android-export.sh` takes ~22 min for all ABIs; `ARCH=aarch64 scripts/android-export.sh` builds arm64 only, like CI.
 - Untested locally (no-build rule): first CI run may need tuning of Skip/SDK install steps or `skip export` flags.
+- Dec 2026: `android-apk.yml` also runs on pull requests to `main` (build only; the publish and prune steps stay `main`-only). Android-only compile errors (Skip-unavailable APIs, `UserDefaults` in public signatures) passed the iOS CI and broke `main` after merge. Cost: a newer push cancels the older run. The release build took ~77 min (73 min in `skip export`, 2.5 min SDK install, no caching), so PRs build `--debug --debug-info line-tables` instead (no R8); `main` and manual runs keep `--release`. The compile errors we hit surfaced ~4 min into the build. PR debug build time: see below once measured.
