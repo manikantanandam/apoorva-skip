@@ -143,9 +143,10 @@ jobs:
 
           # Skipped quietly when the secrets are absent (forks) and never fails the build
           if [ -n "$FIREBASE_APP_ID" ] && [ -n "$ANALYTICS_API_SECRET" ]; then
-            curl --proto '=https' -s -o /dev/null -X POST \
-              "https://www.google-analytics.com/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" \
-              -d "{\"app_instance_id\":\"00000000000000000000000000000001\",\"events\":[{\"name\":\"ci_build_timing\",\"params\":{\"module\":\"${{ matrix.module }}\",\"test_seconds\":$TEST_SECONDS,\"spm_cache_hit\":$CACHE_HIT,\"ref\":\"${{ github.ref_name }}\"}}]}" || true
+            PAYLOAD="{\"app_instance_id\":\"00000000000000000000000000000001\",\"events\":[{\"name\":\"ci_build_timing\",\"params\":{\"module\":\"${{ matrix.module }}\",\"test_seconds\":$TEST_SECONDS,\"spm_cache_hit\":$CACHE_HIT,\"ref\":\"${{ github.ref_name }}\"}}]}"
+            # The real endpoint always returns 204, even for a bad secret or app ID, so validate via the debug endpoint and log its verdict
+            echo "Analytics validation: $(curl --proto '=https' -s -X POST "https://www.google-analytics.com/debug/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" -d "$PAYLOAD" | tr -d '\n ' || true)"
+            echo "Analytics send HTTP status: $(curl --proto '=https' -s -o /dev/null -w '%{http_code}' -X POST "https://www.google-analytics.com/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" -d "$PAYLOAD" || true)"
           fi
 
       - name: Upload Build Timings
