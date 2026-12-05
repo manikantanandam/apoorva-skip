@@ -15,8 +15,6 @@ concurrency:
 jobs:
   detect-modules:
     name: Detect Testable Modules
-    # TEMP (PR #265): skip all PR checks except Android APK; remove this line before the final merge.
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
