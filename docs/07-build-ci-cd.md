@@ -20,8 +20,8 @@ Notes:
 
 ## 3. Local quality gates (already in repo)
 - `scripts/build.sh <Module|all> [build|test] [--coverage]` — use this for libraries (repo rule).
-- `scripts/install-tools.sh` — one-time xcbeautify install.
-- Add pre-commit hook (optional): swift-format lint on staged Swift files.
+- `scripts/install-tools.sh` — one-time xcbeautify + SwiftLint install.
+- `scripts/install-hooks.sh` — opt-in pre-commit hook (`.githooks/pre-commit`): SwiftLint on staged Swift files.
 
 ## 4. CI (GitHub Actions) — extend `.github/workflows/ci.yml`
 
@@ -34,7 +34,7 @@ Proposed additions:
 | `ci.yml` (existing) | PR, push to main | Library tests + coverage + SonarCloud |
 | `android-apk.yml` (existing) | push to main | `skip export --apk --release` (debug-signed) → GitHub pre-release `android-<sha7>` (last 10 kept) |
 | `build-app.yml` | PR, push to main | `xcodebuild` iOS app build (Debug), `skip android build` only when Android enabled |
-| `lint.yml` | PR | swift-format, markdown link check, secret scan (gitleaks) |
+| `lint.yml` | PR | SwiftLint, markdown link check, secret scan (gitleaks) |
 | `release-prod.yml` | tag `v*` | Archive Release, upload TestFlight / App Store review, Play production (staged 10%) |
 
 Pipeline rules:

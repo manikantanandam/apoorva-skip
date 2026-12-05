@@ -1,0 +1,22 @@
+# Baseline SwiftLint config (issue #214/#216). Tighten rules over time.
+included:
+  - app/Sources
+  - libraries
+
+excluded:
+  - "**/.build"
+  - "**/Tests"
+  - app/Android
+  - app/Darwin
+
+disabled_rules:
+  - line_length
+  - identifier_name
+  - type_body_length
+  - function_body_length
+  - file_length
+  - type_name
+  - todo
+  - nesting
+  - large_tuple
+  - cyclomatic_complexity

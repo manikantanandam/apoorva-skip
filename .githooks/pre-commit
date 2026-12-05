@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Opt-in pre-commit hook: runs SwiftLint on staged Swift files.
+# Enable with scripts/install-hooks.sh. Bypass once with `git commit --no-verify`.
+set -euo pipefail
+
+if ! command -v swiftlint >/dev/null 2>&1; then
+  echo "pre-commit: swiftlint not installed, skipping lint (run scripts/install-tools.sh)." >&2
+  exit 0
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+files=()
+while IFS= read -r f; do
+  [[ "$f" == *.swift ]] && files+=("$f")
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+if [ "${#files[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+swiftlint lint --strict --quiet --config .swiftlint.yml "${files[@]}"
