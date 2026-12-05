@@ -90,6 +90,8 @@ jobs:
       - name: Run Tests and Generate Coverage for All Modules
         env:
           SKIP_ACTION: none
+          FIREBASE_APP_ID: ${{ secrets.CI_ANALYTICS_FIREBASE_APP_ID }}
+          ANALYTICS_API_SECRET: ${{ secrets.CI_ANALYTICS_API_SECRET }}
         run: |
           # Force CoreSimulator to initialize and cache available devices to prevent random missing simulator errors
           xcrun simctl list devices available > /dev/null
@@ -131,6 +133,28 @@ jobs:
             echo "|---|---|---|"
             echo "| ${{ matrix.module }} | ${TEST_SECONDS}s | ${{ steps.spm-cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # Build analytics: machine-readable record, uploaded as an artifact and sent to Firebase Analytics
+          CACHE_HIT="${{ steps.spm-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}"
+          mkdir -p build-timings
+          cat > "build-timings/${{ matrix.module }}.json" <<EOF
+          {"module":"${{ matrix.module }}","test_seconds":$TEST_SECONDS,"spm_cache_hit":$CACHE_HIT,"run_id":"${{ github.run_id }}","ref":"${{ github.ref_name }}","event":"${{ github.event_name }}"}
+          EOF
+
+          # Skipped quietly when the secrets are absent (forks) and never fails the build
+          if [ -n "$FIREBASE_APP_ID" ] && [ -n "$ANALYTICS_API_SECRET" ]; then
+            curl --proto '=https' -s -o /dev/null -X POST \
+              "https://www.google-analytics.com/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" \
+              -d "{\"app_instance_id\":\"00000000000000000000000000000001\",\"events\":[{\"name\":\"ci_build_timing\",\"params\":{\"module\":\"${{ matrix.module }}\",\"test_seconds\":$TEST_SECONDS,\"spm_cache_hit\":$CACHE_HIT,\"ref\":\"${{ github.ref_name }}\"}}]}" || true
+          fi
+
+      - name: Upload Build Timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-timings-${{ matrix.module }}
+          path: build-timings/
+          if-no-files-found: ignore
 
       - name: Extract Module Coverage Summary
         run: |
