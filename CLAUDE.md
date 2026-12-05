@@ -45,7 +45,8 @@ app (Apoorva) → ApoorvaAppCore → ApoorvaModules → ApoorvaRepository → Ap
 
 ```bash
 scripts/build.sh <Module|all> [build|test] [--coverage]               # prints SUCCESS/FAILED + root cause
-scripts/install-tools.sh                                              # one-time: installs xcbeautify
+scripts/install-tools.sh                                              # one-time: installs xcbeautify + swiftlint
+scripts/install-hooks.sh                                              # opt-in: pre-commit hook running SwiftLint on staged Swift files
 scripts/toggle-library.sh {local|remote|status} [LibraryName]         # switch ManiSwiftUIComponents/ApoorvaUtilities between the sibling Libraries/ checkout and the pinned remote version; see ../CLAUDE.md
 ```
 
