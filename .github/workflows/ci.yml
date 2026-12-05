@@ -76,9 +76,22 @@ jobs:
       - name: Set up Xcode Version
         run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
 
+      # Caches only the cloned SwiftPM sources (e.g. firebase-ios-sdk), never DerivedData/build output,
+      # so stale compiled state cannot mask failures or skew coverage.
+      - name: Cache SwiftPM Package Sources
+        id: spm-cache
+        uses: actions/cache@v4
+        with:
+          path: .spm-cache
+          key: spm-${{ runner.os }}-${{ matrix.module }}-${{ hashFiles('libraries/**/Package.swift', 'libraries/**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-${{ matrix.module }}-
+
       - name: Run Tests and Generate Coverage for All Modules
         env:
           SKIP_ACTION: none
+          FIREBASE_APP_ID: ${{ secrets.CI_ANALYTICS_FIREBASE_APP_ID }}
+          ANALYTICS_API_SECRET: ${{ secrets.CI_ANALYTICS_API_SECRET }}
         run: |
           # Force CoreSimulator to initialize and cache available devices to prevent random missing simulator errors
           xcrun simctl list devices available > /dev/null
@@ -92,23 +105,57 @@ jobs:
 
           echo "Running tests for ${{ matrix.module }}..."
           
-          # Run xcodebuild for the specific module[cite: 33]
-                    (
-                      cd libraries/${{ matrix.module }}
-                      xcodebuild test \
-                        -scheme "${{ matrix.module }}" \
-                        -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
-                        -skipPackagePluginValidation \
-                        -skipMacroValidation \
-                        -enableCodeCoverage YES \
-                        -resultBundlePath "TestResults.xcresult"
-                    )
-              
-              # Convert the xcodebuild .xcresult bundle to generic XML
-            ./xccov-to-sonarqube-generic.sh libraries/${{ matrix.module }}/TestResults.xcresult > "coverage-reports/${{ matrix.module }}-coverage.xml"
+          # Run xcodebuild for the specific module, timing it and printing Xcode's per-task timing summary
+          TEST_START=$SECONDS
+          (
+            cd libraries/${{ matrix.module }}
+            xcodebuild test \
+              -scheme "${{ matrix.module }}" \
+              -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+              -skipPackagePluginValidation \
+              -skipMacroValidation \
+              -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/.spm-cache" \
+              -enableCodeCoverage YES \
+              -showBuildTimingSummary \
+              -resultBundlePath "TestResults.xcresult"
+          )
+          TEST_SECONDS=$((SECONDS - TEST_START))
 
-            # Strip absolute macOS paths so Ubuntu SonarScanner can read them
+          # Convert the xcodebuild .xcresult bundle to generic XML
+          ./xccov-to-sonarqube-generic.sh libraries/${{ matrix.module }}/TestResults.xcresult > "coverage-reports/${{ matrix.module }}-coverage.xml"
+
+          # Strip absolute macOS paths so Ubuntu SonarScanner can read them
           sed -i '' "s|$(pwd)/||g" "coverage-reports/${{ matrix.module }}-coverage.xml"
+
+          # Build analytics: one row per module in the run's job summary
+          {
+            echo "| Module | xcodebuild test | SPM cache |"
+            echo "|---|---|---|"
+            echo "| ${{ matrix.module }} | ${TEST_SECONDS}s | ${{ steps.spm-cache.outputs.cache-hit == 'true' && 'hit' || 'miss' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Build analytics: machine-readable record, uploaded as an artifact and sent to Firebase Analytics
+          CACHE_HIT="${{ steps.spm-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}"
+          mkdir -p build-timings
+          cat > "build-timings/${{ matrix.module }}.json" <<EOF
+          {"module":"${{ matrix.module }}","test_seconds":$TEST_SECONDS,"spm_cache_hit":$CACHE_HIT,"run_id":"${{ github.run_id }}","ref":"${{ github.ref_name }}","event":"${{ github.event_name }}"}
+          EOF
+
+          # Skipped quietly when the secrets are absent (forks) and never fails the build
+          if [ -n "$FIREBASE_APP_ID" ] && [ -n "$ANALYTICS_API_SECRET" ]; then
+            PAYLOAD="{\"app_instance_id\":\"00000000000000000000000000000001\",\"events\":[{\"name\":\"ci_build_timing\",\"params\":{\"module\":\"${{ matrix.module }}\",\"test_seconds\":$TEST_SECONDS,\"spm_cache_hit\":$CACHE_HIT,\"ref\":\"${{ github.ref_name }}\"}}]}"
+            # The real endpoint always returns 204, even for a bad secret or app ID, so validate via the debug endpoint and log its verdict
+            echo "Analytics validation: $(curl --proto '=https' -s -X POST "https://www.google-analytics.com/debug/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" -d "$PAYLOAD" | tr -d '\n ' || true)"
+            echo "Analytics send HTTP status: $(curl --proto '=https' -s -o /dev/null -w '%{http_code}' -X POST "https://www.google-analytics.com/mp/collect?firebase_app_id=$FIREBASE_APP_ID&api_secret=$ANALYTICS_API_SECRET" -d "$PAYLOAD" || true)"
+          fi
+
+      - name: Upload Build Timings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-timings-${{ matrix.module }}
+          path: build-timings/
+          if-no-files-found: ignore
 
       - name: Extract Module Coverage Summary
         run: |
