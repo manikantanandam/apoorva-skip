@@ -85,11 +85,14 @@ extension InsightsViewModel {
     public var totalOwedToSuppliers: Double { suppliers.reduce(0) { $0 + max(0, supplierLedger.owed(to: $1)) } }
 
     public var topSuppliers: [(name: String, bills: Int, amount: Double)] {
-        Dictionary(grouping: periodPurchases.filter { !$0.isReturn }, by: \.supplierId).map { _, bills in
-            (name: bills.first?.supplierName ?? "Supplier", bills: bills.count, amount: bills.reduce(0) { $0 + $1.total })
+        let bills: [Purchase] = periodPurchases.filter { !$0.isReturn }
+        let grouped: [String: [Purchase]] = Dictionary(grouping: bills, by: \.supplierId)
+        var rows: [(name: String, bills: Int, amount: Double)] = []
+        for group in grouped.values {
+            let amount: Double = group.reduce(0) { $0 + $1.total }
+            rows.append((name: group.first?.supplierName ?? "Supplier", bills: group.count, amount: amount))
         }
-        .sorted { $0.amount > $1.amount }
-        .prefix(5).map { $0 }
+        return Array(rows.sorted { $0.amount > $1.amount }.prefix(5))
     }
 
     public var supplierDues: [(name: String, amount: Double)] {
@@ -105,11 +108,16 @@ extension InsightsViewModel {
 
     /// Present days per member (a half day counts as 0.5).
     public var attendanceByMember: [(name: String, days: Double)] {
-        Dictionary(grouping: periodAttendance, by: \.memberId).map { _, records in
-            let days = records.reduce(0.0) { $0 + ($1.status == .present ? 1 : $1.status == .half ? 0.5 : 0) }
-            return (name: records.first?.memberName ?? "Staff", days: days)
+        let grouped: [String: [AttendanceRecord]] = Dictionary(grouping: periodAttendance, by: \.memberId)
+        var rows: [(name: String, days: Double)] = []
+        for records in grouped.values {
+            var days: Double = 0
+            for record in records {
+                if record.status == .present { days += 1 } else if record.status == .half { days += 0.5 }
+            }
+            rows.append((name: records.first?.memberName ?? "Staff", days: days))
         }
-        .sorted { $0.days > $1.days }
+        return rows.sorted { $0.days > $1.days }
     }
 
     private var periodSalaryPayments: [SalaryPayment] { salaryPayments.filter { ranges.current.contains($0.createdAt) } }
