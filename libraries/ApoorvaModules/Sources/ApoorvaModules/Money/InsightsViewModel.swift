@@ -111,7 +111,19 @@ public final class InsightsViewModel {
     public private(set) var ledger: [CustomerLedgerEntry] = []
     public private(set) var transactions: [CashflowTransaction] = []
     public private(set) var categories: [ItemCategory] = []
+    public private(set) var suppliers: [Supplier] = []
+    public private(set) var purchases: [Purchase] = []
+    public private(set) var supplierLedger: [SupplierLedgerEntry] = []
+    public private(set) var attendance: [AttendanceRecord] = []
+    public private(set) var salaryPayments: [SalaryPayment] = []
+    public private(set) var dayCloses: [DayClose] = []
 
+    private let supplierRepository: (any OrgCollectionRepositoryProtocol<Supplier>)?
+    private let purchaseRepository: (any OrgCollectionRepositoryProtocol<Purchase>)?
+    private let supplierLedgerRepository: (any OrgCollectionRepositoryProtocol<SupplierLedgerEntry>)?
+    private let attendanceRepository: (any OrgCollectionRepositoryProtocol<AttendanceRecord>)?
+    private let salaryRepository: (any OrgCollectionRepositoryProtocol<SalaryPayment>)?
+    private let dayCloseRepository: (any OrgCollectionRepositoryProtocol<DayClose>)?
     private let saleRepository: SaleRepositoryProtocol
     private let inventoryRepository: InventoryItemRepositoryProtocol
     private let customerRepository: CustomerRepositoryProtocol
@@ -130,7 +142,19 @@ public final class InsightsViewModel {
                 ledgerRepository: any OrgCollectionRepositoryProtocol<CustomerLedgerEntry>,
                 cashflowRepository: CashflowTransactionRepositoryProtocol? = nil,
                 categoryRepository: (any OrgCollectionRepositoryProtocol<ItemCategory>)? = nil,
+                supplierRepository: (any OrgCollectionRepositoryProtocol<Supplier>)? = nil,
+                purchaseRepository: (any OrgCollectionRepositoryProtocol<Purchase>)? = nil,
+                supplierLedgerRepository: (any OrgCollectionRepositoryProtocol<SupplierLedgerEntry>)? = nil,
+                attendanceRepository: (any OrgCollectionRepositoryProtocol<AttendanceRecord>)? = nil,
+                salaryRepository: (any OrgCollectionRepositoryProtocol<SalaryPayment>)? = nil,
+                dayCloseRepository: (any OrgCollectionRepositoryProtocol<DayClose>)? = nil,
                 shopName: String, discountLimit: Double = 10, taxIsOn: Bool = false) {
+        self.supplierRepository = supplierRepository
+        self.purchaseRepository = purchaseRepository
+        self.supplierLedgerRepository = supplierLedgerRepository
+        self.attendanceRepository = attendanceRepository
+        self.salaryRepository = salaryRepository
+        self.dayCloseRepository = dayCloseRepository
         self.saleRepository = saleRepository
         self.inventoryRepository = inventoryRepository
         self.customerRepository = customerRepository
@@ -153,14 +177,20 @@ public final class InsightsViewModel {
         ledger = ((try? await ledgerRepository.all()) ?? []).filter { !$0.isDeleted }
         transactions = ((try? await cashflowRepository?.getCashflowTransactions()) ?? []).filter { !$0.isDeleted }
         categories = (try? await categoryRepository?.all()) ?? []
+        suppliers = ((try? await supplierRepository?.all()) ?? []).filter { !$0.isDeleted }
+        purchases = ((try? await purchaseRepository?.all()) ?? []).filter { !$0.isDeleted }
+        supplierLedger = ((try? await supplierLedgerRepository?.all()) ?? []).filter { !$0.isDeleted }
+        attendance = ((try? await attendanceRepository?.all()) ?? []).filter { !$0.isDeleted }
+        salaryPayments = ((try? await salaryRepository?.all()) ?? []).filter { !$0.isDeleted }
+        dayCloses = ((try? await dayCloseRepository?.all()) ?? []).filter { !$0.isDeleted }
     }
 
     // MARK: Period data
 
-    private var ranges: (current: DateInterval, previous: DateInterval) { period.ranges() }
+    var ranges: (current: DateInterval, previous: DateInterval) { period.ranges() }
     public var periodSales: [Sale] { sales.filter { ranges.current.contains($0.timestamp) } }
     private var previousSales: [Sale] { sales.filter { ranges.previous.contains($0.timestamp) } }
-    private var periodExpenses: [Expense] { expenses.filter { ranges.current.contains($0.date) } }
+    var periodExpenses: [Expense] { expenses.filter { ranges.current.contains($0.date) } }
 
     public var metrics: ShopMetrics { ShopMetrics(sales: periodSales, items: items, expenses: periodExpenses) }
 

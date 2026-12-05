@@ -350,6 +350,11 @@ public class ModulesContainer {
                           customerRepository: repositoryContainer.customerRepository, memberRepository: repositoryContainer.memberRepository,
                           expenseRepository: repositoryContainer.expenseRepository, ledgerRepository: repositoryContainer.customerLedgerRepository,
                           cashflowRepository: repositoryContainer.cashflowRepository, categoryRepository: repositoryContainer.categoryRepository,
+                          supplierRepository: repositoryContainer.supplierRepository, purchaseRepository: repositoryContainer.purchaseRepository,
+                          supplierLedgerRepository: repositoryContainer.supplierLedgerRepository,
+                          attendanceRepository: repositoryContainer.attendanceRepository,
+                          salaryRepository: repositoryContainer.salaryPaymentRepository,
+                          dayCloseRepository: repositoryContainer.dayCloseRepository,
                           shopName: session.displayShopName, discountLimit: session.discountLimitPercent,
                           taxIsOn: session.settings.tax.mode != .off)
     }

@@ -11,7 +11,8 @@ import ApoorvaModels
 import ManiSwiftUIComponents
 
 public enum InsightsTab: String, CaseIterable, Sendable {
-    case overview = "Overview", profit = "Profit", items = "Items", customers = "Customers", staff = "Staff", reports = "Reports"
+    case overview = "Overview", profit = "Profit", items = "Items", stock = "Stock", customers = "Customers",
+         cashflow = "Cashflow", suppliers = "Suppliers", staff = "Staff", people = "People", reports = "Reports"
 }
 
 public struct InsightsView: View {
@@ -43,7 +44,11 @@ public struct InsightsView: View {
             case .overview: overview
             case .profit: profit
             case .items: items
+            case .stock: stock
             case .customers: customers
+            case .cashflow: cashflow
+            case .suppliers: suppliers
+            case .people: people
             case .staff: isServiceShop ? AnyView(serviceStaff) : AnyView(staff)
             case .reports: reports
             }
@@ -63,9 +68,9 @@ public struct InsightsView: View {
         .task { await viewModel.load() }
     }
 
-    private var metrics: ShopMetrics { viewModel.metrics }
+    var metrics: ShopMetrics { viewModel.metrics }
 
-    private func grid<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    func grid<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: ManiSpacing.sm), GridItem(.flexible())], spacing: ManiSpacing.sm, content: content)
     }
 
