@@ -9,8 +9,14 @@ on:
       - "docs/**"
       - "designs/**"
       - "**/*.md"
-  # No pull_request trigger: a release build holds a macOS runner for ~1 h. To check APK changes on a branch,
-  # run this workflow manually; Android UI Tests also compiles the app (debug) on push to main.
+  # Pull requests build the APK too (no publish) so Android-only compile errors, which the iOS CI can't see,
+  # are caught before merge. A release build holds a macOS runner for ~1 h; a newer push cancels the older run.
+  pull_request:
+    branches: [ "main" ]
+    paths-ignore:
+      - "docs/**"
+      - "designs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 concurrency:
