@@ -225,6 +225,22 @@ public extension AnalyticsEvent {
         AnalyticsEvent(name: "sync_failed", parameters: ["collection": .string(collection), "reason": .string(reason)])
     }
 
+    /// One event per operation+collection bucket per flush. `docsRead` is the billed read count; `collection` has no ids.
+    /// `operation`: get_documents, get_document, set_data, update_data, listen.
+    static func firestoreUsage(operation: String, collection: String, calls: Int, docsRead: Int, errors: Int, avgMs: Int, maxMs: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "firestore_usage", parameters: [
+            "operation": .string(operation), "collection": .string(collection), "calls": .int(calls),
+            "docs_read": .int(docsRead), "errors": .int(errors), "avg_ms": .int(avgMs), "max_ms": .int(maxMs)
+        ])
+    }
+
+    /// Logged per failed call; `reason` is the error type name, never its message.
+    static func firestoreError(operation: String, collection: String, reason: String) -> AnalyticsEvent {
+        AnalyticsEvent(name: "firestore_error", parameters: [
+            "operation": .string(operation), "collection": .string(collection), "reason": .string(reason)
+        ])
+    }
+
     /// Fires when a collection's pull hung past its deadline instead of completing or throwing —
     /// otherwise invisible to `syncCompleted`/`syncFailed` and to Performance Monitoring, since
     /// neither one ever observes an operation that simply never returns.

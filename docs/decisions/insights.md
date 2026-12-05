@@ -1,0 +1,11 @@
+# Insights
+
+## Decision
+- Per-feature insights are new tabs on the existing Insights screen, not separate screens per feature: Stock, Cashflow, Suppliers, People (next to Overview, Profit, Items, Customers, Staff, Reports).
+- Customers & dues already had a tab (dues ageing, top customers); no change.
+- `InsightsViewModel` stays the single source; new repositories (suppliers, purchases, supplier ledger, attendance, salary, day close) are optional init params wired in `ModulesContainer.makeInsightsViewModel`.
+- Metrics live in `Money/InsightsFeatureMetrics.swift`, views in `Money/InsightsFeatureScreens.swift`.
+
+## Why
+- User chose tabs over a toolbar button in each feature; one view model and one period selector keeps the numbers consistent.
+- Not yet built or tested; no route/flag gating per tab yet (all tabs show for anyone with `insights.view`).
