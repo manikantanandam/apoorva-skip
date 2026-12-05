@@ -60,6 +60,14 @@ Each `#if os(Android)` gate is a deliberate gap. Goal first is a building APK; r
 
 Planned, not yet gated: `VisionKit` scanner (`POSExtraScreens`) and `Security` Keychain (`PinStore`). The local build succeeded without touching them, so they may already be guarded; check before shipping.
 
+## Skip-unavailable APIs in `ApoorvaFeatureFlags` (Dec 2026)
+
+The `main` Android APK build failed in `buildAndroidSwiftPackageRelease` on three APIs Skip does not provide on Android: `ShapeStyle.tertiary`, `View.textSelection`, and `UserDefaults.dictionary(forKey:)`. They were added by the flag-override screen and store.
+
+- `FlagOverridesView`: `.tertiary` became `.secondary`; `.textSelection(.enabled)` was removed.
+- `UserDefaultsFeatureFlagOverrideStore`: the override map is now stored as a JSON string (`string(forKey:)`) instead of a dictionary. Overrides saved in the old dictionary format are ignored once (debug-only data).
+- Not run locally; CI's Android build is the check.
+
 ## Local build
 
 `scripts/android-export.sh` runs the same export as CI (about 80s incremental, 19 min clean) and prints de-duplicated errors. Its first success produced a 478 MB `Apoorva-release.apk`; the size needs investigation (likely multiple ABIs and unstripped libraries). Local results only match CI when Skip and the SwiftPM packages resolve to CI's versions; clear `~/Library/Caches/org.swift.swiftpm` and `app/.build` if they drift.

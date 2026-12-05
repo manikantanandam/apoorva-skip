@@ -28,15 +28,24 @@ final class UserDefaultsFeatureFlagOverrideStore: FeatureFlagOverrideStoring, @u
 
     func loadAll() -> [String: FeatureFlagValue] {
         lock.lock(); defer { lock.unlock() }
-        let raw = defaults.dictionary(forKey: storageKey) as? [String: String] ?? [:]
-        return raw.compactMapValues(Self.decode)
+        return loadRaw().compactMapValues(Self.decode)
+    }
+
+    // Stored as a JSON string: `UserDefaults.dictionary(forKey:)` is unavailable in Skip on Android.
+    private func loadRaw() -> [String: String] {
+        guard let json = defaults.string(forKey: storageKey),
+              let data = json.data(using: .utf8),
+              let raw = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return raw
     }
 
     func set(_ key: String, value: FeatureFlagValue?) {
         lock.lock(); defer { lock.unlock() }
-        var raw = defaults.dictionary(forKey: storageKey) as? [String: String] ?? [:]
+        var raw = loadRaw()
         raw[key] = value.map(Self.encode)
-        defaults.set(raw, forKey: storageKey)
+        guard let data = try? JSONEncoder().encode(raw),
+              let json = String(data: data, encoding: .utf8) else { return }
+        defaults.set(json, forKey: storageKey)
     }
 
     func clearAll() {
