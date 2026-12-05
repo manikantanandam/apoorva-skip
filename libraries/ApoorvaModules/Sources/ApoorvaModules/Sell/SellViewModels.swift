@@ -275,9 +275,11 @@ public final class WarrantyViewModel {
     private let claimRepository: any OrgCollectionRepositoryProtocol<WarrantyClaim>
     private let audit: AuditLogging?
     private let actorId: String
+    private let analyticsService: AnalyticsServicing
 
     public init(saleRepository: SaleRepositoryProtocol, claimRepository: any OrgCollectionRepositoryProtocol<WarrantyClaim>,
-                audit: AuditLogging?, actorId: String) {
+                audit: AuditLogging?, actorId: String, analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
+        self.analyticsService = analyticsService
         self.saleRepository = saleRepository
         self.claimRepository = claimRepository
         self.audit = audit
@@ -322,6 +324,7 @@ public final class WarrantyViewModel {
         do {
             try await claimRepository.save(claim)
             claims.append(claim)
+            analyticsService.log(.warrantyClaimed(action: action.rawValue))
             await audit?.log(.bills, action: "warranty.claim",
                              summary: "\(action.title) · \(line.item.categoryName) · bill \(line.sale.displayNumber)", targetId: claim.id)
             note = ""

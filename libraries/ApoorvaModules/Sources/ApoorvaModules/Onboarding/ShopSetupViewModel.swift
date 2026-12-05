@@ -42,6 +42,7 @@ public final class ShopSetupViewModel {
 
     public func choose(_ vertical: Vertical) {
         self.vertical = vertical
+        analyticsService.log(.onboardingStep("vertical", index: 1))
         accent = vertical.defaultAccent
         if billPrefix == "A-" || billPrefix.isEmpty {
             billPrefix = Self.suggestedPrefix(for: shopName)
@@ -77,6 +78,7 @@ public final class ShopSetupViewModel {
                 theme: OrgSettings.Theme(accent: accent, style: style),
                 trialDays: platformTrialDays()
             ), owner: account)
+            analyticsService.log(.onboardingStep("shop_created", index: 2))
             analyticsService.log(.trialStarted(days: platformTrialDays()))
             return true
         } catch {

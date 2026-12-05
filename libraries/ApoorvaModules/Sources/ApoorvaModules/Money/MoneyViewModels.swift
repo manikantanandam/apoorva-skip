@@ -535,12 +535,16 @@ public final class DayCloseViewModel {
     private let actorId: String
     private let actorName: String
 
-    public init(date: Date, dayViewModel: CashDayViewModel, money: MoneyRepositoryProtocol, actorId: String, actorName: String) {
+    private let analyticsService: AnalyticsServicing
+
+    public init(date: Date, dayViewModel: CashDayViewModel, money: MoneyRepositoryProtocol, actorId: String, actorName: String,
+                analyticsService: AnalyticsServicing = NoOpAnalyticsService()) {
         self.date = date
         self.dayViewModel = dayViewModel
         self.money = money
         self.actorId = actorId
         self.actorName = actorName
+        self.analyticsService = analyticsService
     }
 
     public func load() async {
@@ -568,6 +572,7 @@ public final class DayCloseViewModel {
         do {
             try await money.closeDay(DayClose(date: date, expectedCash: expected, countedCash: counted, note: note,
                                               carryForward: carryForward, closedBy: actorId, closedByName: actorName))
+            analyticsService.log(.dayClosed(expected: expected, counted: counted, carryForward: carryForward))
             return true
         } catch {
             errorMessage = "Couldn't close the day. Try again."

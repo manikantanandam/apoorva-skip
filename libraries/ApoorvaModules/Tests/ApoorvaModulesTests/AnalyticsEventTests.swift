@@ -67,7 +67,7 @@ struct CheckoutAnalyticsTests {
         users.currentUser = try? makeModuleUser()
         let analytics = RecordingAnalytics()
         let vm = CheckoutViewModel(cart: cart, heldBillId: nil, saleRepository: StubSaleRepository(), userRepository: users,
-                                   analyticsService: analytics)
+                                   analyticsService: analytics, preferences: UserDefaults(suiteName: UUID().uuidString) ?? .standard)
         return (vm, analytics)
     }
 
@@ -84,7 +84,7 @@ struct CheckoutAnalyticsTests {
         vm.amountTexts[.cash] = "300"
         let sale = await vm.confirmSale()
         #expect(sale != nil)
-        #expect(analytics.names == ["bill_saved", "purchase"])
+        #expect(analytics.names == ["bill_saved", "purchase", "first_bill_saved"])
         #expect(analytics.first("purchase")?["transaction_id"] == .string(sale?.id ?? ""))
         #expect(analytics.first("purchase")?["value"] == .double(300))
         #expect(analytics.first("purchase")?["payment_type"] == .string("Cash"))
@@ -97,5 +97,13 @@ struct CheckoutAnalyticsTests {
         #expect(analytics.names == ["bill_saved", "refund"])
         #expect(analytics.first("refund")?["transaction_id"] == .string("sale-1"))
         #expect(analytics.first("refund")?["reason"] == .string("return"))
+    }
+
+    @Test func firstBillIsLoggedOnlyOncePerInstall() async {
+        let (vm, analytics) = makeSUT(total: 90)
+        vm.amountTexts[.cash] = "90"
+        _ = await vm.confirmSale()
+        _ = await vm.confirmSale()
+        #expect(analytics.names.filter { $0 == "first_bill_saved" }.count == 1)
     }
 }

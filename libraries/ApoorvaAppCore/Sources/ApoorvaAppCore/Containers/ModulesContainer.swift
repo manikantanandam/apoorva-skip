@@ -246,12 +246,14 @@ public class ModulesContainer {
 
     public func makeStockCountViewModel(actorId: String) -> StockCountViewModel {
         StockCountViewModel(inventoryRepository: repositoryContainer.inventoryRepository, categoryRepository: repositoryContainer.categoryRepository,
-                            stock: repositoryContainer.stockRepository, sessions: repositoryContainer.stockCountSessionRepository, actorId: actorId)
+                            stock: repositoryContainer.stockRepository, sessions: repositoryContainer.stockCountSessionRepository, actorId: actorId,
+                            analyticsService: servicesContainer.analyticsService)
     }
 
     public func makeStockCountReportViewModel(sessionId: String, actorId: String) -> StockCountReportViewModel {
         StockCountReportViewModel(sessionId: sessionId, sessions: repositoryContainer.stockCountSessionRepository,
-                                  stock: repositoryContainer.stockRepository, actorId: actorId)
+                                  stock: repositoryContainer.stockRepository, actorId: actorId,
+                                  analyticsService: servicesContainer.analyticsService)
     }
 
     public func makeStockCountHistoryViewModel() -> StockCountHistoryViewModel {
@@ -319,7 +321,7 @@ public class ModulesContainer {
 
     public func makeDayCloseViewModel(date: Date, session: AppSession) -> DayCloseViewModel {
         DayCloseViewModel(date: date, dayViewModel: makeCashDayViewModel(date: date), money: repositoryContainer.moneyRepository,
-                          actorId: session.actorId, actorName: session.actorName)
+                          actorId: session.actorId, actorName: session.actorName, analyticsService: servicesContainer.analyticsService)
     }
 
     public func makeCashHistoryViewModel(actorId: String) -> CashHistoryViewModel {
@@ -356,15 +358,17 @@ public class ModulesContainer {
 
     public func makeAttendanceViewModel(actorId: String) -> AttendanceViewModel {
         AttendanceViewModel(memberRepository: repositoryContainer.memberRepository, attendanceRepository: repositoryContainer.attendanceRepository,
-                            people: repositoryContainer.peopleRepository, actorId: actorId)
+                            people: repositoryContainer.peopleRepository, actorId: actorId,
+                            analyticsService: servicesContainer.analyticsService)
     }
 
     public func makeSalaryViewModel(actorId: String) -> SalaryViewModel {
         SalaryViewModel(memberRepository: repositoryContainer.memberRepository, attendanceRepository: repositoryContainer.attendanceRepository,
                         salaryRepository: repositoryContainer.salaryPaymentRepository, saleRepository: repositoryContainer.saleRepository,
-                        people: repositoryContainer.peopleRepository, actorId: actorId)
+                        people: repositoryContainer.peopleRepository, actorId: actorId,
+                        analyticsService: servicesContainer.analyticsService)
     }
-    
+
     public func makeCustomerListViewModel() -> CustomerListViewModel {
         return CustomerListViewModel(
             repository: repositoryContainer.customerRepository
@@ -433,9 +437,10 @@ public class ModulesContainer {
     public func makeWarrantyViewModel(actorId: String) -> WarrantyViewModel {
         WarrantyViewModel(saleRepository: repositoryContainer.saleRepository,
                           claimRepository: repositoryContainer.warrantyClaimRepository,
-                          audit: repositoryContainer.auditLogger, actorId: actorId)
+                          audit: repositoryContainer.auditLogger, actorId: actorId,
+                          analyticsService: servicesContainer.analyticsService)
     }
-    
+
     // MARK: - Home & bills
 
     public func makeHomeViewModel(session: AppSession) -> HomeViewModel {
