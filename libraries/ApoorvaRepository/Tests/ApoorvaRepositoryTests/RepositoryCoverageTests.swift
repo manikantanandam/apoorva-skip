@@ -601,7 +601,8 @@ struct StockMoneyPeopleCoverageTests {
     private func makeStock(inventory: LifecycleInventoryRepository, cashflow: RecordingCashflowRepository? = nil,
                            audit: RecordingAudit? = nil) -> StockRepository {
         StockRepository(inventoryRepository: inventory, movements: docs(StockMovement.self), purchases: docs(Purchase.self),
-                        supplierLedger: docs(SupplierLedgerEntry.self), cashBook: CashBook(repository: cashflow), audit: audit)
+                        supplierLedger: docs(SupplierLedgerEntry.self), sessions: docs(StockCountSession.self),
+                        cashBook: CashBook(repository: cashflow), audit: audit)
     }
 
     @Test func stockAdjustmentArithmetic() {

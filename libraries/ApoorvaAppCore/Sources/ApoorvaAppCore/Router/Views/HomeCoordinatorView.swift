@@ -72,7 +72,7 @@ struct HomeCoordinatorView: View {
         case .bill(let id): tabs.showBill(id)
         case .restock: tabs.showMore(.stock(.reorder))
         case .catalog: tabs.newBillTapped()
-        case .firstRunStep("items"): tabs.showMore(.stock(.inventory(.add)))
+        case .firstRunStep("items"): coordinator.push(.initialStock)
         case .firstRunStep("balances"): coordinator.push(.openingBalances)
         case .firstRunStep, .createFirstBill: tabs.newBillTapped()
         case .importItems: tabs.showMore(.stock(.inventory(.bulkImport)))
@@ -117,6 +117,14 @@ struct HomeCoordinatorView: View {
                 coordinator.popToRoot()
                 Task { await viewModel.load() }
             }
+        case .initialStock:
+            InitialStockView(viewModel: container.modulesContainer.makeInitialStockViewModel(),
+                             onAddManually: { tabs.showMore(.stock(.inventory(.add))) },
+                             onImported: { _ in
+                                 coordinator.pop()
+                                 Task { await viewModel.load() }
+                             },
+                             onSkip: { coordinator.pop() })
         }
     }
 }

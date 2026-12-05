@@ -28,6 +28,12 @@ final class StubStock: StockRepositoryProtocol, @unchecked Sendable {
     }
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws { purchases.append(purchase) }
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws {}
+    func finishStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+        var updated = session
+        updated.locked = true
+        return updated
+    }
+    func adjustFromStockCount(_ session: StockCountSession, itemIds: [String]?, by actorId: String) async throws -> StockCountSession { session }
 }
 
 final class StubPeople: PeopleRepositoryProtocol, @unchecked Sendable {

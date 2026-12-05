@@ -52,6 +52,26 @@ private final class AdjustingStock: StockRepositoryProtocol, @unchecked Sendable
     }
     func recordPurchase(_ purchase: Purchase, by actorId: String) async throws {}
     func paySupplier(_ supplier: Supplier, amount: Double, mode: String, by actorId: String) async throws {}
+    func finishStockCount(_ session: StockCountSession, by actorId: String) async throws -> StockCountSession {
+        if fail { throw NSError(domain: "test", code: 1) }
+        finishCalls += 1
+        var updated = session
+        updated.locked = true
+        updated.completedAt = Date()
+        updated.completedBy = actorId
+        return updated
+    }
+    var adjustCalls: [[String]?] = []
+    var finishCalls = 0
+    func adjustFromStockCount(_ session: StockCountSession, itemIds: [String]?, by actorId: String) async throws -> StockCountSession {
+        if fail { throw NSError(domain: "test", code: 1) }
+        adjustCalls.append(itemIds)
+        var updated = session
+        for index in updated.lines.indices where updated.lines[index].delta ?? 0 != 0 && itemIds?.contains(updated.lines[index].itemId) ?? true {
+            updated.lines[index].adjustedAt = Date()
+        }
+        return updated
+    }
 }
 
 private func item(_ id: String, _ name: String, stock: Int, category: String? = nil, barcode: String? = nil) -> InventoryItem {
@@ -326,5 +346,164 @@ struct CategoriesAndImportTests {
         let model = ItemImportViewModel(inventoryRepository: RecordingInventoryRepository(), categoryRepository: StubOrgRepository<ItemCategory>(), audit: nil)
         model.read(text: "Foo,Bar\n1,2\n", fileName: "x.csv")
         #expect(model.errorMessage != nil)
+    }
+}
+
+@MainActor
+struct StockCountViewModelTests {
+    private func makeModel(items: [InventoryItem]) -> StockCountViewModel {
+        StockCountViewModel(inventoryRepository: RecordingInventoryRepository(items),
+                            categoryRepository: StubOrgRepository<ItemCategory>([ItemCategory(id: "c1", name: "Bangles", sortOrder: 0)]),
+                            stock: AdjustingStock(), sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
+    }
+
+    @Test func scopeAllIncludesEveryItemAndScopeCategoryNarrowsIt() async {
+        let items = [item("1", "Bangle", stock: 20, category: "c1"), item("2", "Chain", stock: 2, category: "c2")]
+        let all = makeModel(items: items)
+        await all.start(scope: .all)
+        #expect(all.totalCount == 2)
+
+        let scoped = makeModel(items: items)
+        await scoped.start(scope: .category(id: "c1", name: "Bangles"))
+        #expect(scoped.totalCount == 1)
+        #expect(scoped.currentLine?.itemId == "1")
+    }
+
+    @Test func switchingEntryModePreservesAlreadyEnteredCounts() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20), item("2", "Chain", stock: 2)])
+        await model.start(scope: .all)
+        model.entryMode = .list
+        model.setCount(18, for: "1")
+        model.entryMode = .hero
+        #expect(model.visibleLines.first { $0.itemId == "1" }?.countedQty == 18)
+        model.entryMode = .list
+        #expect(model.visibleLines.first { $0.itemId == "1" }?.countedQty == 18)
+    }
+
+    @Test func varianceOnlyIncludesLinesThatDiffer() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20), item("2", "Chain", stock: 2)])
+        await model.start(scope: .all)
+        model.setCount(20, for: "1")
+        model.setCount(5, for: "2")
+        #expect(model.variance.map(\.itemId) == ["2"])
+        #expect(model.countedCount == 2)
+    }
+
+    @Test func finishFailureSetsErrorMessage() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20)])
+        await model.start(scope: .all)
+        model.setCount(15, for: "1")
+        let stock = AdjustingStock()
+        stock.fail = true
+        let failing = StockCountViewModel(inventoryRepository: RecordingInventoryRepository([item("1", "Bangle", stock: 20)]),
+                                          categoryRepository: StubOrgRepository<ItemCategory>(), stock: stock,
+                                          sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
+        await failing.start(scope: .all)
+        failing.setCount(15, for: "1")
+        let id = await failing.finish()
+        #expect(id == nil)
+        #expect(failing.errorMessage != nil)
+    }
+
+    @Test func countsStartBlankSoNothingIsCountedUntilEntered() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20), item("2", "Chain", stock: 2)])
+        await model.start(scope: .all)
+        #expect(model.countedCount == 0)
+        #expect(model.variance.isEmpty)
+        #expect(model.visibleLines.allSatisfy { $0.countedQty == nil })
+    }
+
+    @Test func settingNilClearsACountAndZeroIsARealCount() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20)])
+        await model.start(scope: .all)
+        model.setCount(0, for: "1")
+        #expect(model.countedCount == 1)
+        #expect(model.variance.map(\.itemId) == ["1"])
+        model.setCount(nil, for: "1")
+        #expect(model.countedCount == 0)
+        #expect(model.variance.isEmpty)
+    }
+
+    @Test func negativeCountsAreClampedToZero() async {
+        let model = makeModel(items: [item("1", "Bangle", stock: 20)])
+        await model.start(scope: .all)
+        model.setCount(-4, for: "1")
+        #expect(model.currentLine?.countedQty == 0)
+    }
+
+    @Test func finishLocksTheSessionAndReturnsItsIdWithoutAdjustingStock() async {
+        let stock = AdjustingStock()
+        let model = StockCountViewModel(inventoryRepository: RecordingInventoryRepository([item("1", "Bangle", stock: 20)]),
+                                        categoryRepository: StubOrgRepository<ItemCategory>(), stock: stock,
+                                        sessions: StubOrgRepository<StockCountSession>(), actorId: "u1")
+        await model.start(scope: .all)
+        model.setCount(15, for: "1")
+        let id = await model.finish()
+        #expect(id == model.session?.id)
+        #expect(model.session?.locked == true)
+        #expect(stock.finishCalls == 1)
+        #expect(stock.adjustCalls.isEmpty)
+        #expect(stock.lastAdjustment == nil)
+    }
+
+    @Test func finishWithoutAStartedSessionReturnsNil() async {
+        let model = makeModel(items: [])
+        #expect(await model.finish() == nil)
+    }
+}
+
+@MainActor
+struct StockCountReportViewModelTests {
+    private func makeModel(stock: AdjustingStock = AdjustingStock()) async -> (StockCountReportViewModel, AdjustingStock) {
+        let session = StockCountSession(number: 2, scope: .all,
+                                        lines: [StockCountLine(itemId: "a", itemName: "A", expectedQty: 10, countedQty: 10),
+                                                StockCountLine(itemId: "b", itemName: "B", expectedQty: 5, countedQty: 8),
+                                                StockCountLine(itemId: "c", itemName: "C", expectedQty: 3, countedQty: 1)],
+                                        startedBy: "u1", locked: true)
+        let model = StockCountReportViewModel(sessionId: session.id, sessions: StubOrgRepository<StockCountSession>([session]),
+                                              stock: stock, actorId: "u1")
+        await model.load()
+        return (model, stock)
+    }
+
+    @Test func loadShowsTheSavedSession() async {
+        let (model, _) = await makeModel()
+        #expect(model.session?.number == 2)
+        #expect(model.session?.pendingAdjustments.count == 2)
+    }
+
+    @Test func loadingAnUnknownSessionLeavesItEmpty() async {
+        let model = StockCountReportViewModel(sessionId: "nope", sessions: StubOrgRepository<StockCountSession>(),
+                                              stock: AdjustingStock(), actorId: "u1")
+        await model.load()
+        #expect(model.session == nil)
+    }
+
+    @Test func adjustingOneItemOnlyTouchesThatItem() async {
+        let (model, stock) = await makeModel()
+        await model.adjust(itemId: "b")
+        #expect(stock.adjustCalls == [["b"]])
+        #expect(model.session?.pendingAdjustments.map(\.itemId) == ["c"])
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func adjustAllClearsEveryPendingMismatch() async {
+        let (model, stock) = await makeModel()
+        await model.adjustAll()
+        #expect(stock.adjustCalls.count == 1)
+        #expect(stock.adjustCalls.first! == nil)
+        #expect(model.session?.pendingAdjustments.isEmpty == true)
+    }
+
+    @Test func adjustFailureSetsErrorAndKeepsLinesPending() async {
+        let stock = AdjustingStock()
+        let (model, _) = await makeModel(stock: stock)
+        stock.fail = true
+        await model.adjustAll()
+        #expect(model.errorMessage != nil)
+        #expect(model.session?.pendingAdjustments.count == 2)
+        stock.fail = false
+        await model.adjustAll()
+        #expect(model.errorMessage == nil)
     }
 }

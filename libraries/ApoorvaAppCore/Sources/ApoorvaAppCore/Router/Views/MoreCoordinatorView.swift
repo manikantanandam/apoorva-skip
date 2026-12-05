@@ -224,12 +224,16 @@ struct MoreCoordinatorView: View {
                 InventoryView(viewModel: viewModel,
                               onSelect: { item in coordinator.push(.stock(.inventory(.item(itemId: item.id)))) },
                               onAdd: canEdit ? { coordinator.push(.stock(.inventory(.add))) } : nil,
+                              canCount: canEdit,
                               onMenu: { menu in
                                   switch menu {
                                   case .categories: coordinator.push(.stock(.inventory(.categories)))
                                   case .bulkImport: coordinator.push(.stock(.inventory(.bulkImport)))
                                   case .reorder: coordinator.push(.stock(.reorder))
                                   case .suppliers: coordinator.push(.stock(.suppliers))
+                                  case .stockCount: coordinator.push(.stock(.inventory(.stockCount)))
+                                  case .stockCountHistory: coordinator.push(.stock(.inventory(.stockCountHistory)))
+                                  case .initialStock: coordinator.push(.stock(.inventory(.initialStock)))
                                   }
                               })
             }
@@ -264,6 +268,27 @@ struct MoreCoordinatorView: View {
             Retained(container.modulesContainer.makeItemImportViewModel()) { viewModel in
                 ItemImportView(viewModel: viewModel) { _ in coordinator.pop() }
             }
+        case .stockCount:
+            Retained(container.modulesContainer.makeStockCountViewModel(actorId: session.actorId)) { viewModel in
+                StockCountView(viewModel: viewModel) { sessionId in
+                    coordinator.path = [.stock(.inventory(.list)), .stock(.inventory(.stockCountReport(sessionId: sessionId)))]
+                }
+            }
+        case .stockCountHistory:
+            Retained(container.modulesContainer.makeStockCountHistoryViewModel()) { viewModel in
+                StockCountHistoryView(viewModel: viewModel) { sessionId in
+                    coordinator.push(.stock(.inventory(.stockCountReport(sessionId: sessionId))))
+                }
+            }
+        case .stockCountReport(let sessionId):
+            Retained(container.modulesContainer.makeStockCountReportViewModel(sessionId: sessionId, actorId: session.actorId)) { viewModel in
+                StockCountReportView(viewModel: viewModel)
+            }
+        case .initialStock:
+            InitialStockView(viewModel: container.modulesContainer.makeInitialStockViewModel(),
+                             onAddManually: { coordinator.push(.stock(.inventory(.add))) },
+                             onImported: { _ in coordinator.pop() },
+                             onSkip: { coordinator.pop() })
         }
     }
 

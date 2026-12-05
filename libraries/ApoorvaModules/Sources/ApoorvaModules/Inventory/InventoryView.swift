@@ -19,15 +19,17 @@ public struct InventoryView: View {
     @Bindable var viewModel: InventoryViewModel
     private let onSelect: (InventoryItem) -> Void
     private let onAdd: (() -> Void)?
+    private let canCount: Bool
     private let onMenu: (InventoryMenu) -> Void
 
-    public enum InventoryMenu: Sendable { case categories, bulkImport, reorder, suppliers }
+    public enum InventoryMenu: Sendable { case categories, bulkImport, reorder, suppliers, stockCount, stockCountHistory, initialStock }
 
     public init(viewModel: InventoryViewModel, onSelect: @escaping (InventoryItem) -> Void = { _ in },
-                onAdd: (() -> Void)? = nil, onMenu: @escaping (InventoryMenu) -> Void = { _ in }) {
+                onAdd: (() -> Void)? = nil, canCount: Bool = true, onMenu: @escaping (InventoryMenu) -> Void = { _ in }) {
         self.viewModel = viewModel
         self.onSelect = onSelect
         self.onAdd = onAdd
+        self.canCount = canCount
         self.onMenu = onMenu
     }
 
@@ -77,6 +79,9 @@ public struct InventoryView: View {
                     Button("Import from CSV") { onMenu(.bulkImport) }
                     Button("Reorder low stock") { onMenu(.reorder) }
                     Button("Suppliers") { onMenu(.suppliers) }
+                    Button("Stock count") { onMenu(.stockCount) }
+                    Button("Set initial stock") { onMenu(.initialStock) }
+                    Button("Stock count history") { onMenu(.stockCountHistory) }
                 } label: {
                     ManiSwiftUIComponents.IconView(.more, size: 18, color: theme.base.text)
                 }
@@ -139,7 +144,7 @@ public struct InventoryItemView: View {
                 ProgressView()
             }
         } bottom: {
-            if canEdit && viewModel.item != nil { ManiButton("Adjust stock", action: onAdjust) }
+            if viewModel.item != nil { ManiButton("Adjust stock", action: onAdjust) }
         }
         .navigationTitle(viewModel.item?.name ?? "Item")
         .navigationBarTitleDisplayMode(.inline)
