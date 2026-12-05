@@ -76,9 +76,13 @@ jobs:
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build release APK
+      # Pull requests build debug (no R8, line-table debug info) to catch Android compile errors faster;
+      # pushes to main and manual runs build the full release APK.
+      - name: Build APK
         working-directory: app
-        run: skip export -v --android --no-ios --release --arch aarch64 -d "$RUNNER_TEMP/export"
+        env:
+          BUILD_ARGS: ${{ github.event_name == 'pull_request' && '--debug --debug-info line-tables' || '--release' }}
+        run: skip export -v --android --no-ios $BUILD_ARGS --arch aarch64 -d "$RUNNER_TEMP/export"
 
       # TEMPORARY: diagnose the SkipFirebaseCore static/dynamic linking error.
       - name: Dump export diagnostics
