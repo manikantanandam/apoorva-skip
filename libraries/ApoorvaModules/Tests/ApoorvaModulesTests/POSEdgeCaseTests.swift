@@ -134,7 +134,9 @@ struct CheckoutEdgeCaseTests {
     }
 
     @Test func creditWithACustomerSettles() async {
-        let (vm, sales) = makeSUT(total: 100, customer: "9")
+        let sales = ThrowingSaleRepository()
+        sales.failConfirm = false
+        let (vm, _) = makeSUT(total: 100, customer: "9", sales: sales)
         vm.amountTexts[.credit] = "100"
         #expect(!vm.creditNeedsCustomer)
         let sale = await vm.confirmSale()
@@ -151,7 +153,9 @@ struct CheckoutEdgeCaseTests {
     }
 
     @Test func walkInNameAndStaffFallbackWithoutASession() async {
-        let (vm, _) = makeSUT(total: 100)
+        let sales = ThrowingSaleRepository()
+        sales.failConfirm = false
+        let (vm, _) = makeSUT(total: 100, sales: sales)
         let sale = await vm.confirmSale()
         #expect(sale?.customerName == "Walk-in")
         #expect(sale?.billNumber == nil)
