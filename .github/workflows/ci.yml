@@ -13,8 +13,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Fast gate: module detection, tests, Sonar and UI tests only run once lint passes.
+  # Keep the SwiftLint version in step with `brew install swiftlint` (scripts/install-tools.sh).
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Run SwiftLint
+        run: swiftlint lint --strict --config .swiftlint.yml
+
   detect-modules:
     name: Detect Testable Modules
+    needs: lint
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -250,6 +266,7 @@ jobs:
   # To verify them on a branch first, run the "UI Tests" workflow manually (ui-tests.yml).
   ui-tests:
     name: UI Tests
+    needs: lint
     if: github.event_name == 'push'
     uses: ./.github/workflows/ui-tests.yml
     secrets: inherit
