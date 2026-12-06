@@ -52,17 +52,12 @@ jobs:
           java-version: "17"
           cache: gradle # ~/.gradle caches and wrappers, keyed on the Gradle files
 
-      # Same cache key as android-apk.yml, so both workflows share entries.
-      - name: Cache SwiftPM sources and Android SDK
+      # Same key as android-apk.yml, so both workflows share the entry.
+      - name: Cache Android SDK
         uses: actions/cache@v4
         with:
-          path: |
-            ~/Library/Caches/org.swift.swiftpm
-            ~/Library/org.swift.swiftpm
-            ~/Library/Android/sdk
-          key: android-deps-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved', 'libraries/**/Package.swift') }}
-          restore-keys: |
-            android-deps-${{ runner.os }}-
+          path: ~/Library/Android/sdk
+          key: android-sdk-${{ runner.os }}-v1
 
       - name: Install Skip and Android SDK
         run: |
