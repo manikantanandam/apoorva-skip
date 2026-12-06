@@ -10,6 +10,9 @@ import SwiftUI
 import ApoorvaModels
 import ApoorvaRepository
 import ApoorvaServices
+import ManiLogger
+
+private let logger = AppLogger(category: .ui)
 
 /// Checkout (design 42) and UPI (44) share this state.
 @MainActor
@@ -27,6 +30,8 @@ public class CheckoutViewModel {
     public var roundOffEnabled: Bool
     public var isProcessing: Bool = false
     public var errorMessage: String?
+    /// Set when the sale was saved but its stock/dues effects failed; the bill itself is not lost.
+    public var effectsWarning: String?
 
     // Kept for existing call sites.
     public var overallDiscountPercent: Double { cart.discountPercent ?? (subtotal > 0 ? cart.flatDiscount / subtotal * 100 : 0) }
@@ -203,7 +208,12 @@ public class CheckoutViewModel {
             try await performanceMonitoringService.measure("save_bill") {
                 try await saleRepository.confirmSale(sale, heldBillId: heldBillId)
                 // Stock out and credit dues; a failure here mustn't lose the confirmed sale.
-                try? await lifecycle?.recordEffects(of: sale, by: staffId)
+                do {
+                    try await lifecycle?.recordEffects(of: sale, by: staffId)
+                } catch {
+                    logger.error("recordEffects failed for sale \(sale.id): \(error.localizedDescription)")
+                    effectsWarning = "Bill saved, but stock or customer dues didn't update. Please check them."
+                }
             }
             await session?.refreshPlanUsage()
             let modes = activeModes.map(\.title).sorted().joined(separator: "+")

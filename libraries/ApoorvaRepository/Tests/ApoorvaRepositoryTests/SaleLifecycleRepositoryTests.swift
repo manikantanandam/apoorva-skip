@@ -119,6 +119,64 @@ struct SaleLifecycleRepositoryTests {
         #expect(sut.customers.customers["9"]?.dueBalance == 20)
     }
 
+    private func custom(items: [SaleItem], phone: String = "9", payments: [PaymentMode: Double]) -> Sale {
+        let total = payments.values.reduce(0, +)
+        return Sale(id: "s1", staffId: "u1", customerPhone: phone, customerName: "Asha", items: items,
+                    subtotal: total, overallDiscountPercent: 0, overallDiscountAmount: 0, roundOff: 0, netPayable: total,
+                    payments: payments, timestamp: Date(), source: "POS", status: "Completed", whatsappStatus: "unsent")
+    }
+
+    private func lineItem(_ id: String, qty: Int) -> SaleItem {
+        SaleItem(categoryId: id, categoryName: id, qty: qty, stickerPrice: 10, finalPrice: 10, discountType: .percentage)
+    }
+
+    @Test func creditSaleWithoutACustomerIsRejectedBeforeAnyWrite() async throws {
+        let sut = try makeSUT()
+        let bill = custom(items: [lineItem("pen", qty: 3)], phone: "", payments: [.cash: 10, .credit: 20])
+        await #expect(throws: SaleLifecycleError.creditNeedsCustomer) {
+            try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        }
+        #expect(sut.inventory.items["pen"]?.currentStock == 10)
+        #expect(try await sut.movements.all().isEmpty)
+        #expect(try await sut.ledger.all().isEmpty)
+    }
+
+    @Test func cashSaleWithoutACustomerStillTakesStock() async throws {
+        let sut = try makeSUT()
+        let bill = custom(items: [lineItem("pen", qty: 2)], phone: "", payments: [.cash: 20])
+        try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        #expect(sut.inventory.items["pen"]?.currentStock == 8)
+        #expect(try await sut.ledger.all().isEmpty)
+    }
+
+    @Test func customAndPackageLinesAreNotStocked() async throws {
+        let sut = try makeSUT()
+        let bill = custom(items: [lineItem("custom-1", qty: 2), lineItem("package:p1", qty: 1), lineItem("pen", qty: 1)],
+                          payments: [.cash: 40])
+        try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        #expect(try await sut.movements.all().map(\.itemId) == ["pen"])
+        #expect(sut.inventory.items["pen"]?.currentStock == 9)
+    }
+
+    @Test func unknownItemGetsNoMovement() async throws {
+        let sut = try makeSUT()
+        let bill = custom(items: [lineItem("ghost", qty: 4), lineItem("pen", qty: 1)], payments: [.cash: 50])
+        try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        #expect(try await sut.movements.all().map(\.itemId) == ["pen"])
+    }
+
+    @Test func multiLineSaleWithSplitPaymentMovesEachItemAndOnlyCreditIsDue() async throws {
+        let sut = try makeSUT()
+        sut.inventory.items["pad"] = InventoryItem(id: "pad", name: "Pad", currentStock: 5)
+        let bill = custom(items: [lineItem("pen", qty: 3), lineItem("pad", qty: 2)], payments: [.cash: 30, .upi: 10, .credit: 10])
+        try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        #expect(sut.inventory.items["pen"]?.currentStock == 7)
+        #expect(sut.inventory.items["pad"]?.currentStock == 3)
+        #expect(try await sut.movements.all().count == 2)
+        #expect(try await sut.ledger.all().map(\.amount) == [10])
+        #expect(sut.customers.customers["9"]?.dueBalance == 10)
+    }
+
     @Test func cancellingReversesStockAndDue() async throws {
         let sut = try makeSUT()
         let bill = sale(qty: 3, credit: 20)

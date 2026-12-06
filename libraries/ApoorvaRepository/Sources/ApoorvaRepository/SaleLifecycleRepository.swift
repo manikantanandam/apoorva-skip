@@ -9,11 +9,13 @@ import ApoorvaModels
 public enum SaleLifecycleError: Error, LocalizedError, Equatable {
     case notFound
     case alreadyCancelled
+    case creditNeedsCustomer
 
     public var errorDescription: String? {
         switch self {
         case .notFound: "This bill couldn't be found."
         case .alreadyCancelled: "This bill is already cancelled."
+        case .creditNeedsCustomer: "A credit sale needs a customer."
         }
     }
 }
@@ -53,6 +55,8 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
     }
 
     public func recordEffects(of sale: Sale, by actorId: String) async throws {
+        // Checked before any write so a bad sale never leaves stock moved without its due.
+        if (sale.payments[.credit] ?? 0) > 0 && sale.customerPhone.isEmpty { throw SaleLifecycleError.creditNeedsCustomer }
         let direction: Double = sale.isReturn ? 1 : -1
         let reason: StockMovementReason = sale.isReturn ? .customerReturn : .sale
         try await moveStock(for: sale.items.map { ($0.categoryId, $0.categoryName, Double($0.qty) * direction) },
@@ -126,9 +130,10 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
         var movements: [StockMovement] = []
         // Quick items ("custom-…") and packages ("package:…") aren't stocked.
         for line in lines where line.delta != 0 && !line.id.hasPrefix("custom-") && !line.id.hasPrefix("package:") {
+            // An unknown item has no stock to move, so it gets no movement either.
+            guard var item = items.first(where: { $0.id == line.id }) else { continue }
             movements.append(StockMovement(itemId: line.id, itemName: line.name, delta: line.delta, reason: reason,
                                            refId: refId, createdBy: actorId))
-            guard var item = items.first(where: { $0.id == line.id }) else { continue }
             item.currentStock += Int(line.delta.rounded())
             if reason == .sale { item.lastSoldDate = Date() }
             item.updatedAt = Date()
