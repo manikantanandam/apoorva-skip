@@ -42,6 +42,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle # ~/.gradle caches and wrappers, keyed on the Gradle files
+
+      # Restored before `skip android sdk install`, which then has little to download.
+      # Bump the v1 suffix to force a fresh SDK. SwiftPM sources are not cached yet (#253).
+      - name: Cache Android SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Android/sdk
+          key: android-sdk-${{ runner.os }}-v1
 
       - name: Install Skip and Android SDK
         run: |

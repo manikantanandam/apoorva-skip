@@ -50,6 +50,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle # ~/.gradle caches and wrappers, keyed on the Gradle files
+
+      # Same key as android-apk.yml, so both workflows share the entry.
+      - name: Cache Android SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Android/sdk
+          key: android-sdk-${{ runner.os }}-v1
 
       - name: Install Skip and Android SDK
         run: |
