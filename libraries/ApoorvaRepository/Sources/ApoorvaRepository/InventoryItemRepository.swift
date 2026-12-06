@@ -28,14 +28,13 @@ public extension InventoryItemRepositoryProtocol {
     func pendingWriteCount() async -> Int { 0 }
 }
 
-
 public final actor InventoryItemRepository: InventoryItemRepositoryProtocol {
 
     let storage: InventoryItemLocalStorageProtocol
     let service: InventoryItemServiceProtocol
     let userRepository: UserRepositoryProtocol
     let syncStorage: SyncStorage
-    
+
     public init(storage: InventoryItemLocalStorageProtocol,
                 service: InventoryItemServiceProtocol,
                 userRepository: UserRepositoryProtocol,
@@ -45,11 +44,11 @@ public final actor InventoryItemRepository: InventoryItemRepositoryProtocol {
         self.userRepository = userRepository
         self.syncStorage = syncStorage
     }
-    
+
     public func getInventoryItems() async throws -> [InventoryItem] {
         try await storage.getInventoryItems()
     }
-    
+
     public func saveInventoryItem(item: InventoryItem) async throws {
         try await storage.saveInventoryItem(item: item)
         try await pushRemote(item)
@@ -92,12 +91,12 @@ public final actor InventoryItemRepository: InventoryItemRepositoryProtocol {
         guard let orgId = user.selectedOrganization?.orgId else {
             return
         }
-        
+
         let items: [InventoryItem]
-        
+
         let lastUpdatedDate = try? await syncStorage.getLastSyncTimestamp(for: InventoryItem.table.name)
         logger.debug("Last updated date \(lastUpdatedDate)")
-        
+
         if let lastUpdatedDate, !force {
             logger.debug("Fetching inventory items since\(Date(timeIntervalSince1970: lastUpdatedDate)) for \(orgId)")
             items = try await service.getInventoryItems(since: SyncCursor.queryStart(from: lastUpdatedDate), for: orgId)

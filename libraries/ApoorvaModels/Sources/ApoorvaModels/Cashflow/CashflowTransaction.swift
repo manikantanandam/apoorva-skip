@@ -16,18 +16,18 @@ public struct CashflowTransaction: Identifiable, Codable, Hashable, Sendable {
     public var updatedAt: Date
     public var timestampInMs: TimeInterval
     public var updatedAtInMs: TimeInterval
-    
+
     public enum TransactionType: String, Codable, Sendable {
         case credit
         case debit
         case unknown
     }
-    
+
     public enum PaymentMode: String, Codable, Sendable {
         case cash
         case upi
         case unknown
-        
+
         public var accountId: String {
             switch self {
             case .cash:
@@ -41,7 +41,7 @@ public struct CashflowTransaction: Identifiable, Codable, Hashable, Sendable {
             }
         }
     }
-    
+
     enum CodingKeys: CodingKey {
         case id
         case timestamp
@@ -59,7 +59,7 @@ public struct CashflowTransaction: Identifiable, Codable, Hashable, Sendable {
         case timestampInMs
         case updatedAtInMs
     }
-    
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
@@ -80,7 +80,7 @@ public struct CashflowTransaction: Identifiable, Codable, Hashable, Sendable {
         self.timestampInMs = try container.decodeIfPresent(TimeInterval.self, forKey: .timestampInMs) ?? 0
         self.updatedAtInMs = try container.decodeIfPresent(TimeInterval.self, forKey: .updatedAtInMs) ?? 0
     }
-    
+
     public init(id: String = UUID().uuidString,
                 timestamp: Date,
                 particulars: String,
@@ -119,11 +119,11 @@ extension CashflowTransaction: Comparable {
     public static func == (lhs: borrowing CashflowTransaction, rhs: borrowing CashflowTransaction) -> Bool {
         return lhs.id == rhs.id
     }
-    
+
     public static func < (lhs: CashflowTransaction, rhs: CashflowTransaction) -> Bool {
         return lhs.timestamp < rhs.timestamp
     }
-    
+
     public static func > (lhs: CashflowTransaction, rhs: CashflowTransaction) -> Bool {
         return lhs.timestamp > rhs.timestamp
     }

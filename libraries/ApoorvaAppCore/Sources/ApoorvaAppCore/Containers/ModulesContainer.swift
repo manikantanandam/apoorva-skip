@@ -167,7 +167,7 @@ public class ModulesContainer {
             cashReceived: cashReceived
         )
     }
-    
+
     public func makeProfileViewModel() -> ProfileViewModel {
         return ProfileViewModel(
             userRepository: repositoryContainer.userRepository,
@@ -209,7 +209,7 @@ public class ModulesContainer {
             userRepository: repositoryContainer.userRepository
         )
     }
-    
+
     // MARK: - Stock (73–82)
 
     public func makeInventoryViewModel() -> InventoryViewModel {
@@ -480,7 +480,7 @@ public class ModulesContainer {
             repository: repositoryContainer.cashflowRepository
         )
     }
-    
+
     public func makeDailyCashflowViewModel(selectedDate: Date? = nil) -> DailyCashFlowViewModel {
         return DailyCashFlowViewModel(
             repository: repositoryContainer.dailyCashflowRepository,
@@ -490,7 +490,7 @@ public class ModulesContainer {
             selectedDate: selectedDate
         )
     }
-    
+
     public func makeDailyCashflowListViewModel() -> DailyCashFlowListViewModel {
         return DailyCashFlowListViewModel(
             repository: repositoryContainer.dailyCashflowRepository,
@@ -499,7 +499,7 @@ public class ModulesContainer {
             cashflowRepository: repositoryContainer.cashflowRepository
         )
     }
-    
+
     public func makeAddUpdateDailyCashflowViewModel(existingSummary: DailyCashflowSummary?, date: Date) -> AddUpdateDailyCashflowSummaryViewModel {
         return AddUpdateDailyCashflowSummaryViewModel(
             repository: repositoryContainer.dailyCashflowRepository,
@@ -510,7 +510,7 @@ public class ModulesContainer {
             date: date
         )
     }
-    
+
     public func makeAddUpdateCashflowTransactionViewModel(existingTransaction: CashflowTransaction?,
                                                           defaultDate: Date) -> AddUpdateCashflowTransactionViewModel {
         return AddUpdateCashflowTransactionViewModel(

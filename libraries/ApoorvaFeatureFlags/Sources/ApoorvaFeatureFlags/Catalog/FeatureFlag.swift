@@ -26,20 +26,6 @@ struct FeatureFlag<Value: Decodable & Sendable>: Sendable {
     let kind: FeatureFlagValueKind
     let defaultValue: Value
     let remoteConfigDefaultValue: FeatureFlagValue
-
-    init(
-        key: String,
-        title: String,
-        kind: FeatureFlagValueKind,
-        defaultValue: Value,
-        remoteConfigDefaultValue: FeatureFlagValue
-    ) {
-        self.key = key
-        self.title = title
-        self.kind = kind
-        self.defaultValue = defaultValue
-        self.remoteConfigDefaultValue = remoteConfigDefaultValue
-    }
 }
 
 extension FeatureFlag where Value == String {

@@ -7,24 +7,24 @@ public struct AddUpdateDailyCashflowSummaryView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.maniTheme) var theme
     @Bindable var viewModel: AddUpdateDailyCashflowSummaryViewModel
-    
+
     // 1. ADD SHEET STATE
-    @State var activeTransactionSheet: TransactionSheetAction? = nil
-    @State var transactionToEdit: CashflowTransaction? = nil
-    
+    @State var activeTransactionSheet: TransactionSheetAction?
+    @State var transactionToEdit: CashflowTransaction?
+
     var makeAddUpdateTransactionViewModel: (Date, CashflowTransaction?) -> AddUpdateCashflowTransactionViewModel
-    
+
     public init(viewModel: AddUpdateDailyCashflowSummaryViewModel,
                 makeAddUpdateTransactionViewModel: @escaping (Date, CashflowTransaction?) -> AddUpdateCashflowTransactionViewModel) {
         self.viewModel = viewModel
         self.makeAddUpdateTransactionViewModel = makeAddUpdateTransactionViewModel
     }
-    
+
     public var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    
+
                     // MARK: - Date Section
                     ModernFormCard(title: "Summary Date") {
                         HStack {
@@ -42,7 +42,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
                             Spacer()
                         }
                     }
-                    
+
                     // MARK: - Opening Balances
                     if !viewModel.accounts.isEmpty {
                         ModernFormCard(title: "Opening Balance") {
@@ -58,7 +58,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
                                 }
                             }
                         }
-                        
+
                         ModernFormCard(title: "Day Transactions (\(viewModel.dayTransactions.count))") {
                             if viewModel.dayTransactions.isEmpty {
                                 Text("No transactions recorded for this date.")
@@ -83,7 +83,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
                                 }
                             }
                         }
-                        
+
                         // MARK: - Closing Balances
                         ModernFormCard(title: "Closing Balance") {
                             VStack(spacing: 12) {
@@ -104,7 +104,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
                         ProgressView("Loading accounts...")
                             .padding()
                     }
-                    
+
                     // MARK: - Error Message
                     if let error = viewModel.errorMessage {
                         ManiNote(error, kind: .error)
@@ -151,7 +151,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
             }
         }
     }
-    
+
     // MARK: - Binding Helpers
     private func bindingForOpening(accountId: String) -> Binding<String> {
         Binding<String>(
@@ -159,7 +159,7 @@ public struct AddUpdateDailyCashflowSummaryView: View {
             set: { viewModel.openingBalanceInputs[accountId] = $0 }
         )
     }
-    
+
     private func bindingForClosing(accountId: String) -> Binding<String> {
             Binding<String>(
                 get: { viewModel.closingBalanceInputs[accountId] ?? "" },

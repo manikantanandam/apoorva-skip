@@ -83,18 +83,18 @@ public class UserService: UserServiceProtocol {
     private let store: FirestoreStoring
     private let authService: AuthServicing
     private var sessionTask: Task<Void, Never>?
-    
+
     // The stream consumed by AppCoordinator
     public let userSessionStream: AsyncStream<AppUser?>
     private let sessionContinuation: AsyncStream<AppUser?>.Continuation
-    
+
     public private(set) var currentUser: AppUser?
-    
+
     // 1. Dependency Injection (Replaces the Singleton)
     public init(authService: AuthServicing, store: FirestoreStoring = FirebaseFirestoreStore()) {
         self.authService = authService
         self.store = store
-        
+
         let (stream, continuation) = AsyncStream.makeStream(
             of: AppUser?.self,
             bufferingPolicy: .bufferingOldest(1)
@@ -104,11 +104,11 @@ public class UserService: UserServiceProtocol {
         logger.debug("Started listening for auth")
         startListeningToAuth()
     }
-    
+
     private func startListeningToAuth() {
         sessionTask = Task { [weak self] in
             guard let self else { return }
-            
+
             // 2. Listen to the base Firebase state from AuthService
             for await partialUser in self.authService.currentUserStream {
                 if let uid = partialUser?.id {
@@ -130,15 +130,15 @@ public class UserService: UserServiceProtocol {
             }
         }
     }
-    
+
     deinit {
         sessionTask?.cancel()
     }
-    
+
     enum AuthError: Error, LocalizedError {
         case noUserLoggedIn
         case userDocumentNotFound
-        
+
         var errorDescription: String? {
             switch self {
             case .noUserLoggedIn: return "No user is currently logged in."
@@ -146,10 +146,10 @@ public class UserService: UserServiceProtocol {
             }
         }
     }
-    
+
     // 4. Accept UID directly to avoid calling Auth.auth() redundantly
     public func fetchUserProfile(uid: String) async throws -> AppUser {
-        
+
         do {
             guard let doc = try await store.getDocument(path: "\(String.users)/\(uid)") else {
                 logger.warning("User document does not exist in Firestore for UID:\(uid)")
@@ -157,14 +157,14 @@ public class UserService: UserServiceProtocol {
             }
 
             return try Firestore.Decoder().decode(AppUser.self, from: doc.data)
-            
+
         } catch {
             // Keep your existing detailed catch blocks here
             logger.error("User decode error:\(error)")
             throw error
         }
     }
-    
+
     public func updateSelectedOrganization(
         for user: AppUser,
         organization: OrganizationSnapshot
@@ -176,7 +176,7 @@ public class UserService: UserServiceProtocol {
                 "selectedOrganization": encodedOrg,
                 "updatedTimestamp": Date().timeIntervalSince1970
             ], path: "\(String.users)/\(user.id)")
-            
+
         } catch {
             logger.error("User update error:\(error)")
             throw error

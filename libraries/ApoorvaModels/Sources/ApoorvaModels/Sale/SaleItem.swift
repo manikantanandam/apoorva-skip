@@ -96,13 +96,13 @@ public struct SaleItem: Codable, Sendable, Identifiable {
             self.unit = try? container.decodeIfPresent(String.self, forKey: .unit)
             self.variant = try? container.decodeIfPresent(String.self, forKey: .variant)
         }
-    
+
     // MARK: - Computed Properties
     public var discountPercent: Double {
         if stickerPrice == 0 { return 0.0 }
         return ((stickerPrice - finalPrice) / stickerPrice) * 100
     }
-    
+
     public var unitDiscountAmount: Double {
         return stickerPrice - finalPrice
     }

@@ -19,7 +19,7 @@ public enum ApoorvaColor {
     case buttonTextColor
     case textColor
     case iconColor
-    
+
     public var color: Color {
         switch self {
         case .systemBackGround:

@@ -102,7 +102,7 @@ public struct Customer: Codable, Sendable, Identifiable, Hashable {
         try container.encodeIfPresent(notes, forKey: .notes)
         try container.encode(whatsappReceipts, forKey: .whatsappReceipts)
     }
-    
+
     public var tenure: String {
         let now = Date()
         let createdAt = Date(timeIntervalSince1970: createdAt)
@@ -110,7 +110,7 @@ public struct Customer: Codable, Sendable, Identifiable, Hashable {
         // Compare calendar days, not elapsed seconds, so a DST change doesn't drop a day.
         let components = calendar.dateComponents([.day], from: calendar.startOfDay(for: createdAt), to: calendar.startOfDay(for: now))
         let days = components.day ?? 0
-        
+
         if days < 30 {
             return days == 0 ? "Joined Today" : "Customer for \(days) days"
         } else if days < 365 {
@@ -132,14 +132,13 @@ extension Customer: Comparable {
     }
 }
 
-
 public extension Array where Element == Customer {
     var vcfString: String {
         var vcfString = ""
-        
+
         for customer in self {
             let fullName = "\(customer.name) Apoorva Customer"
-            
+
             vcfString += """
                     BEGIN:VCARD
                     VERSION:3.0
@@ -151,14 +150,14 @@ public extension Array where Element == Customer {
         }
         return vcfString
     }
-    
+
     var csvString: String {
         var csvString = "Name,Phone\n"
-        
+
         for customer in self {
             // Wraps the name in quotes if it contains a comma to prevent CSV column breaking
             let escapedName = customer.name.contains(",") ? "\"\(customer.name) Apoorva Customer\"" : customer.name
-            
+
             // Appends the name and phone properties from Customer.swift
             csvString += "\(escapedName),\(customer.phone)\n"
         }

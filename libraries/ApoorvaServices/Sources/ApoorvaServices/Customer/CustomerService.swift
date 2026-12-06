@@ -24,7 +24,6 @@ public extension CustomerServiceProtocol {
     func pendingWriteCount(for orgId: String) async throws -> Int { 0 }
 }
 
-
 public final class CustomerService: CustomerServiceProtocol {
 
     private let store: FirestoreStoring

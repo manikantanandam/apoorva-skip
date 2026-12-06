@@ -3,7 +3,7 @@ import ApoorvaUtilities
 
 public struct InventoryItem: Codable, Sendable, Identifiable {
     public var id: String
-    
+
     public var name: String
     public var currentStock: Int
     public var billMachineNumber: Int
@@ -77,22 +77,22 @@ public struct InventoryItem: Codable, Sendable, Identifiable {
     public var isLowStock: Bool {
         currentStock <= (lowStockThreshold ?? 5)
     }
-    
+
     // 3. The Bulletproof Decoder
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        
+
         // Strings
         self.id = (try? container.decodeIfPresent(String.self, forKey: .id)) ?? ""
         self.name = (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "Unknown Category"
         // Numbers
         self.currentStock = (try? container.decodeIfPresent(Int.self, forKey: .currentStock)) ?? 0
         self.billMachineNumber = (try? container.decodeIfPresent(Int.self, forKey: .billMachineNumber)) ?? 0
-        
+
         // Booleans
         self.isHotkey = (try? container.decodeIfPresent(Bool.self, forKey: .isHotkey)) ?? false
         self.isDeleted = (try? container.decodeIfPresent(Bool.self, forKey: .isDeleted)) ?? false
-        
+
         // Dates (If legacy Dart saved these as strings, the 'try?' safely ignores the crash and sets them to nil)
         self.lastSoldDate = try? container.decodeIfPresent(Date.self, forKey: .lastSoldDate)
         self.updatedAt = try? container.decodeIfPresent(Date.self, forKey: .updatedAt)
@@ -121,12 +121,11 @@ public extension InventoryItem {
     var lastSoldDateString: String {
         lastSoldDate?.formatted(date: .abbreviated, time: .shortened) ?? "Not Available"
     }
-    
+
     var updatedAtString: String {
         updatedAt?.formatted(date: .abbreviated, time: .shortened) ?? "Not Available"
     }
 }
-
 
 public extension Array where Element == InventoryItem {
     mutating func sortByName(type: SortType) {
@@ -137,7 +136,7 @@ public extension Array where Element == InventoryItem {
             sort(by: { $0.name.lowercased() < $1.name.lowercased() })
         }
     }
-    
+
     mutating func sortByStockLevel(type: SortType) {
         switch type {
         case .ascending:
@@ -146,7 +145,7 @@ public extension Array where Element == InventoryItem {
             sort(by: { $0.currentStock < $1.currentStock })
         }
     }
-    
+
     mutating func sortByLastSoldDate(type: SortType) {
         switch type {
         case .ascending:
@@ -163,7 +162,7 @@ public extension Array where Element == InventoryItem {
             }
         }
     }
-    
+
     mutating func sortByUpdatedAt(type: SortType) {
         switch type {
         case .ascending:
@@ -180,7 +179,7 @@ public extension Array where Element == InventoryItem {
             }
         }
     }
-    
+
     var hotItems: [InventoryItem] {
         filter { $0.isHotkey }
     }

@@ -5,11 +5,11 @@ public struct AppUserSnapshot: Codable, Sendable {
     public let name: String
     public let email: String
     public let orgRole: String
-    
+
     public enum CodingKeys: String, CodingKey {
         case uid, name, email, orgRole
     }
-    
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.uid = try container.decode(String.self, forKey: .uid)
@@ -51,17 +51,17 @@ public struct AppUser: Codable, Sendable {
              updatedTimestamp,
              orgMembership
     }
-    
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        
+
         self.id = (try? container.decodeIfPresent(String.self, forKey: .id)) ?? UUID().uuidString
         self.name = (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "Unknown User"
         self.email = (try? container.decodeIfPresent(String.self, forKey: .email)) ?? ""
         self.role = (try? container.decodeIfPresent(AppUserRole.self, forKey: .role)) ?? .standard
         self.status = (try? container.decodeIfPresent(String.self, forKey: .status)) ?? "Active"
         self.assignedOrgs = (try? container.decodeIfPresent([OrganizationSnapshot].self, forKey: .assignedOrgs)) ?? []
-        
+
         // --- BULLETPROOF DATE DECODING ---
         if let standardDate = try? container.decodeIfPresent(Date.self, forKey: .createdAt) {
             // 1. Success: It was a true Firestore Timestamp
@@ -70,19 +70,19 @@ public struct AppUser: Codable, Sendable {
             // 2. Fallback: It was saved as a String (like your screenshot)
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
-            
+
             // Matches: "31 March 2026 at 19:53:12 UTC+05:30"
             formatter.dateFormat = "dd MMMM yyyy 'at' HH:mm:ss 'UTC'ZZZZZ"
-            
+
             // Fix the missing leading zero in the timezone for safe parsing
             let cleanString = dateString.replacingOccurrences(of: "UTC+5:", with: "UTC+05:")
-            
+
             self.createdAt = formatter.date(from: cleanString) ?? Date()
         } else {
             // 3. Absolute fallback
             self.createdAt = Date()
         }
-        
+
         self.updatedAt = (try? container.decodeIfPresent(Date.self, forKey: .updatedAt)) ?? Date()
         self.isDeleted = (try? container.decodeIfPresent(Bool.self, forKey: .isDeleted)) ?? false
         self.selectedOrganization = try? container.decodeIfPresent(OrganizationSnapshot.self, forKey: .selectedOrganization)
@@ -90,7 +90,7 @@ public struct AppUser: Codable, Sendable {
         self.updatedTimestamp = (try? container.decodeIfPresent(TimeInterval.self, forKey: .updatedTimestamp)) ?? 0
         self.orgMembership = (try? container.decodeIfPresent([String: OrgMembership].self, forKey: .orgMembership)) ?? [:]
     }
-    
+
     public init(id: String,
                 name: String,
                 email: String,
@@ -119,7 +119,6 @@ public struct AppUser: Codable, Sendable {
         self.updatedTimestamp = updatedTimestamp
     }
 }
-
 
 public extension AppUser {
     var imageURL: URL? {

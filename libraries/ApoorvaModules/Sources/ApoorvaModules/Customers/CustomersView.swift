@@ -199,7 +199,7 @@ struct ShareSheet: View {
 // 5. Lightweight UIViewControllerRepresentable helper to bring up the iOS Native Share UI
 struct ShareSheet: UIViewControllerRepresentable {
     var activityItems: [Any]
-    var applicationActivities: [UIActivity]? = nil
+    var applicationActivities: [UIActivity]?
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: applicationActivities)

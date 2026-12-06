@@ -10,14 +10,14 @@ private let logger = AppLogger(category: .ui)
 enum TransactionSheetAction: Identifiable {
     case add
     case edit(CashflowTransaction)
-    
+
     var id: String {
         switch self {
         case .add: return "add"
         case .edit(let tx): return tx.id
         }
     }
-    
+
     var transaction: CashflowTransaction? {
         if case .edit(let tx) = self { return tx }
         return nil
@@ -26,7 +26,7 @@ enum TransactionSheetAction: Identifiable {
 
 enum SummarySheetAction: Identifiable {
     case present(Date, DailyCashflowSummary?)
-    
+
     var id: String {
         switch self {
         case .present(let date, let summary):
@@ -39,23 +39,23 @@ public struct DailyCashFlowView: View {
     @Environment(\.maniTheme) var theme
 
     @Bindable var viewModel: DailyCashFlowViewModel
-    
+
     // Summary Sheet State
-    @State var activeSummarySheet: SummarySheetAction? = nil
-    
+    @State var activeSummarySheet: SummarySheetAction?
+
     // Transaction Sheet State
-    @State var activeTransactionSheet: TransactionSheetAction? = nil
-    
+    @State var activeTransactionSheet: TransactionSheetAction?
+
     var makeAddUpdateSummaryViewModel: (Date, DailyCashflowSummary?) -> AddUpdateDailyCashflowSummaryViewModel
-    
+
     // A closure to inject your Add/Update Transaction View from the ModulesContainer
     var makeAddUpdateTransactionView: (Date, CashflowTransaction?) -> AddUpdateCashflowTransactionViewModel
-    
+
     private let columns = [
         GridItem(.flexible()),
         GridItem(.flexible())
     ]
-    
+
     public init(viewModel: DailyCashFlowViewModel,
                 makeAddUpdateSummaryViewModel: @escaping (Date, DailyCashflowSummary?) -> AddUpdateDailyCashflowSummaryViewModel,
                 makeAddUpdateTransactionViewModel: @escaping (Date, CashflowTransaction?) -> AddUpdateCashflowTransactionViewModel) {
@@ -63,7 +63,7 @@ public struct DailyCashFlowView: View {
         self.makeAddUpdateSummaryViewModel = makeAddUpdateSummaryViewModel
         self.makeAddUpdateTransactionView = makeAddUpdateTransactionViewModel
     }
-    
+
     public var body: some View {
         VStack(spacing: 0) {
             // MARK: - Modern Date Navigator
@@ -73,9 +73,9 @@ public struct DailyCashFlowView: View {
                         .font(.title2)
                         .foregroundStyle(theme.base.textSecondary.opacity(0.5))
                 }
-                
+
                 Spacer()
-                
+
                 DatePicker("Selected Date", selection: $viewModel.selectedDate, displayedComponents: .date)
                     .labelsHidden()
                     .datePickerStyle(.compact)
@@ -83,9 +83,9 @@ public struct DailyCashFlowView: View {
                     .onChange(of: viewModel.selectedDate) { _, _ in
                         Task { await viewModel.fetchData() }
                     }
-                
+
                 Spacer()
-                
+
                 Button(action: { viewModel.nextDate() }) {
                     Image(systemName: ManiSymbol.name("chevron.right.circle.fill"))
                         .font(.title2)
@@ -95,11 +95,11 @@ public struct DailyCashFlowView: View {
             .padding(.horizontal, ManiSpacing.lg)
             .padding(.vertical, ManiSpacing.md)
             .background(theme.base.surface)
-            
+
             // MARK: - Daily Content
             ScrollView {
                 LazyVStack(spacing: 24) {
-                    
+
                     // MARK: - Opening Balance Section
                     if let summary = viewModel.currentSummary {
                         VStack(alignment: .leading, spacing: ManiSpacing.sm) {
@@ -118,7 +118,7 @@ public struct DailyCashFlowView: View {
                         }
                         .padding(.top, ManiSpacing.lg)
                     }
-                    
+
                     // MARK: - Transactions Section
                     VStack(alignment: .leading, spacing: ManiSpacing.sm) {
                         HStack {
@@ -160,7 +160,7 @@ public struct DailyCashFlowView: View {
                                         } label: {
                                             Label("Edit", systemImage: "pencil")
                                         }
-                                        
+
                                         Button(role: .destructive) {
                                             Task {
                                                 await viewModel.deleteTransaction(id: item.id)
@@ -173,7 +173,7 @@ public struct DailyCashFlowView: View {
                         }
                     }
                     .padding(.top, viewModel.currentSummary == nil ? 24 : 0)
-                    
+
                     // MARK: - Closing Balance Section
                     if let summary = viewModel.currentSummary {
                         VStack(alignment: .leading, spacing: ManiSpacing.sm) {
@@ -207,9 +207,9 @@ public struct DailyCashFlowView: View {
         .background(theme.base.background.ignoresSafeArea())
         .toolbar {
             if let summary = viewModel.currentSummary, !summary.locked {
-                
+
                 ToolbarItem(placement: .primaryAction) {
-                    
+
                     HStack(spacing: 16) {
                         Button(action: {
                             Task { await viewModel.toggleLockStatus() }
@@ -222,15 +222,14 @@ public struct DailyCashFlowView: View {
                                     .foregroundStyle(theme.base.success)
                             }
                         }
-                        
+
                         Button(action: {
                             activeSummarySheet = .present(viewModel.selectedDate, viewModel.currentSummary)
                         }) {
                             Image(systemName: ManiSymbol.name(viewModel.currentSummary == nil ? "plus.square.dashed" : "pencil.and.list.clipboard"))
                         }
                     }
-                    
-                        
+
                         .font(.system(size: 17, weight: .semibold))
             }
         }
@@ -266,4 +265,3 @@ public struct DailyCashFlowView: View {
         }
     }
 }
-

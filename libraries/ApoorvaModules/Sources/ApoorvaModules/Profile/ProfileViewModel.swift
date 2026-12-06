@@ -43,7 +43,7 @@ public class ProfileViewModel {
             logger.error("Profile load failed: \(error)")
         }
     }
-    
+
     func checkForUser() async {
             do {
                 appUser = try await userRepository.getCurrentUser()
@@ -51,7 +51,7 @@ public class ProfileViewModel {
                 logger.error("Unable to get the user details")
             }
     }
-    
+
     func updateSelectedOrganization(orgSnapshot: OrganizationSnapshot) async {
         logger.info("Selected organization changed")
         guard let appUser else { return }
@@ -74,20 +74,20 @@ public extension ProfileViewModel {
         guard let selectedOrganization = appUser?.selectedOrganization else {
             return "Not assigned"
         }
-        
+
         return selectedOrganization.name
     }
-    
+
     var createdAt: String {
         guard let appUser else { return "" }
         return appUser.createdAt.toString(format: "dd-MM-yyyy")
     }
-    
+
     var updatedAt: String {
         guard let appUser else { return "" }
         return appUser.updatedAt.toString(format: "dd-MM-yyyy")
     }
-    
+
     var assignedOrganizations: [OrganizationSnapshot] {
         guard let appUser else { return [] }
         return appUser.assignedOrgs

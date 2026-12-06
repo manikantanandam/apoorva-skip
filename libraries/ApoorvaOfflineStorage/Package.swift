@@ -13,7 +13,7 @@ let package = Package(
         .library(
             name: "ApoorvaOfflineStorage",
             targets: ["ApoorvaOfflineStorage"]
-        ),
+        )
     ],
     dependencies: [
         .package(path: "../ApoorvaModels"),
@@ -41,8 +41,7 @@ let package = Package(
                 "ApoorvaOfflineStorage",
                 .product(name: "ApoorvaModels", package: "ApoorvaModels")
             ]
-        ),
-
+        )
 
     ],
     swiftLanguageModes: [.v6]

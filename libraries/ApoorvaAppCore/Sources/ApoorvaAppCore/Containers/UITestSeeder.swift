@@ -81,7 +81,7 @@ struct UITestSeeder {
             make("Meena S", "9123456780", createdDaysAgo: 60, lastVisit: now, visits: 4, spent: 2_400, due: 1_120),
             make("Sneha P", "9988776655", createdDaysAgo: 60, lastVisit: now, visits: 4, spent: 2_400, due: 0),
             make("Anil Regular", "9000000005", createdDaysAgo: 90, lastVisit: now.addingTimeInterval(-day * 3), visits: 6, spent: 5_400, due: 0),
-            make("Kavya New", "9000000006", createdDaysAgo: 0, lastVisit: nil, visits: 0, spent: 0, due: 0),
+            make("Kavya New", "9000000006", createdDaysAgo: 0, lastVisit: nil, visits: 0, spent: 0, due: 0)
         ]
     }
 

@@ -79,8 +79,7 @@ public struct OrganizationDetailsView: View {
         let plan = viewModel.planStatus
         var rows = [ManiKeyValue("Plan", plan.tier.rawValue.capitalized)]
         if plan.tier == .trial { rows.append(ManiKeyValue("Trial days left", "\(plan.trialDaysLeft)")) }
-        if !plan.isUnlimited { rows.append(ManiKeyValue("Bills this month", "\(plan.billsUsed) of \(plan.freeBillLimit)")) }
-        else { rows.append(ManiKeyValue("Bills this month", "\(plan.billsUsed)")) }
+        if !plan.isUnlimited { rows.append(ManiKeyValue("Bills this month", "\(plan.billsUsed) of \(plan.freeBillLimit)")) } else { rows.append(ManiKeyValue("Bills this month", "\(plan.billsUsed)")) }
         return VStack(alignment: .leading, spacing: ManiSpacing.sm) {
             SectionHeader(title: "Plan")
             ManiKeyValueSummary(rows: rows, emphasizeLast: false)

@@ -13,19 +13,19 @@ public struct Sale: Codable, Sendable, Identifiable {
     public let customerPhone: String
     public let customerName: String
     public let items: [SaleItem]
-    
+
     public let subtotal: Double
     public let overallDiscountPercent: Double
     public let overallDiscountAmount: Double
     public let roundOff: Double
     public let netPayable: Double
-    
+
     public let payments: [PaymentMode: Double]
     public let timestamp: Date // Assuming your custom Dart TimestampConverter outputs a standard Date format
     public let source: String
     public var status: String
     public let whatsappStatus: String
-    
+
     // Add these to Sale.swift in ApoorvaModels
     public var updatedAt: Date?
     public var isDeleted: Bool
@@ -38,7 +38,7 @@ public struct Sale: Codable, Sendable, Identifiable {
     public var storeId: String?
     public var billNumber: String?
     public var returnOfSaleId: String?
-    
+
     enum CodingKeys: String, CodingKey {
         case id, staffId, customerPhone, customerName, items, subtotal
         case overallDiscountPercent, overallDiscountAmount, roundOff
@@ -46,18 +46,18 @@ public struct Sale: Codable, Sendable, Identifiable {
         case updatedAt, isDeleted
         case cancelReason, cancelledAt, cancelledBy, editReason, editedAt, storeId, billNumber, returnOfSaleId
     }
-    
+
     public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            
+
             // ID is missing in Firestore JSON, so default to empty string safely
             self.id = (try? container.decodeIfPresent(String.self, forKey: .id)) ?? ""
-            
+
             // Safe Strings
             self.staffId = (try? container.decodeIfPresent(String.self, forKey: .staffId)) ?? "Unknown"
             self.customerPhone = (try? container.decodeIfPresent(String.self, forKey: .customerPhone)) ?? ""
             self.customerName = (try? container.decodeIfPresent(String.self, forKey: .customerName)) ?? "Walk-in"
-            
+
             // Safe Arrays & Dicts
             self.items = (try? container.decodeIfPresent([SaleItem].self, forKey: .items)) ?? []
             // Firestore stores payments as a map ("cash": 100). Swift decodes enum-keyed
@@ -71,14 +71,14 @@ public struct Sale: Codable, Sendable, Identifiable {
             } else {
                 self.payments = (try? container.decodeIfPresent([PaymentMode: Double].self, forKey: .payments)) ?? [:]
             }
-            
+
             // Safe Numbers (Dart 'num' to Swift 'Double' crashes often without this)
             self.subtotal = (try? container.decodeIfPresent(Double.self, forKey: .subtotal)) ?? 0.0
             self.overallDiscountPercent = (try? container.decodeIfPresent(Double.self, forKey: .overallDiscountPercent)) ?? 0.0
             self.overallDiscountAmount = (try? container.decodeIfPresent(Double.self, forKey: .overallDiscountAmount)) ?? 0.0
             self.roundOff = (try? container.decodeIfPresent(Double.self, forKey: .roundOff)) ?? 0.0
             self.netPayable = (try? container.decodeIfPresent(Double.self, forKey: .netPayable)) ?? 0.0
-            
+
             // Safe Dates & Enums
             self.timestamp = (try? container.decodeIfPresent(Date.self, forKey: .timestamp)) ?? Date(timeIntervalSince1970: 0)
             self.source = (try? container.decodeIfPresent(String.self, forKey: .source)) ?? "Unknown"
@@ -95,7 +95,7 @@ public struct Sale: Codable, Sendable, Identifiable {
             self.billNumber = try? container.decodeIfPresent(String.self, forKey: .billNumber)
             self.returnOfSaleId = try? container.decodeIfPresent(String.self, forKey: .returnOfSaleId)
         }
-    
+
     public init(id: String,
                 staffId: String,
                 customerPhone: String,
@@ -147,7 +147,7 @@ public struct Sale: Codable, Sendable, Identifiable {
             self.billNumber = billNumber
             self.returnOfSaleId = returnOfSaleId
         }
-    
+
     // MARK: - Computed Properties
     public var totalMRP: Double {
         return items.reduce(0.0) { $0 + ($1.stickerPrice * Double($1.qty)) }
@@ -179,16 +179,15 @@ public struct Sale: Codable, Sendable, Identifiable {
     }
 }
 
-
 extension Sale: Comparable {
     public static func == (lhs: borrowing Sale, rhs: borrowing Sale) -> Bool {
         return lhs.id == rhs.id
     }
-    
+
     public static func < (lhs: Sale, rhs: Sale) -> Bool {
         return lhs.timestamp < rhs.timestamp
     }
-    
+
     public static func > (lhs: Sale, rhs: Sale) -> Bool {
         return lhs.timestamp > rhs.timestamp
     }

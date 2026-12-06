@@ -25,10 +25,10 @@ public struct DailyCashflowListView: View {
         self.viewModel = viewModel
         self.onSelectDate = onSelectDate
     }
-    
+
     public var body: some View {
         VStack(spacing: 0) {
-            
+
             // Dashboard Row
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: ManiSpacing.sm) {
@@ -90,7 +90,7 @@ public struct DailyCashflowListView: View {
                             Label("Filter", systemImage: ManiSymbol.name("line.3.horizontal.decrease.circle"))
                         }
                     }
-                    
+
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Picker("Sort By", selection: $viewModel.sortOption) {
@@ -108,7 +108,7 @@ public struct DailyCashflowListView: View {
             await viewModel.fetchData() // Fetch data on load
         }
     }
-    
+
     @ViewBuilder
     private func dashboardCard(title: String, value: Double, prefix: String = "", isHighlighted: Bool = false) -> some View {
         ManiKPITile(title: title, value: "\(prefix)\(value.string)", isHighlighted: isHighlighted)

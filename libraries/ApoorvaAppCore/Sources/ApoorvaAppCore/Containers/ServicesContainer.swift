@@ -14,31 +14,31 @@ public class ServicesContainer {
     // Lazy initialization ensures these are only created when needed
 //    public lazy var offlineStorage: OfflineStorageProtocol = ApoorvaDataStore()
 //    public lazy var apiClient: ApiClientProtocol = ApoorvaNetworkClient()
-    
+
     /// Every Firestore service shares this one store, so reads, writes and failures are counted in one place.
     public lazy var firestoreStore: FirestoreStoring = UITestingConfig.isEnabled
         ? FirebaseFirestoreStore()
         : InstrumentedFirestoreStore(wrapping: FirebaseFirestoreStore(), analytics: analyticsService)
 
     public lazy var authService: AuthServicing = UITestingConfig.isEnabled ? FakeAuthService() : AuthService()
-    
+
     public lazy var userService: UserServiceProtocol = {
         #if DEBUG
         if UITestingConfig.isSeedEnabled { return FakeUserService() }
         #endif
         return UserService(authService: authService, store: firestoreStore)
     }()
-    
+
     public lazy var inventoryService: InventoryItemServiceProtocol = InventoryItemService(store: firestoreStore)
-    
+
     public lazy var customerService: CustomerServiceProtocol = UITestingConfig.isEnabled ? NoOpCustomerService() : CustomerService(store: firestoreStore)
-    
+
     public lazy var saleService: SaleServiceProtocol = UITestingConfig.isEnabled ? NoOpSaleService() : SaleService(store: firestoreStore)
-    
+
     public lazy var cashflowService: CashflowTransactionServiceProtocol = CashflowTransactionService(store: firestoreStore)
-    
+
     public lazy var dailyCashflowService: DailyCashflowSummaryServiceProtocol = DailyCashflowSummaryService(store: firestoreStore)
-    
+
     public lazy var organizationService: OrganizationServiceProtocol = OrganizationService(store: firestoreStore)
 
     public lazy var heldBillService: HeldBillServiceProtocol = UITestingConfig.isEnabled ? NoOpHeldBillService() : HeldBillService(store: firestoreStore)

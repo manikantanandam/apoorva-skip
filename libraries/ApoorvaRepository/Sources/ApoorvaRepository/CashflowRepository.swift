@@ -37,14 +37,13 @@ public extension CashflowTransactionRepositoryProtocol {
     func pendingWriteCount() async -> Int { 0 }
 }
 
-
 public final actor CashflowTransactionRepository: CashflowTransactionRepositoryProtocol {
 
     let storage: CashflowTransactionStorageProtocol
     let service: CashflowTransactionServiceProtocol
     let userRepository: UserRepositoryProtocol
     let syncStorage: SyncStorage
-    
+
     public init(storage: CashflowTransactionStorageProtocol,
                 service: CashflowTransactionServiceProtocol,
                 userRepository: UserRepositoryProtocol,
@@ -54,30 +53,30 @@ public final actor CashflowTransactionRepository: CashflowTransactionRepositoryP
         self.userRepository = userRepository
         self.syncStorage = syncStorage
     }
-    
+
     public func getCashflowTransactions() async throws -> [CashflowTransaction] {
         let transactions = try await storage.getCashflowTransactions()
         return transactions
     }
-    
+
     public func saveCashflowTransaction(transaction: CashflowTransaction) async throws {
         let user = try await userRepository.getCurrentUser()
         guard let orgId = user.selectedOrganization?.orgId else { return }
         try await service.addCashflowTransaction(transaction, for: orgId)
         try await sync(force: false)
     }
-    
+
     public func updateCashflowTransaction(_ transaction: CashflowTransaction) async throws {
         let user = try await userRepository.getCurrentUser()
         guard let orgId = user.selectedOrganization?.orgId else { return }
         try await service.updateCashflowTransaction(transaction, for: orgId)
         try await sync(force: false)
     }
-    
+
     public func deleteCashflowTransaction(id: String) async throws {
         try await storage.deleteCashflowTransaction(id: id)
     }
-    
+
     public func markAsDeleted(id: String) async throws {
         try await storage.markAsDeleted(id: id)
     }
@@ -89,7 +88,7 @@ public final actor CashflowTransactionRepository: CashflowTransactionRepositoryP
         try await service.deleteCashflowTransaction(id: transaction.id, for: orgId)
         try await sync(force: false)
     }
-    
+
     public func sync(force: Bool) async throws {
         logger.info("Started Cashflow sync")
         let user = try await userRepository.getCurrentUser()
@@ -98,12 +97,12 @@ public final actor CashflowTransactionRepository: CashflowTransactionRepositoryP
         guard let orgId = user.selectedOrganization?.orgId else {
             return
         }
-        
+
         let transactions: [CashflowTransaction]
-        
+
         let lastUpdatedDate = try? await syncStorage.getLastSyncTimestamp(for: CashflowTransaction.table.name)
         logger.debug("Last updated date \(lastUpdatedDate)")
-        
+
         if let lastUpdatedDate, !force {
             transactions = try await service.getCashflowTransactions(since: SyncCursor.queryStart(from: lastUpdatedDate), for: orgId)
         } else {
@@ -113,7 +112,7 @@ public final actor CashflowTransactionRepository: CashflowTransactionRepositoryP
         guard
             let transactionWithMinUpdatedAt = transactions.transactionWithMaxDate
         else { return }
-        
+
         logger.debug("Saving lastUpdatedDate \(transactionWithMinUpdatedAt.updatedAt) from transaction \(transactionWithMinUpdatedAt.id)")
 
         try await syncStorage.updateSyncTimestamp(
@@ -127,7 +126,6 @@ public final actor CashflowTransactionRepository: CashflowTransactionRepositoryP
         return (try? await service.pendingWriteCount(for: orgId)) ?? 0
     }
 }
-
 
 private extension Array where Element == CashflowTransaction {
     var transactionWithMaxDate: CashflowTransaction? {

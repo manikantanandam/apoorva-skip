@@ -24,7 +24,6 @@ public extension DailyCashflowSummaryServiceProtocol {
     func pendingWriteCount(for orgId: String) async throws -> Int { 0 }
 }
 
-
 public final class DailyCashflowSummaryService: DailyCashflowSummaryServiceProtocol {
 
     private let store: FirestoreStoring
@@ -84,7 +83,6 @@ public final class DailyCashflowSummaryService: DailyCashflowSummaryServiceProto
         try await store.pendingWriteCount(collection: collectionPath(orgId: orgId))
     }
 }
-
 
 private extension DailyCashflowSummaryService {
     func collectionPath(orgId: String) -> String {

@@ -29,7 +29,7 @@ import SkipFuse
 }
 
 /// An individual item held by the ViewModel
-struct Item : Identifiable, Hashable, Codable {
+struct Item: Identifiable, Hashable, Codable {
     let id: UUID
     var date: Date
     var favorite: Bool

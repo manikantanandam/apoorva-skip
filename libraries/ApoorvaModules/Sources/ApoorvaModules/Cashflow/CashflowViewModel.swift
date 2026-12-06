@@ -44,35 +44,35 @@ public enum CashflowPaymentModeFilterOption: String, CaseIterable {
 @MainActor
 @Observable
 public class CashflowTransactionListViewModel {
-    
+
     // Holds the currently filtered and sorted transactions for the view
     var transactions: [CashflowTransaction] = []
-    
+
     // Holds all fetched transactions from the repository
     private var allTransactions: [CashflowTransaction] = []
-    
+
     let repository: CashflowTransactionRepositoryProtocol
-    
+
     var sortOption: CashflowTransactionSortOption = .newest {
         didSet {
             sortItems()
         }
     }
-    
+
     var dateFilter: CashflowDateFilterOption = .all {
             didSet {
                 applyFilterAndSort()
             }
         }
-    
+
     var customStartDate: Date = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date() {
             didSet { if dateFilter == .custom { applyFilterAndSort() } }
         }
-        
+
         var customEndDate: Date = Date() {
             didSet { if dateFilter == .custom { applyFilterAndSort() } }
         }
-    
+
     var typeFilter: CashflowTypeFilterOption = .all {
             didSet { applyFilterAndSort() }
         }
@@ -85,16 +85,15 @@ public class CashflowTransactionListViewModel {
         var subCategoryFilter: String = "All" {
             didSet { applyFilterAndSort() }
         }
-        
+
         // Dynamic Filter Data
         var availableCategories: [String] = ["All"]
         var availableSubCategories: [String] = ["All"]
-    
-    
+
     public init(repository: CashflowTransactionRepositoryProtocol) {
         self.repository = repository
     }
-    
+
     func prepareDate() async {
         do {
             self.allTransactions = try await repository.getCashflowTransactions().sorted()
@@ -102,17 +101,17 @@ public class CashflowTransactionListViewModel {
             self.allTransactions = try await repository.getCashflowTransactions().sorted()
             extractDynamicFilters()
             applyFilterAndSort()
-            
+
         } catch {
             logger.error("Cashflow transactions failed to load: \(error.localizedDescription)")
         }
     }
-    
+
     private func extractDynamicFilters() {
             // Extract unique categories
             let cats = Set(allTransactions.map { $0.category })
-        availableCategories = ["All"] + cats.map{ $0.rawValue }.sorted()
-            
+        availableCategories = ["All"] + cats.map { $0.rawValue }.sorted()
+
             // Extract unique subcategories
             let subCats = Set(
                 allTransactions
@@ -120,16 +119,16 @@ public class CashflowTransactionListViewModel {
                     .filter { !$0.isEmpty }
             )
             availableSubCategories = ["All"] + subCats.sorted()
-            
+
             // Reset selected filters if the old selection no longer exists in the newly fetched data
             if !availableCategories.contains(categoryFilter) { categoryFilter = "All" }
             if !availableSubCategories.contains(subCategoryFilter) { subCategoryFilter = "All" }
         }
-    
+
     private func applyFilterAndSort() {
             let calendar = Calendar.current
             let now = Date()
-            
+
             let filteredTransactions = allTransactions.filter { item in
                 // 1. Date Filter
                 var dateMatches = false
@@ -155,62 +154,61 @@ public class CashflowTransactionListViewModel {
                     let endOfDay = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: customEndDate) ?? customEndDate
                     dateMatches = item.timestamp >= startOfDay && item.timestamp <= endOfDay
                 }
-                
+
                 guard dateMatches else { return false }
-                
+
                 // 2. Type Filter
                 if typeFilter == .credit && item.transactionType != .credit { return false }
                 if typeFilter == .debit && item.transactionType != .debit { return false }
-                
+
                 // 3. Payment Mode Filter
                 if paymentModeFilter == .cash && item.paymentMode != .cash { return false }
                 if paymentModeFilter == .upi && item.paymentMode != .upi { return false }
-                
+
                 // 4. Category Filter
                 if categoryFilter != "All" && item.category.rawValue != categoryFilter { return false }
-                
+
                 // 5. SubCategory Filter
                 if subCategoryFilter != "All" && (item.subCategory?.rawValue ?? "") != subCategoryFilter { return false }
-                
+
                 return true
             }
-            
+
             self.transactions = filteredTransactions
             sortItems()
         }
-    
+
     func forceSync() async {
         do {
             try await repository.sync(force: true)
             self.transactions = try await repository.getCashflowTransactions().sorted()
-            
+
         } catch {
             logger.error("Cashflow transactions failed to load: \(error.localizedDescription)")
         }
     }
-    
+
     func update() async {
         do {
             for var transaction in transactions {
-                
+
                 switch transaction.transactionType {
                 case .credit:
                     transaction.toAccountId = transaction.paymentMode.accountId
                 case .debit:
                     transaction.fromAccountId = transaction.paymentMode.accountId
-                    
+
                 case .unknown:
                     continue
                 }
-                
-                
+
                 try await repository.updateCashflowTransaction(transaction)
             }
         } catch {
             logger.error("Cashflow update failed")
         }
     }
-    
+
     func sortItems() {
             switch sortOption {
             case .oldest:
@@ -220,18 +218,18 @@ public class CashflowTransactionListViewModel {
                 transactions.sort { $0.timestamp > $1.timestamp }
             }
         }
-    
+
     // MARK: - Export Logic
-        
+
         func generateCSV() -> URL? {
             let fileName = "Cashflow_Export_\(Int(Date().timeIntervalSince1970)).csv"
             let path = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
-            
+
             var csvText = "Date,Category,Sub Category,Particulars,Type,Payment Mode,Person,Amount\n"
-            
+
             let dateFormatter = DateFormatter()
             dateFormatter.dateFormat = "dd-MM-yyyy HH:mm"
-            
+
             for item in transactions {
                 let dateStr = escapeCSV(dateFormatter.string(from: item.timestamp))
                 let categoryStr = escapeCSV(item.category.rawValue)
@@ -241,11 +239,11 @@ public class CashflowTransactionListViewModel {
                 let modeStr = escapeCSV(item.paymentMode.rawValue.capitalized)
                 let personStr = escapeCSV(item.person ?? "")
                 let amtStr = escapeCSV(item.amount.description)
-                
+
                 let row = "\(dateStr),\(categoryStr),\(subCatStr),\(partStr),\(typeStr),\(modeStr),\(personStr),\(amtStr)\n"
                 csvText.append(row)
             }
-            
+
             do {
                 try csvText.write(to: path, atomically: true, encoding: .utf8)
                 return path
@@ -254,7 +252,7 @@ public class CashflowTransactionListViewModel {
                 return nil
             }
         }
-        
+
         private func escapeCSV(_ text: String) -> String {
             // Wrap the string in quotes if it contains a comma, quote, or newline to prevent breaking the CSV format
             if text.contains(",") || text.contains("\"") || text.contains("\n") {

@@ -9,7 +9,7 @@ import ApoorvaModels
 import SkipSQLPlus
 
 extension Sale: @retroactive SQLCodable {
-    
+
     public static var table: SQLTable {
         SQLTable(name: "Sale", columns: baseColumns + addedColumns)
     }
@@ -24,7 +24,7 @@ extension Sale: @retroactive SQLCodable {
         cancelReasonCol, cancelledAtCol, cancelledByCol, editReasonCol, editedAtCol,
         storeIdCol, billNumberCol, returnOfSaleIdCol
     ]
-    
+
     public init(row: SQLRow, context: SQLContext) throws {
         let id = try Self.idCol.textValueRequired(in: row)
         let staffId = try Self.staffIdCol.textValueRequired(in: row)
@@ -43,7 +43,7 @@ extension Sale: @retroactive SQLCodable {
         let whatsappStatus = try Self.whatsappStatusCol.textValueRequired(in: row)
         let updatedAt = Self.updatedAtCol.realValue(in: row)
         let isDeleted = try Self.isDeletedCol.longValueRequired(in: row)
-        
+
         self.init(id: id,
                   staffId: staffId,
                   customerPhone: customerPhone,
@@ -70,7 +70,7 @@ extension Sale: @retroactive SQLCodable {
                   billNumber: Self.billNumberCol.textValue(in: row),
                   returnOfSaleId: Self.returnOfSaleIdCol.textValue(in: row))
     }
-    
+
     public func encode(row: inout SkipSQLCore.SQLRow) throws {
         row[Self.idCol] = SQLValue(self.id)
         row[Self.staffIdCol] = SQLValue(self.staffId)
@@ -80,7 +80,7 @@ extension Sale: @retroactive SQLCodable {
         row[Self.subtotalCol] = SQLValue(self.subtotal)
         row[Self.overallDiscountPercentCol] = SQLValue(self.overallDiscountPercent)
         row[Self.overallDiscountAmountCol] = SQLValue(self.overallDiscountAmount)
-        
+
         row[Self.roundOffCol] = SQLValue(self.roundOff)
         row[Self.netPayableCol] = SQLValue(self.netPayable)
         row[Self.paymentsCol] = SQLValue(self.payments.string)
@@ -112,7 +112,7 @@ extension Sale: @retroactive SQLCodable {
     public static let storeIdCol = SQLColumn(name: "storeId", type: .text)
     public static let billNumberCol = SQLColumn(name: "billNumber", type: .text)
     public static let returnOfSaleIdCol = SQLColumn(name: "returnOfSaleId", type: .text)
-    
+
     public static let idCol = SQLColumn(name: "id", type: .text, primaryKey: true)
     public static let staffIdCol = SQLColumn(name: "staffId", type: .text)
     public static let customerPhoneCol = SQLColumn(name: "customerPhone", type: .text)

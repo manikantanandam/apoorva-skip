@@ -10,7 +10,7 @@ import ManiLogger
 
 private let logger = AppLogger(category: .storage)
 
-public final actor SyncStorage: Sendable {
+public final actor SyncStorage {
     private let db: SkipSqlDatabase
 
     public init(db: SkipSqlDatabase) {

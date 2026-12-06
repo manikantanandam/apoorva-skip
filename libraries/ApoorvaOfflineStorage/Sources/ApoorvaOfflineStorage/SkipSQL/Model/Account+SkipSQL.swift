@@ -5,13 +5,13 @@
 ////  Created by Manikanta Nandam on 12/10/26.
 ////
 //
-//import Foundation
+// import Foundation
 //
 //// Account+SkipSQL.swift
-//import ApoorvaModels
-//import SkipSQL
+// import ApoorvaModels
+// import SkipSQL
 //
-//extension Account: @retroactive SQLCodable {
+// extension Account: @retroactive SQLCodable {
 //    public static var table: SkipSQLCore.SQLTable {
 //        SQLTable(
 //            name: "DEMO_TABLE",
@@ -72,4 +72,4 @@
 //        name: "isDeleted",
 //        type: .boolean
 //    )
-//}
+// }

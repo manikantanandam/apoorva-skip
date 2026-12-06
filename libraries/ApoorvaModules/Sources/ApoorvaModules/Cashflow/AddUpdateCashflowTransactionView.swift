@@ -8,17 +8,17 @@ public struct AddUpdateCashflowTransactionView: View {
     @Environment(\.maniTheme) var theme
 
     @State var viewModel: AddUpdateCashflowTransactionViewModel
-    
+
     public init(viewModel: AddUpdateCashflowTransactionViewModel) {
         // This ensures the ViewModel is captured once and never wiped out by parent redraws
         self._viewModel = State(initialValue: viewModel)
     }
-    
+
     public var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    
+
                     // MARK: - Amount & Date Card
                     ModernFormCard(title: "Transaction Details") {
                         VStack(spacing: 16) {
@@ -28,7 +28,7 @@ public struct AddUpdateCashflowTransactionView: View {
                                     .font(.title2)
                                     .fontWeight(.semibold)
                                     .foregroundColor(.secondary)
-                                
+
                                 TextField("0.00", text: $viewModel.amountText)
                                     .keyboardType(.decimalPad)
                                     .font(.system(size: 34, weight: .bold, design: .rounded))
@@ -36,9 +36,9 @@ public struct AddUpdateCashflowTransactionView: View {
                                     .foregroundStyle(viewModel.transactionType == .credit ? theme.base.success : theme.base.error)
                             }
                             .padding(.bottom, 4)
-                            
+
                             Divider().opacity(0.5)
-                            
+
                             // Date Picker
                             HStack {
                                 ZStack {
@@ -47,7 +47,7 @@ public struct AddUpdateCashflowTransactionView: View {
                                         .frame(width: 32, height: 32)
                                     ManiSwiftUIComponents.IconView(.calendar, size: 14, color: theme.accent.accent)
                                 }
-                                
+
                                 DatePicker("Date", selection: $viewModel.timestamp)
                                     .labelsHidden()
                                     .font(.body) // Prevents cascading large fonts
@@ -55,7 +55,7 @@ public struct AddUpdateCashflowTransactionView: View {
                             }
                         }
                     }
-                    
+
                     // MARK: - Type & Mode Card
                     ModernFormCard(title: "Type & Mode") {
                         VStack(spacing: 16) {
@@ -70,9 +70,9 @@ public struct AddUpdateCashflowTransactionView: View {
                                 .pickerStyle(.segmented)
                                 .frame(maxWidth: 200)
                             }
-                            
+
                             Divider().opacity(0.5)
-                            
+
                             HStack {
                                 Text("Mode")
                                     .font(.system(size: 16, weight: .medium))
@@ -86,7 +86,7 @@ public struct AddUpdateCashflowTransactionView: View {
                             }
                         }
                     }
-                    
+
                     // MARK: - Account Selection Card
                     ModernFormCard(title: "Accounts") {
                         VStack(spacing: 16) {
@@ -107,9 +107,9 @@ public struct AddUpdateCashflowTransactionView: View {
                                     .pickerStyle(.menu)
                                     .tint(.secondary)
                                 }
-                                
+
                                 Divider().opacity(0.5)
-                                
+
                                 HStack {
                                     Text("To Account")
                                         .font(.system(size: 16, weight: .medium))
@@ -126,7 +126,7 @@ public struct AddUpdateCashflowTransactionView: View {
                             }
                         }
                     }
-                    
+
                     // MARK: - Categorization Card
                     ModernFormCard(title: "Categorization") {
                         VStack(spacing: 16) {
@@ -142,9 +142,9 @@ public struct AddUpdateCashflowTransactionView: View {
                                 .pickerStyle(.menu)
                                 .tint(.secondary)
                             }
-                            
+
                             Divider().opacity(0.5)
-                            
+
                             HStack {
                                 Text("Sub-Category")
                                     .font(.system(size: 16, weight: .medium))
@@ -159,7 +159,7 @@ public struct AddUpdateCashflowTransactionView: View {
                             }
                         }
                     }
-                    
+
                     // MARK: - Details Card
                     ModernFormCard(title: "Additional Details") {
                         VStack(spacing: 16) {
@@ -170,9 +170,9 @@ public struct AddUpdateCashflowTransactionView: View {
                                 TextField("Particulars (e.g. Paint supplies)", text: $viewModel.particulars)
                                     .font(.body)
                             }
-                            
+
                             Divider().opacity(0.5)
-                            
+
                             HStack {
                                 Image(systemName: "person")
                                     .foregroundColor(.secondary)
@@ -182,7 +182,7 @@ public struct AddUpdateCashflowTransactionView: View {
                             }
                         }
                     }
-                    
+
                     // MARK: - Error Message
                     if let error = viewModel.errorMessage {
                         ManiNote(error, kind: .error)

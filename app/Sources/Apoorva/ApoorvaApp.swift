@@ -10,7 +10,7 @@ let logger: Logger = Logger(subsystem: "com.apoorva.app", category: "Apoorva")
 /// The shared top-level view for the app, loaded from the platform-specific App delegates below.
 ///
 /// The default implementation merely loads the `ContentView` for the app and logs a message.
-/* SKIP @bridge */public struct ApoorvaRootView : View {
+/* SKIP @bridge */public struct ApoorvaRootView: View {
     /* SKIP @bridge */public init() {
     }
 
@@ -22,7 +22,7 @@ let logger: Logger = Logger(subsystem: "com.apoorva.app", category: "Apoorva")
 /// Global application delegate functions.
 ///
 /// These functions can update a shared observable object to communicate app state changes to interested views.
-/* SKIP @bridge */public final class ApoorvaAppDelegate : Sendable {
+/* SKIP @bridge */public final class ApoorvaAppDelegate: Sendable {
     /* SKIP @bridge */public static let shared = ApoorvaAppDelegate()
 
     private init() {
