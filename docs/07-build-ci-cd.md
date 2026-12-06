@@ -33,9 +33,9 @@ Proposed additions:
 |----------|---------|-------|
 | `ci.yml` (existing) | PR, push to main | Library tests + coverage + SonarCloud |
 | `android-apk.yml` (existing) | push to main | `skip export --apk --release` (debug-signed) → GitHub pre-release `android-<sha7>` (last 10 kept) |
-| `build-app.yml` | PR, push to main | `xcodebuild` iOS app build (Debug), `skip android build` only when Android enabled |
-| `lint.yml` | PR | SwiftLint, markdown link check, secret scan (gitleaks) |
-| `release-prod.yml` | tag `v*` | Archive Release, upload TestFlight / App Store review, Play production (staged 10%) |
+| `build-app.yml` (planned) | PR, push to main | `xcodebuild` iOS app build (Debug), `skip android build` only when Android enabled |
+| `lint.yml` (planned) | PR | Markdown link check, secret scan (gitleaks, #173). SwiftLint already runs as a job in `ci.yml` |
+| `release-prod.yml` (planned) | tag `v*` | Archive Release, upload TestFlight / App Store review, Play production (staged 10%) |
 
 Pipeline rules:
 - Branch protection on `main`: required checks = tests, build, lint, SonarCloud quality gate.
