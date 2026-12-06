@@ -59,6 +59,16 @@ jobs:
           path: ~/Library/Android/sdk
           key: android-sdk-${{ runner.os }}-v1
 
+      # Same key as android-apk.yml, so both workflows share the entry (sources only, no build output; #253).
+      - name: Cache SwiftPM sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.build/checkouts
+            app/.build/repositories
+          key: swiftpm-${{ runner.os }}-v1-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-v1-
+
       - name: Install Skip and Android SDK
         run: |
           brew install skiptools/skip/skip
