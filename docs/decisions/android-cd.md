@@ -1,5 +1,6 @@
 # Android CD
 
+- Caching (issue #253, Dec 2026): `android-apk.yml` and `android-ui-tests.yml` use `setup-java` `cache: gradle` plus one `actions/cache` for SwiftPM sources (`~/Library/Caches/org.swift.swiftpm`, `~/Library/org.swift.swiftpm`) and the Android SDK (`~/Library/Android/sdk`), keyed on the `Package.resolved`/`Package.swift` hashes and shared by both workflows. Build output (`app/.build`, DerivedData) is deliberately not cached. Unvalidated: the cache paths are guesses from a local machine; check the first CI runs for hit/miss and install-step time, and adjust.
 - Every push to `main` builds an Android APK via `.github/workflows/android-apk.yml` (macOS 15, Skip CLI). iOS is excluded (no developer account).
 - Delivery: GitHub pre-release `android-<sha7>`, newest 10 kept; also a workflow artifact.
 - Signing: release build, debug-signed (no `keystore.properties`; `build.gradle.kts` falls back to debug). Switch to a keystore secret before Play distribution.

@@ -42,6 +42,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle # ~/.gradle caches and wrappers, keyed on the Gradle files
+
+      # Dependency sources only (never build output), so stale compiled state can't mask failures.
+      # Android SDK is restored before `skip android sdk install`, which then has little to download.
+      - name: Cache SwiftPM sources and Android SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+            ~/Library/Android/sdk
+          key: android-deps-${{ runner.os }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved', 'libraries/**/Package.swift') }}
+          restore-keys: |
+            android-deps-${{ runner.os }}-
 
       - name: Install Skip and Android SDK
         run: |
