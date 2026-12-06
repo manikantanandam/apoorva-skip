@@ -24,7 +24,6 @@ public extension HeldBillRepositoryProtocol {
     func pendingWriteCount() async -> Int { 0 }
 }
 
-
 public final actor HeldBillRepository: HeldBillRepositoryProtocol {
 
     let storage: HeldBillStorageProtocol
@@ -98,7 +97,6 @@ public final actor HeldBillRepository: HeldBillRepositoryProtocol {
         return (try? await service.pendingWriteCount(for: orgId)) ?? 0
     }
 }
-
 
 private extension Array where Element == HeldBill {
     var heldBillWithMaxDate: HeldBill? {

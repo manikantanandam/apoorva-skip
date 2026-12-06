@@ -27,7 +27,6 @@ public extension SaleServiceProtocol {
     func pendingWriteCount(for orgId: String) async throws -> Int { 0 }
 }
 
-
 public final class SaleService: SaleServiceProtocol {
 
     private let store: FirestoreStoring

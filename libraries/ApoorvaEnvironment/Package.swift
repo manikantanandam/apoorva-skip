@@ -13,7 +13,7 @@ let package = Package(
         .library(
             name: "ApoorvaEnvironment",
             targets: ["ApoorvaEnvironment"]
-        ),
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/manikantanandam/ManiLogger.git", exact: "1.2.1")
@@ -27,13 +27,13 @@ let package = Package(
                 .product(name: "ManiLogger", package: "ManiLogger")
             ],
             swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
+                .enableUpcomingFeature("ApproachableConcurrency")
             ],
         ),
         .testTarget(
             name: "ApoorvaEnvironmentTests",
             dependencies: ["ApoorvaEnvironment"]
-        ),
+        )
 
     ]
 )

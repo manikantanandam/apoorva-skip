@@ -13,7 +13,7 @@ let package = Package(
         .library(
             name: "ApoorvaModels",
             targets: ["ApoorvaModels"]
-        ),
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/manikantanandam/ManiUtilities.git", exact: "1.0.0")
@@ -38,7 +38,7 @@ let package = Package(
                 "ApoorvaModels",
                 .product(name: "ApoorvaUtilities", package: "ManiUtilities")
             ]
-        ),
+        )
 
     ],
     swiftLanguageModes: [.v6]

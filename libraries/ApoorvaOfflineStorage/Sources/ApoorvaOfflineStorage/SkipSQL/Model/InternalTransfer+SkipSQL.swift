@@ -10,7 +10,7 @@ import ApoorvaModels
 import SkipSQLPlus
 
 extension InternalTransfer: @retroactive SQLCodable {
-    
+
     public static var table: SQLTable {
         SQLTable(
             name: "InternalTransfer",
@@ -26,7 +26,7 @@ extension InternalTransfer: @retroactive SQLCodable {
             ]
         )
     }
-    
+
     public init(row: SQLRow, context: SQLContext) throws {
         let id = try Self.idCol.textValueRequired(in: row)
         let fromAccountId = try Self.fromAccountIdCol.textValueRequired(in: row)
@@ -36,7 +36,7 @@ extension InternalTransfer: @retroactive SQLCodable {
         let timestamp = try Self.timestampCol.realValueRequired(in: row)
         let updatedAt = try Self.updatedAtCol.realValueRequired(in: row)
         let isDeleted = try Self.isDeletedCol.longValueRequired(in: row)
-        
+
         self.init(id: id,
                   fromAccountId: fromAccountId,
                   toAccountId: toAccountId,
@@ -46,20 +46,20 @@ extension InternalTransfer: @retroactive SQLCodable {
                   updatedAt: Date(timeIntervalSince1970: updatedAt),
                   isDeleted: isDeleted.boolValue)
     }
-    
+
     public func encode(row: inout SkipSQLCore.SQLRow) throws {
         row[Self.idCol] = SQLValue(self.id)
         row[Self.fromAccountIdCol] = SQLValue(self.fromAccountId)
         row[Self.toAccountIdCol] = SQLValue(self.toAccountId)
         row[Self.amountCol] = SQLValue(self.amount)
         row[Self.transferTypeCol] = SQLValue(self.transferType)
-        
+
         row[Self.timestampCol] = SQLValue(self.timestamp.timeIntervalSince1970)
         row[Self.updatedAtCol] = SQLValue(self.updatedAt.timeIntervalSince1970)
-        
+
         row[Self.isDeletedCol] = SQLValue(self.isDeleted.int64Value)
     }
-    
+
     public static let idCol = SQLColumn(name: "id", type: .text, primaryKey: true)
     public static let fromAccountIdCol = SQLColumn(name: "fromAccountId", type: .text)
     public static let toAccountIdCol = SQLColumn(name: "toAccountId", type: .text)

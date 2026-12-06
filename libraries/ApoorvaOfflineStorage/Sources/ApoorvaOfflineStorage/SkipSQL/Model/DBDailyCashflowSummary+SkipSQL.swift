@@ -10,7 +10,7 @@ import ApoorvaModels
 import SkipSQLPlus
 
 extension DailyCashflowSummary: @retroactive SQLCodable {
-    
+
     public static var table: SkipSQLCore.SQLTable {
         SQLTable(
             name: "DailyCashflowSummary",
@@ -24,7 +24,7 @@ extension DailyCashflowSummary: @retroactive SQLCodable {
             ]
         )
     }
-    
+
     public init(row: SkipSQLCore.SQLRow, context: SkipSQLCore.SQLContext) throws {
         // The id is dynamically computed from the date in the model[cite: 6], so it is skipped during initialization.
         let dateVal = try Self.dateCol.realValueRequired(in: row)
@@ -32,7 +32,7 @@ extension DailyCashflowSummary: @retroactive SQLCodable {
         let closingBalancesRaw = try Self.closingBalancesCol.textValueRequired(in: row)
         let updatedAt = Self.updatedAtCol.realValue(in: row) ?? 0
         let locked = Self.lockedCol.longValue(in: row) ?? 0
-        
+
         let openingBalanceValue = openingBalancesRaw.decodeJSON(as: [AccountBalance].self) ?? []
         let closingBalanceValue = closingBalancesRaw.decodeJSON(as: [AccountBalance].self) ?? []
 
@@ -44,7 +44,7 @@ extension DailyCashflowSummary: @retroactive SQLCodable {
             locked: locked.boolValue
         )
     }
-    
+
     public func encode(row: inout SkipSQLCore.SQLRow) throws {
         row[Self.idCol] = SQLValue(self.id)
         row[Self.dateCol] = SQLValue(self.date.timeIntervalSince1970)
@@ -53,7 +53,7 @@ extension DailyCashflowSummary: @retroactive SQLCodable {
         row[Self.updatedAtCol] = SQLValue(self.updatedAt)
         row[Self.lockedCol] = SQLValue(self.locked.int64Value)
     }
-    
+
     public static let idCol = SQLColumn(name: "id", type: .text, primaryKey: true)
     public static let dateCol = SQLColumn(name: "date", type: .real)
     public static let openingBalancesCol = SQLColumn(name: "openingBalances", type: .text)

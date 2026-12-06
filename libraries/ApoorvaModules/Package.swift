@@ -11,7 +11,7 @@ let package = Package(
         .library(
             name: "ApoorvaModules",
             targets: ["ApoorvaModules"]
-        ),
+        )
     ],
     dependencies: [
         .package(path: "../ApoorvaRepository"),
@@ -55,7 +55,7 @@ let package = Package(
                 .product(name: "ApoorvaFeatureFlags", package: "ApoorvaFeatureFlags"),
                 .product(name: "ManiLogger", package: "ManiLogger")
             ]
-        ),
+        )
 
     ],
     swiftLanguageModes: [.v6]

@@ -19,17 +19,17 @@ enum UserError: Error {
 }
 
 public protocol UserRepositoryProtocol: Sendable {
-    
+
     func getCurrentUser() async throws -> AppUser
-    
+
     func getUser(id: String) async throws -> AppUser?
-    
+
     func setUser(user: AppUser) async throws
-    
+
     func updateUser(user: AppUser) async throws
-    
+
     func deleteUser(id: String) async
-    
+
     func updateSelectedOrganization(
         for user: AppUser,
         organization: OrganizationSnapshot
@@ -40,9 +40,8 @@ public protocol UserRepositoryProtocol: Sendable {
     func updateUserRole(id: String, role: AppUserRole) async throws
 }
 
-
 public final actor UserRepository: UserRepositoryProtocol {
-    
+
     let userDefaults: UserDefaultsStorageProtocol
     let authService: AuthServicing
     let userService: UserServiceProtocol
@@ -56,30 +55,30 @@ public final actor UserRepository: UserRepositoryProtocol {
         self.authService = authService
         self.userService = userService
     }
-    
+
     public func getCurrentUser() async throws -> AppUser {
         guard let user = await userService.currentUser else {
             throw UserError.userNotFound
         }
         return user
     }
-    
+
     public func getUser(id: String) async throws -> AppUser? {
         try userDefaults.get(forKey: key(for: id), as: AppUser.self)
     }
-    
+
     public func setUser(user: AppUser) async throws {
         try userDefaults.set(user, forKey: key(for: user.id))
     }
-    
+
     public func updateUser(user: AppUser) async throws {
         try userDefaults.set(user, forKey: key(for: user.id))
     }
-    
+
     public func deleteUser(id: String) async {
         userDefaults.remove(forKey: key(for: id))
     }
-    
+
     public func updateSelectedOrganization(
         for user: AppUser,
         organization: OrganizationSnapshot

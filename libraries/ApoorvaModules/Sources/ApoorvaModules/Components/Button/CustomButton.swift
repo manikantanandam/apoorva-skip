@@ -14,7 +14,7 @@ public enum CustomButtonAlignment {
 }
 
 public struct CustomButton: View {
-    
+
     let text: String
     let icon: ApoorvaIcon?
     let action: () -> Void
@@ -55,7 +55,7 @@ public struct CustomButton: View {
         self.textColor = textColor
         self.alignment = alignment
     }
-    
+
     public var body: some View {
         Group {
             switch alignment {
@@ -78,7 +78,7 @@ public struct CustomButton: View {
             action()
         }
     }
-    
+
     @ViewBuilder var content: some View {
         if isLoading && needLoader {
             CircularLoadingView()

@@ -19,23 +19,23 @@ public struct CashflowTransactionListView: View {
     @Environment(\.maniTheme) var theme
 
     @Bindable var viewModel: CashflowTransactionListViewModel
-    
+
     // State for CSV Export
     @State var exportItem: ExportItem?
-    
+
     // Grid layout for top stats
     private let columns = [
         GridItem(.flexible()),
         GridItem(.flexible())
     ]
-        
+
     public init(viewModel: CashflowTransactionListViewModel) {
         self.viewModel = viewModel
     }
-    
+
     public var body: some View {
         VStack(spacing: 0) {
-            
+
             // Custom Date Picker Section
             if viewModel.dateFilter == .custom {
                 HStack {
@@ -142,7 +142,7 @@ public struct CashflowTransactionListView: View {
                     Label("Export", systemImage: "square.and.arrow.up")
                 }
             }
-            
+
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Filter By", selection: $viewModel.dateFilter) {
@@ -154,7 +154,7 @@ public struct CashflowTransactionListView: View {
                     Label("Filter", systemImage: ManiSymbol.name("line.3.horizontal.decrease.circle"))
                 }
             }
-            
+
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: {
                     Task {
@@ -164,7 +164,7 @@ public struct CashflowTransactionListView: View {
                     Label("Sync", systemImage: ManiSymbol.name("arrow.clockwise"))
                 }
             }
-            
+
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Sort By", selection: $viewModel.sortOption) {

@@ -25,7 +25,6 @@ public extension HeldBillServiceProtocol {
     func pendingWriteCount(for orgId: String) async throws -> Int { 0 }
 }
 
-
 public final class HeldBillService: HeldBillServiceProtocol {
 
     private let store: FirestoreStoring

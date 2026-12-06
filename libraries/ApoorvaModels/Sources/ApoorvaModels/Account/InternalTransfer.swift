@@ -7,11 +7,11 @@ public struct InternalTransfer: Codable, Sendable {
     public let amount: Double
     public let transferType: String
     public let timestamp: Date
-    
+
     // Sync fields for Delta Engine
     public var updatedAt: Date
     public var isDeleted: Bool
-    
+
     public init(id: String, fromAccountId: String, toAccountId: String, amount: Double, transferType: String, timestamp: Date, updatedAt: Date = Date(), isDeleted: Bool = false) {
         self.id = id
         self.fromAccountId = fromAccountId

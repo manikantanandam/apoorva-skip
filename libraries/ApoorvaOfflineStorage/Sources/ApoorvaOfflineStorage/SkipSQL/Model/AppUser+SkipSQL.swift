@@ -5,10 +5,10 @@
 ////  Created by Manikanta Nandam on 12/10/26.
 ////
 //
-//import ApoorvaModels
-//import SkipSQL
+// import ApoorvaModels
+// import SkipSQL
 //
-//extension AppUser: @retroactive SQLCodable {
+// extension AppUser: @retroactive SQLCodable {
 //    
 //    public static let idCol = SQLColumn(
 //        name: "id",
@@ -55,4 +55,4 @@
 //        name: "isDeleted",
 //        type: .boolean
 //    )
-//}
+// }

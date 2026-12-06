@@ -11,7 +11,7 @@ let package = Package(
         .library(
             name: "ApoorvaAppCore",
             targets: ["ApoorvaAppCore"]
-        ),
+        )
     ],
     dependencies: [
         .package(path: "../ApoorvaModules"),
@@ -53,7 +53,7 @@ let package = Package(
                 .product(name: "ApoorvaFeatureFlags", package: "ApoorvaFeatureFlags"),
                 .product(name: "FirebaseCore", package: "firebase-ios-sdk")
             ]
-        ),
+        )
 
     ],
     swiftLanguageModes: [.v6]

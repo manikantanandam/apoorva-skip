@@ -23,7 +23,6 @@ public extension InventoryItemServiceProtocol {
     func pendingWriteCount(for orgId: String) async throws -> Int { 0 }
 }
 
-
 public final class InventoryItemService: InventoryItemServiceProtocol {
 
     private let store: FirestoreStoring

@@ -34,7 +34,7 @@ public final actor DailyCashflowSummaryRepository: DailyCashflowSummaryRepositor
     let service: DailyCashflowSummaryServiceProtocol
     let userRepository: UserRepositoryProtocol
     let syncStorage: SyncStorage
-    
+
     public init(
         storage: DailyCashflowSummaryStorageProtocol,
         service: DailyCashflowSummaryServiceProtocol,
@@ -46,16 +46,16 @@ public final actor DailyCashflowSummaryRepository: DailyCashflowSummaryRepositor
         self.userRepository = userRepository
         self.syncStorage = syncStorage
     }
-    
+
     public func getDailyCashflowSummaries() async throws -> [DailyCashflowSummary] {
         try await storage.getDailyCashflowSummaries()
     }
-    
+
     public func getDailyCashflowSummary(id: String) async throws -> DailyCashflowSummary? {
         logger.debug("Reading daily cashflow summary from storage \(id)")
         return try await storage.getDailyCashflowSummary(id: id)
     }
-    
+
     public func saveDailyCashflowSummary(summary: DailyCashflowSummary) async throws {
         let user = try await userRepository.getCurrentUser()
         guard let orgId = user.selectedOrganization?.orgId else { return }
@@ -63,28 +63,28 @@ public final actor DailyCashflowSummaryRepository: DailyCashflowSummaryRepositor
         // Cache it now so the day shows straight away, offline too; the next sync upserts the server copy over it.
         try await storage.saveDailyCashflowSummaries(summaries: [summary])
     }
-    
+
     public func updateDailyCashflowSummary(summary: DailyCashflowSummary) async throws {
         let user = try await userRepository.getCurrentUser()
         guard let orgId = user.selectedOrganization?.orgId else { return }
         try await service.updateDailyCashflowSummary(summary, for: orgId)
         try await storage.updateDailyCashflowSummary(summary: summary)
     }
-    
+
     public func deleteDailyCashflowSummary(id: String) async throws {
         try await storage.deleteDailyCashflowSummary(id: id)
     }
-    
+
     public func sync(force: Bool) async throws {
         logger.info("Started DailyCashflowSummary sync")
         guard let orgId = try await getOrganizationId() else {
             return
         }
-        
+
         let summaries: [DailyCashflowSummary]
-        
+
         let lastUpdatedDate = try? await syncStorage.getLastSyncTimestamp(for: DailyCashflowSummary.table.name)
-        
+
         if let lastUpdatedDate, !force {
             summaries = try await service.getDailyCashflowSummaries(since: SyncCursor.queryStart(from: lastUpdatedDate), for: orgId)
         } else {
@@ -98,7 +98,7 @@ public final actor DailyCashflowSummaryRepository: DailyCashflowSummaryRepositor
         guard let latest = summaries.map(\.updatedAt).max() else { return }
         try await syncStorage.updateSyncTimestamp(for: DailyCashflowSummary.table.name, timestamp: latest)
     }
-    
+
     public func refresh(for date: String) async throws {
         logger.info("Refresh DailyCashflowSummary sync")
         guard let orgId = try await getOrganizationId() else {

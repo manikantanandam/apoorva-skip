@@ -69,7 +69,6 @@ public final actor CashflowTransactionLocalStorage: CashflowTransactionStoragePr
             person = .null
         }
 
-
         try await database.withContext { context in
             try context.exec(sql: query, parameters: [
                 .real(transaction.timestamp.timeIntervalSince1970),
@@ -139,7 +138,7 @@ public final actor CashflowTransactionLocalStorage: CashflowTransactionStoragePr
                             .text(transaction.fromAccountId),
                             .text(transaction.toAccountId),
                             .real(transaction.timestampInMs),
-                            .real(transaction.updatedAtInMs),
+                            .real(transaction.updatedAtInMs)
                         ])
                     }
                 }

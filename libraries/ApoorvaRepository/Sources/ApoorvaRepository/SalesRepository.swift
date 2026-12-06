@@ -34,7 +34,6 @@ public extension SaleRepositoryProtocol {
     func pendingWriteCount() async -> Int { 0 }
 }
 
-
 public final actor SaleRepository: SaleRepositoryProtocol {
 
     let storage: SaleStorageProtocol
@@ -98,15 +97,15 @@ public final actor SaleRepository: SaleRepositoryProtocol {
     public func saveSale(sale: Sale) async throws {
         try await storage.saveSale(sale: sale)
     }
-    
+
     public func updateSale(_ sale: Sale) async throws {
         try await storage.updateSale(sale: sale)
     }
-    
+
     public func deleteSale(id: String) async throws {
         try await storage.deleteSale(id: id)
     }
-    
+
     public func markAsDeleted(id: String) async throws {
         try await storage.markAsDeleted(id: id)
     }
@@ -142,7 +141,7 @@ public final actor SaleRepository: SaleRepositoryProtocol {
             try await service.updateSale(edited, for: orgId)
         }
     }
-    
+
     public func sync(force: Bool) async throws {
         let user = try await userRepository.getCurrentUser()
         guard let orgId = user.selectedOrganization?.orgId else {

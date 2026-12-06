@@ -12,7 +12,7 @@ import SkipSQLPlus
 public struct SyncState: Codable, Sendable {
     public let entityName: String
     public var lastSyncTimestamp: Double
-    
+
     public init(entityName: String, lastSyncTimestamp: Double = 0) {
         self.entityName = entityName
         self.lastSyncTimestamp = lastSyncTimestamp
@@ -29,22 +29,22 @@ extension SyncState: SQLCodable {
             ]
         )
     }
-    
+
     public init(row: SkipSQLCore.SQLRow, context: SkipSQLCore.SQLContext) throws {
         let entityName = try Self.entityNameCol.textValueRequired(in: row)
         let lastSyncTimestamp = try Self.lastSyncTimestampCol.realValueRequired(in: row)
-        
+
         self.init(
             entityName: entityName,
             lastSyncTimestamp: lastSyncTimestamp
         )
     }
-    
+
     public func encode(row: inout SkipSQLCore.SQLRow) throws {
         row[Self.entityNameCol] = SQLValue(self.entityName)
         row[Self.lastSyncTimestampCol] = SQLValue(self.lastSyncTimestamp)
     }
-    
+
     // SQLite column definitions
     public static let entityNameCol = SQLColumn(name: "entityName", type: .text, primaryKey: true)
     // TimeInterval is a Double in Swift, which maps to .real in SQLite

@@ -21,21 +21,21 @@ public class AddUpdateCashflowTransactionViewModel {
     public var subCategory: CashflowSubCategory = .general
     public var particulars: String = ""
     public var person: String = ""
-    
+
     public var fromAccountId = ""
     public var toAccountId = ""
-    
+
     public var accounts: [Account] = []
-    
+
     public var isSaving: Bool = false
     public var errorMessage: String?
-    
+
     public let isUpdating: Bool
-    
+
     private let repository: CashflowTransactionRepositoryProtocol
     private let userRepository: UserRepositoryProtocol
     private let organizationRepository: OrganizationRepositoryProtocol
-    
+
     public init(repository: CashflowTransactionRepositoryProtocol,
                 userRepository: UserRepositoryProtocol,
                 organizationRepository: OrganizationRepositoryProtocol,
@@ -44,7 +44,7 @@ public class AddUpdateCashflowTransactionViewModel {
         self.repository = repository
         self.userRepository = userRepository
         self.organizationRepository = organizationRepository
-        
+
         if let tx = existingTransaction {
             self.id = tx.id
             self.timestamp = tx.timestamp
@@ -66,17 +66,17 @@ public class AddUpdateCashflowTransactionViewModel {
             self.isUpdating = false
         }
     }
-    
+
     func fetchAccounts() async {
         logger.debug("Fetching accounts")
         do {
             let user = try await userRepository.getCurrentUser()
-            
+
             guard let orgId = user.selectedOrganization?.orgId else {
                 self.errorMessage = "No organization selected."
                 return
             }
-            
+
             guard let fullOrganization = try await organizationRepository.getOrganization(orgId: orgId) else {
                 self.errorMessage = "Organization details not found."
                 return
@@ -87,17 +87,17 @@ public class AddUpdateCashflowTransactionViewModel {
             self.errorMessage = "Failed to load accounts: \(error.localizedDescription)"
         }
     }
-    
+
     public func save() async -> Bool {
         isSaving = true
         defer { isSaving = false }
-        
+
         // Validation
         guard let amount = Double(amountText), amount > 0 else {
             self.errorMessage = "Please enter a valid amount greater than 0."
             return false
         }
-        
+
         // Construct the model
         let transaction = CashflowTransaction(
             id: self.id,
@@ -116,7 +116,7 @@ public class AddUpdateCashflowTransactionViewModel {
             timestampInMs: timestamp.timeIntervalSince1970,
             updatedAtInMs: Date.now.timeIntervalSince1970
         )
-        
+
         do {
             if isUpdating {
                 try await repository.updateCashflowTransaction(transaction)

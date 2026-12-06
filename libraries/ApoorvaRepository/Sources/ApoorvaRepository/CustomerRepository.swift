@@ -24,7 +24,6 @@ public protocol CustomerRepositoryProtocol: Sendable {
     func pendingWriteCount() async -> Int
 }
 
-
 public extension CustomerRepositoryProtocol {
     func getCustomer(phone: String) async throws -> Customer? {
         try await getCustomers().first { $0.phone == phone }
@@ -39,7 +38,7 @@ public final actor CustomerRepository: CustomerRepositoryProtocol {
     let service: CustomerServiceProtocol
     let userRepository: UserRepositoryProtocol
     let syncStorage: SyncStorage
-    
+
     public init(storage: CustomerStorageProtocol,
                 service: CustomerServiceProtocol,
                 userRepository: UserRepositoryProtocol,
@@ -49,11 +48,11 @@ public final actor CustomerRepository: CustomerRepositoryProtocol {
         self.userRepository = userRepository
         self.syncStorage = syncStorage
     }
-    
+
     public func getCustomers() async throws -> [Customer] {
         try await storage.getCustomers()
     }
-    
+
     public func saveCustomer(customer: Customer) async throws {
         try await storage.saveCustomer(customer: customer)
         try await pushRemote(customer)
@@ -72,15 +71,15 @@ public final actor CustomerRepository: CustomerRepositoryProtocol {
         guard let orgId = try? await userRepository.getCurrentUser().selectedOrganization?.orgId else { return }
         try service.upsertCustomer(customer, for: orgId)
     }
-    
+
     public func deleteCustomer(phoneNumber: String) async throws {
         try await storage.deleteCustomer(phoneNumber: phoneNumber)
     }
-    
+
     public func markAsDeleted(id: String) async throws {
         try await storage.markAsDeleted(id: id)
     }
-    
+
     public func sync(force: Bool) async throws {
         logger.info("Started Customer sync")
         let user = try await userRepository.getCurrentUser()
@@ -89,12 +88,12 @@ public final actor CustomerRepository: CustomerRepositoryProtocol {
         guard let orgId = user.selectedOrganization?.orgId else {
             return
         }
-        
+
         let customers: [Customer]
-        
+
         let lastUpdatedDate = try? await syncStorage.getLastSyncTimestamp(for: Customer.table.name)
         logger.debug("Last updated date \(lastUpdatedDate)")
-        
+
         if let lastUpdatedDate, !force {
             logger.debug("Fetching customers since\(Date(timeIntervalSince1970: lastUpdatedDate)) for \(orgId)")
             customers = try await service.getCustomers(since: SyncCursor.queryStart(from: lastUpdatedDate), for: orgId)

@@ -8,11 +8,11 @@
 import Foundation
 
 public struct AccountBalance: Codable, Sendable, Identifiable {
-    
+
     public let id: String
     public let name: String
     public var balance: Double
-    
+
     public init(id: String, name: String, balance: Double) {
         self.id = id
         self.name = name
@@ -27,7 +27,7 @@ public struct DailyCashflowSummary: Sendable, Codable {
     public let closingBalances: [AccountBalance]
     public let updatedAt: TimeInterval
     public let locked: Bool
-    
+
     // Update the reduce functions to sum the 'balance' property
     public var totalOpening: Double {
         openingBalances.reduce(0) { $0 + $1.balance }
@@ -35,7 +35,7 @@ public struct DailyCashflowSummary: Sendable, Codable {
     public var totalClosing: Double {
         closingBalances.reduce(0) { $0 + $1.balance }
     }
-    
+
     public init(date: Date,
                 openingBalances: [AccountBalance],
                 closingBalances: [AccountBalance],
@@ -48,9 +48,7 @@ public struct DailyCashflowSummary: Sendable, Codable {
         self.locked = locked
         self.id = date.toString(format: "dd-MM-yyyy")
     }
-    
-    
-    
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
@@ -60,7 +58,7 @@ public struct DailyCashflowSummary: Sendable, Codable {
         self.updatedAt = try container.decode(TimeInterval.self, forKey: .updatedAt)
         self.locked = try container.decode(Bool.self, forKey: .locked)
     }
-    
+
     public func copyWith(date: Date? = nil,
                          openingBalances: [AccountBalance]? = nil,
                          closingBalances: [AccountBalance]? = nil,
