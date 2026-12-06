@@ -40,7 +40,24 @@ public class CheckoutViewModel {
     private let preferences: UserDefaults
     private var didLogBeginCheckout = false
 
-    public init(
+    /// Uses `UserDefaults.standard`. The defaults are injectable only internally (tests): on Android, Skip maps
+    /// `UserDefaults` in this module to an internal bridge type, so it can't appear in a public signature.
+    public convenience init(
+        cart: PosCart,
+        heldBillId: String?,
+        saleRepository: SaleRepositoryProtocol,
+        userRepository: UserRepositoryProtocol,
+        lifecycle: SaleLifecycleRepositoryProtocol? = nil,
+        session: AppSession? = nil,
+        analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
+        performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService()
+    ) {
+        self.init(cart: cart, heldBillId: heldBillId, saleRepository: saleRepository, userRepository: userRepository,
+                  lifecycle: lifecycle, session: session, analyticsService: analyticsService,
+                  performanceMonitoringService: performanceMonitoringService, preferences: .standard)
+    }
+
+    init(
         cart: PosCart,
         heldBillId: String?,
         saleRepository: SaleRepositoryProtocol,
@@ -49,7 +66,7 @@ public class CheckoutViewModel {
         session: AppSession? = nil,
         analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
         performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService(),
-        preferences: UserDefaults = .standard
+        preferences: UserDefaults
     ) {
         self.preferences = preferences
         self.cart = cart
