@@ -205,17 +205,16 @@ public class CheckoutViewModel {
             )
 
             let isFirstBill = await isFirstBillEver(sale)
-            try await performanceMonitoringService.measure("save_bill") {
+            // The measure closure is Sendable, so it returns the warning instead of setting it.
+            effectsWarning = try await performanceMonitoringService.measure("save_bill") { () async throws -> String? in
                 try await saleRepository.confirmSale(sale, heldBillId: heldBillId)
                 // Stock out and credit dues; a failure here mustn't lose the confirmed sale.
                 do {
                     let skipped = try await lifecycle?.recordEffects(of: sale, by: staffId) ?? []
-                    if !skipped.isEmpty {
-                        effectsWarning = "Bill saved, but \(skipped.count) item(s) weren't found in inventory, so their stock wasn't updated."
-                    }
+                    return skipped.isEmpty ? nil : "Bill saved, but \(skipped.count) item(s) weren't found in inventory, so their stock wasn't updated."
                 } catch {
                     logger.error("recordEffects failed for sale \(sale.id): \(error.localizedDescription)")
-                    effectsWarning = "Bill saved, but stock or customer dues didn't update. Please check them."
+                    return "Bill saved, but stock or customer dues didn't update. Please check them."
                 }
             }
             await session?.refreshPlanUsage()
