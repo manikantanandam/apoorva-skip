@@ -23,6 +23,7 @@ enum FeatureFlags {
     static let orders = FeatureFlag<OrdersConfig>(key: FeatureFlagKey.orders.rawValue, title: "Orders", kind: .object)
     static let suppliers = FeatureFlag<SuppliersConfig>(key: FeatureFlagKey.suppliers.rawValue, title: "Suppliers", kind: .object)
     static let expenses = FeatureFlag<ExpensesConfig>(key: FeatureFlagKey.expenses.rawValue, title: "Expenses", kind: .object)
+    static let notifications = FeatureFlag<NotificationsConfig>(key: FeatureFlagKey.notifications.rawValue, title: "Notifications", kind: .object)
     static let minAppVersion = FeatureFlag<String>(key: FeatureFlagKey.minAppVersion.rawValue, title: "Min App Version", kind: .string, defaultValue: "1.0.0")
     static let syncIntervalSec = FeatureFlag<Double>(key: FeatureFlagKey.syncIntervalSec.rawValue, title: "Sync Interval Sec", kind: .number, defaultValue: 30)
 }

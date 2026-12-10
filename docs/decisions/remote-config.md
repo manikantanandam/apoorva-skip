@@ -510,3 +510,11 @@ decision's stated motivation.
 - `FeatureFlagProvider.init(manager:)` itself is `internal` now (only `live`/`test` construct one from outside the package); `FeatureFlagManagerTests`/`FeatureFlagProviderTests`/`FlagOverridesViewModelTests`/`RemoteConfigCoverageTests` inside `ApoorvaFeatureFlagsTests` are unaffected since they already use `@testable import`.
 - New tests added to `FeatureFlagProviderTests.swift`: `test(...)`'s default-fallback and selective-seeding behavior, `live(isUITesting: true)`, `fetchAndActivate()` delegating, `makeOverridesView` not crashing.
 - **Not yet run:** same build/test caveat as the updates above — this one is a wider access-control change than the others, so building `ApoorvaFeatureFlags`, `ApoorvaAppCore`, and `ApoorvaModules` before merging matters more than usual.
+
+## Update 2026-12-10: new `notifications` object flag gates the notifications UI
+
+- New `.object` flag `notifications` (`NotificationsConfig`, one bool `enabled`, default `false`), wired through `FeatureFlagKey`, `FeatureFlags`, `FeatureFlagCatalog`, `FeatureFlagProvider.test(notifications:)` / `notificationsConfig`, and `AppSession.notificationsFlags`.
+- Gates: the Home bell button (`HomeView.header`) is hidden when disabled, and `HomeCoordinatorView.handle(.notifications)` no longer presents the route. No Settings/More "Notifications" row exists, so none was gated.
+- Console (`apoorva-debug-8f9eb`): `notifications` JSON parameter created as `{"enabled": true}` by redeploying the full template (14 existing parameters carried over unchanged); confirmed via `firebase remoteconfig:get`. Production projects (`apoorva-4ad68`, `apoorva-production`) not touched, so the compiled default (`false`) applies there. Adding fields later is safe per the valueType policy above.
+- Verified manually on a debug build: enabling shows the Home bell, disabling hides it.
+- **Not yet run:** `scripts/build.sh ApoorvaFeatureFlags test` failed on the missing iPhone 17 simulator (no code failure), so unit tests have not run.

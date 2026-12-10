@@ -64,6 +64,7 @@ public final class FeatureFlagProvider {
         orders: OrdersConfig = .defaultValue,
         suppliers: SuppliersConfig = .defaultValue,
         expenses: ExpensesConfig = .defaultValue,
+        notifications: NotificationsConfig = .defaultValue,
         minAppVersion: String = FeatureFlagProvider.defaultMinAppVersion,
         syncIntervalSec: Double = FeatureFlagProvider.defaultSyncIntervalSec
     ) -> FeatureFlagProvider {
@@ -82,6 +83,7 @@ public final class FeatureFlagProvider {
             FeatureFlags.orders.key: .json(encoded(orders)),
             FeatureFlags.suppliers.key: .json(encoded(suppliers)),
             FeatureFlags.expenses.key: .json(encoded(expenses)),
+            FeatureFlags.notifications.key: .json(encoded(notifications)),
             FeatureFlags.minAppVersion.key: .string(minAppVersion),
             FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
         ])
@@ -111,6 +113,7 @@ public final class FeatureFlagProvider {
     public var ordersConfig: OrdersConfig { manager.object(FeatureFlags.orders) }
     public var suppliersConfig: SuppliersConfig { manager.object(FeatureFlags.suppliers) }
     public var expensesConfig: ExpensesConfig { manager.object(FeatureFlags.expenses) }
+    public var notificationsConfig: NotificationsConfig { manager.object(FeatureFlags.notifications) }
 
     public var minAppVersion: String { manager.minAppVersion }
     public var syncIntervalSec: Double { manager.number(FeatureFlags.syncIntervalSec) }

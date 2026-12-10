@@ -9,7 +9,7 @@ import Foundation
 /// `FeatureFlags.swift` so the console parameter name is defined exactly once, independent of how
 /// it's consumed.
 enum FeatureFlagKey: String {
-    case auth, billing, printing, inventory, insights, staff, offers, summary, plan, kill, orders, suppliers, expenses
+    case auth, billing, printing, inventory, insights, staff, offers, summary, plan, kill, orders, suppliers, expenses, notifications
     case minAppVersion = "min_app_version"
     case syncIntervalSec = "sync_interval_sec"
 }
