@@ -48,16 +48,23 @@ public final class AdminSessionModel {
     @ObservationIgnored public let writeGate: AdminWriteGate
 
     @ObservationIgnored private let auth: AuthServicing
+    /// Held so the service (and the auth-listening task it owns) lives as long as the session model does.
+    @ObservationIgnored private let userService: UserServiceProtocol
     @ObservationIgnored private let sessions: AsyncStream<AppUser?>
     @ObservationIgnored private let policy: AdminAccessPolicy
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var timeoutTask: Task<Void, Never>?
+    @ObservationIgnored private let loadingTimeout: Duration
 
     public init(environment: AdminEnvironment,
                 auth: AuthServicing,
                 userService: UserServiceProtocol,
-                policy: AdminAccessPolicy = AdminAccessPolicy()) {
+                policy: AdminAccessPolicy = AdminAccessPolicy(),
+                loadingTimeout: Duration = .seconds(10)) {
+        self.loadingTimeout = loadingTimeout
         self.environment = environment
         self.auth = auth
+        self.userService = userService
         self.sessions = userService.userSessionStream
         self.policy = policy
         self.isReadOnly = environment.requiresStrictConfirmation
@@ -72,11 +79,38 @@ public final class AdminSessionModel {
                 self?.apply(user)
             }
         }
+        armTimeout()
+    }
+
+    /// If the session never resolves (auth silent, or the profile read hanging), don't spin forever.
+    private func armTimeout() {
+        timeoutTask?.cancel()
+        timeoutTask = Task { [weak self, loadingTimeout] in
+            try? await Task.sleep(for: loadingTimeout)
+            guard !Task.isCancelled else { return }
+            self?.timedOut()
+        }
+    }
+
+    private func timedOut() {
+        switch state {
+        case .loading:
+            logger.warning("Auth didn't report a session in time")
+            errorMessage = "Couldn't reach the sign-in service. Check your network and keychain access, then try again."
+        case .signingIn:
+            logger.warning("Signed in but the profile didn't load in time")
+            errorMessage = "Signed in, but loading your profile timed out. Check your network, and that your account "
+                + "has a user document in this Firebase project."
+        default:
+            return
+        }
+        state = .signedOut
     }
 
     public func signIn(email: String, password: String) async {
         errorMessage = nil
         state = .signingIn
+        armTimeout()
         do {
             try await auth.login(email: email, password: password)
         } catch {

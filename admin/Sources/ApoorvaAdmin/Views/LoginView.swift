@@ -16,7 +16,8 @@ struct LoginView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("Apoorva Admin").font(.largeTitle.bold())
-            EnvironmentBadge(environment: session.environment)
+            EnvironmentSwitcher(current: session.environment) { session.signOut() }
+                .frame(maxWidth: 320)
             Form {
                 TextField("Email", text: $email)
                     .textContentType(.username)

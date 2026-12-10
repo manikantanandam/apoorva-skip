@@ -18,6 +18,7 @@ let package = Package(
     dependencies: [
         .package(path: "../ApoorvaModels"),
         .package(path: "../ApoorvaServices"),
+        .package(path: "../ApoorvaEnvironment"),
         .package(url: "https://github.com/manikantanandam/ManiLogger.git", exact: "1.2.1")
     ],
     targets: [
@@ -26,6 +27,7 @@ let package = Package(
             dependencies: [
                 .product(name: "ApoorvaModels", package: "ApoorvaModels"),
                 .product(name: "ApoorvaServices", package: "ApoorvaServices"),
+                .product(name: "ApoorvaEnvironment", package: "ApoorvaEnvironment"),
                 .product(name: "ManiLogger", package: "ManiLogger")
             ]
         ),

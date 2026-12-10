@@ -11,7 +11,7 @@ struct AdminSessionModelTests {
                 assignedOrgs: [], createdAt: Date(timeIntervalSince1970: 0))
     }
 
-    private func makeModel(_ environment: AdminEnvironment = .emulator)
+    private func makeModel(_ environment: AdminEnvironment = .debug)
         -> (AdminSessionModel, FakeUserService) {
         let users = FakeUserService()
         let model = AdminSessionModel(environment: environment, auth: FakeAuthService(), userService: users)
@@ -60,9 +60,29 @@ struct AdminSessionModelTests {
         #expect(model.state == .signedOut)
     }
 
+    @Test func stopsLoadingWhenAuthNeverReports() async {
+        let model = AdminSessionModel(environment: .debug, auth: FakeAuthService(), userService: FakeUserService(),
+                                      loadingTimeout: .milliseconds(50))
+        model.start()
+        await waitUntil(model) { $0 == .signedOut }
+        #expect(model.state == .signedOut)
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test func stopsSigningInWhenProfileNeverLoads() async {
+        let model = AdminSessionModel(environment: .debug, auth: FakeAuthService(), userService: FakeUserService(),
+                                      loadingTimeout: .milliseconds(50))
+        model.start()
+        await model.signIn(email: FakeAuthService.validEmail, password: FakeAuthService.validPassword)
+        #expect(model.state == .signingIn)
+        await waitUntil(model) { $0 == .signedOut }
+        #expect(model.state == .signedOut)
+        #expect(model.errorMessage?.contains("profile") == true)
+    }
+
     @Test func productionStartsReadOnly() {
         #expect(makeModel(.production).0.isReadOnly)
-        #expect(!makeModel(.emulator).0.isReadOnly)
+        #expect(!makeModel(.debug).0.isReadOnly)
     }
 
     @Test func failedSignInReportsError() async {

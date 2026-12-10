@@ -27,6 +27,21 @@ Status: requirements approved, not built. Full requirements: the approved plan (
 - Added `StoreDocument.date(_:)` to ApoorvaServices (lenient Timestamp/Date/epoch reader).
 - Not done from phase 2: org detail with stores/usage, create org, invites view/revoke, password reset, support sessions, move/merge users.
 
+## Admin app is a macOS-only Xcode project (replaces the SwiftPM executable)
+- `admin/ApoorvaAdmin.xcodeproj` (hand-written, `plutil`-valid, **not yet opened in Xcode or built**): one macOS app target, `SDKROOT = macosx`, `SUPPORTED_PLATFORMS = macosx`, so it can never be built for iOS. Why: the SwiftPM executable was built for the iPhone destination when the workspace was open (iOS 15 default → "requires iOS 17" errors).
+- Sources are a Xcode 16+ synchronized folder (`admin/Sources/ApoorvaAdmin`): new files are picked up without editing the project. Depends on local packages ApoorvaAdminCore/Services/Models, ManiLogger 1.2.1, firebase-ios-sdk 12.19.2 (FirebaseCore/Auth/Firestore).
+- Not sandboxed (internal tool, `ENABLE_APP_SANDBOX = NO`) so the Firebase plist in `~/Library/Application Support/ApoorvaAdmin/` resolves to the real home folder; ad-hoc signing (`CODE_SIGN_IDENTITY = -`), bundle id `com.apoorva.admin`. Revisit before distributing.
+- Shared scheme `ApoorvaAdmin` sets `APOORVA_ADMIN_ENV=emulator` (edit the scheme to switch). `app/Project.xcworkspace` references the project; `admin/Package.swift` is removed. `scripts/build.sh ApoorvaAdmin build` still works (builds the project in `admin/` for macOS).
+
+## Running the console (verified on the debug project, 2026-12-11)
+- Environments reuse `AppEnvironment` (debug/production) from ApoorvaEnvironment; `AdminEnvironment` is a typealias. Plists are the iOS app's `app/Darwin/GoogleService-Info-{debug,production}.plist`, referenced from the project and bundled (gitignored, so a fresh checkout needs them). Choice persists in `AdminEnvironmentStore`; first launch is debug; production starts read-only.
+- Switching = save choice + sign out + relaunch (Firebase can't be re-pointed in-process). Settings and Profile live in the sidebar "Account" section; the login screen has the same switcher.
+- **Signing:** team `7K6Z7HB495`, bundle id `com.apoorva.app` (must match the plist or API-key bundle restrictions may block requests). Entitlements: `keychain-access-groups` (without it Firebase Auth fails with keychain -34018 and never reports), `network.client`, and `disable-library-validation` (Xcode builds the SPM frameworks with a different signature than the app; hardened runtime otherwise refuses to load them).
+- Xcode asks to trust the `skipstone` plugin: ApoorvaServices → skip-firebase → skip puts it in this app's graph. Click "Enable Plugin" (build.sh skips the check).
+- **Bug found:** `AdminContainer` didn't keep its `UserService`; its deinit cancels the auth-listening task, so Auth reported a user but no session ever resolved (endless spinner). The container and `AdminSessionModel` now both retain it. The model also times out (10 s) instead of spinning forever.
+- Access needs `users/{uid}.role == "super_admin"`. `admin` is the normal shop-owner role in the data, so it is deliberately not accepted.
+- The debug project's live rules already let this user list all organizations without the super_admin draft being deployed, i.e. they look permissive. Rules still need exporting and reviewing; write access is unverified.
+
 ## Phase 3 status (data browser & editor) — written, not built or run
 - `AdminFieldValue` types every field by raw type (string/int/double/bool/timestamp/null/array/map; GeoPoint/bytes/refs read-only). Bool vs number uses the CFBoolean check (an integer 0/1 is not a bool); a number is never shown as a timestamp (legacy `*InMs`/epoch fields).
 - Edit flow = **plan (diff, read-only) → apply (reason, gate, optimistic conflict check against the planned `before` values, audit, then write)**. Undo reverses an audited edit from typed snapshots stored on the audit event (`undo` field) and is refused if any touched field changed since; undo is itself audited and undoable.

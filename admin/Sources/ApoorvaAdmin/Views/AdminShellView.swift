@@ -7,7 +7,7 @@ import SwiftUI
 import ApoorvaAdminCore
 import ApoorvaModels
 
-/// Sidebar sections, in delivery order (docs/decisions/admin-app.md phases).
+/// Sidebar sections. The management ones are in delivery order (docs/decisions/admin-app.md phases).
 enum AdminSection: String, CaseIterable, Identifiable {
     case organizations = "Organizations"
     case users = "Users"
@@ -16,8 +16,15 @@ enum AdminSection: String, CaseIterable, Identifiable {
     case reports = "Reports"
     case platformConfig = "Platform Config"
     case audit = "Audit Log"
+    case profile = "Profile"
+    case settings = "Settings"
 
     var id: String { rawValue }
+
+    static let management: [AdminSection] = [
+        .organizations, .users, .dataBrowser, .migrations, .reports, .platformConfig, .audit
+    ]
+    static let account: [AdminSection] = [.profile, .settings]
 
     var systemImage: String {
         switch self {
@@ -28,13 +35,15 @@ enum AdminSection: String, CaseIterable, Identifiable {
         case .reports: "chart.bar"
         case .platformConfig: "slider.horizontal.3"
         case .audit: "list.bullet.rectangle"
+        case .profile: "person.crop.circle"
+        case .settings: "gearshape"
         }
     }
 
-    /// Delivery phase the section lands in.
+    /// Delivery phase a placeholder section lands in.
     var phase: Int {
         switch self {
-        case .organizations, .users, .audit: 2
+        case .organizations, .users, .audit, .profile, .settings: 2
         case .dataBrowser: 3
         case .migrations: 4
         case .reports: 5
@@ -73,6 +82,8 @@ struct AdminShellView: View {
         case .users: UsersView(session: session, model: users)
         case .dataBrowser: DataBrowserView(session: session, services: services, actor: actor, model: browser)
         case .audit: AuditLogView(session: session, model: audit)
+        case .profile: ProfileView(user: user, session: session)
+        case .settings: SettingsView(session: session)
         case .some(let section):
             ContentUnavailableView(section.rawValue, systemImage: section.systemImage,
                                    description: Text("Coming in phase \(section.phase)."))
@@ -83,8 +94,17 @@ struct AdminShellView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(AdminSection.allCases, selection: $selection) { section in
-                Label(section.rawValue, systemImage: section.systemImage).tag(section)
+            List(selection: $selection) {
+                Section {
+                    ForEach(AdminSection.management) { section in
+                        Label(section.rawValue, systemImage: section.systemImage).tag(section)
+                    }
+                }
+                Section("Account") {
+                    ForEach(AdminSection.account) { section in
+                        Label(section.rawValue, systemImage: section.systemImage).tag(section)
+                    }
+                }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
         } detail: {
@@ -101,6 +121,9 @@ struct AdminShellView: View {
             }
             ToolbarItem {
                 Menu(user.email) {
+                    Button("Profile") { selection = .profile }
+                    Button("Settings") { selection = .settings }
+                    Divider()
                     Button("Sign Out") { session.signOut() }
                 }
             }
@@ -115,8 +138,7 @@ struct EnvironmentBadge: View {
     private var tint: Color {
         switch environment {
         case .production: .red
-        case .staging: .orange
-        case .emulator: .green
+        case .debug: .green
         }
     }
 

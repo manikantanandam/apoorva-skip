@@ -4,28 +4,31 @@
 //
 
 import Foundation
+@_exported import ApoorvaEnvironment
 
-/// Which backend the admin console is pointed at. Always shown in the UI so a prod edit is never a surprise.
-public enum AdminEnvironment: String, Codable, Sendable, CaseIterable {
-    case production
-    case staging
-    case emulator
+/// Which Firebase project the console is pointed at: the same debug/production pair the iOS app uses
+/// (`AppEnvironment`, each with its own bundled plist). Always shown in the UI so a prod edit is never a surprise.
+public typealias AdminEnvironment = AppEnvironment
 
-    public var displayName: String {
-        switch self {
-        case .production: "Production"
-        case .staging: "Staging"
-        case .emulator: "Emulator"
-        }
-    }
-
-    /// Writes against live data need typed confirmation and re-auth; the emulator does not.
-    public var requiresStrictConfirmation: Bool {
+public extension AppEnvironment {
+    /// Writes against live data need typed confirmation, and the console starts read-only.
+    var requiresStrictConfirmation: Bool {
         self == .production
     }
+}
 
-    /// Host for `Firestore.firestore().useEmulator`; `nil` for the live backends.
-    public var emulatorHost: (host: String, port: Int)? {
-        self == .emulator ? ("127.0.0.1", 8080) : nil
+/// Remembers the chosen environment across launches. Unlike the iOS app's `EnvironmentStore` it works in release
+/// builds too (the console is an internal tool), and a first launch lands on debug, never production.
+public struct AdminEnvironmentStore: @unchecked Sendable {
+    private let defaults: UserDefaults
+    private let key = "apoorva.admin.environment"
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public var current: AdminEnvironment {
+        get { defaults.string(forKey: key).flatMap(AdminEnvironment.init(rawValue:)) ?? .debug }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: key) }
     }
 }

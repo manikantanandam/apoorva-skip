@@ -4,44 +4,60 @@
 //
 
 import Foundation
+import AppKit
 import FirebaseCore
-import FirebaseAuth
-import FirebaseFirestore
 import ApoorvaAdminCore
 import ManiLogger
 
-private let logger = AppLogger(category: .network)
+private let logger = AppLogger(category: .config)
 
-/// Points Firebase at the selected environment. Plists are not bundled (they hold project keys); drop
-/// `GoogleService-Info-<environment>.plist` in `~/Library/Application Support/ApoorvaAdmin/`, or set
-/// `APOORVA_ADMIN_FIREBASE_PLIST` to a full path.
+/// Points Firebase at the selected environment. The debug and production plists are the iOS app's own
+/// (`app/Darwin/GoogleService-Info-*.plist`), copied into the app's resources; they are gitignored, so a fresh
+/// checkout needs them in place before building. Firebase can't be re-pointed in-process, so switching
+/// environments saves the choice and relaunches.
 enum AdminFirebaseConfig {
-    /// `APOORVA_ADMIN_ENV` = production | staging | emulator. Defaults to the emulator so a bare launch can't touch live data.
     static var environment: AdminEnvironment {
-        ProcessInfo.processInfo.environment["APOORVA_ADMIN_ENV"].flatMap(AdminEnvironment.init(rawValue:)) ?? .emulator
+        AdminEnvironmentStore().current
     }
 
-    static func plistURL(for environment: AdminEnvironment) -> URL {
+    /// The project the running app is actually talking to.
+    static var activeProjectId: String? {
+        FirebaseApp.app()?.options.projectID
+    }
+
+    /// `APOORVA_ADMIN_FIREBASE_PLIST` (a full path) overrides the bundled plist, e.g. to try another project.
+    static func plistURL(for environment: AdminEnvironment) -> URL? {
         if let path = ProcessInfo.processInfo.environment["APOORVA_ADMIN_FIREBASE_PLIST"] {
             return URL(fileURLWithPath: path)
         }
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/ApoorvaAdmin/GoogleService-Info-\(environment.rawValue).plist")
+        return Bundle.main.url(forResource: environment.firebasePlistName, withExtension: "plist")
     }
 
     /// Returns a message when the app can't start (shown instead of the console).
     @MainActor
     static func configure(_ environment: AdminEnvironment) -> String? {
-        let url = plistURL(for: environment)
+        guard let url = plistURL(for: environment) else {
+            return "\(environment.firebasePlistName).plist isn't bundled in this build. "
+                + "Put it in app/Darwin/ and rebuild."
+        }
         guard let options = FirebaseOptions(contentsOfFile: url.path) else {
-            return "Firebase config not found at \(url.path)."
+            return "Couldn't read Firebase config at \(url.path)."
         }
         FirebaseApp.configure(options: options)
-        if let emulator = environment.emulatorHost {
-            Auth.auth().useEmulator(withHost: emulator.host, port: 9099)
-            Firestore.firestore().useEmulator(withHost: emulator.host, port: emulator.port)
-        }
-        logger.info("Configured Firebase for \(environment.displayName)")
+        logger.info("Configured Firebase for \(environment.displayName) (\(options.projectID ?? "?"))")
         return nil
+    }
+
+    /// Saves the environment (after `beforeSwitch`, e.g. signing out) and starts a fresh instance of the app.
+    @MainActor
+    static func switchEnvironment(to target: AdminEnvironment, beforeSwitch: () -> Void) {
+        beforeSwitch()
+        AdminEnvironmentStore().current = target
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            if let error { logger.error("Relaunch failed: \(error)") }
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
     }
 }
