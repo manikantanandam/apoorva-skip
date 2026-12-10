@@ -4,7 +4,7 @@ import Observation
 
 @MainActor
 @Observable
-final class OnboardingCoordinator {
+final class OnboardingCoordinator: Identifiable {
     let container: AppContainer
     weak var appCoordinator: AppCoordinator?
     /// First screen shown, decided by the session phase (splash, verify email, or a setup step).

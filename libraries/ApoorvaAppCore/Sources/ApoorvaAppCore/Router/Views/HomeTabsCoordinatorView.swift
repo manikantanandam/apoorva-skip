@@ -8,17 +8,35 @@ struct HomeTabsCoordinatorView: View {
 
     var body: some View {
         TabView(selection: $coordinator.selectedTab) {
-            HomeCoordinatorView(tabs: coordinator, coordinator: coordinator.homeCoordinator, container: coordinator.container)
-                .tabItem { Label("Home", systemImage: "house") }
-                .tag(HomeTabsCoordinator.Tab.home)
+            Group {
+                if coordinator.hasOrganization {
+                    HomeCoordinatorView(tabs: coordinator, coordinator: coordinator.homeCoordinator, container: coordinator.container)
+                } else {
+                    NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
+                }
+            }
+            .tabItem { Label("Home", systemImage: "house") }
+            .tag(HomeTabsCoordinator.Tab.home)
 
-            BillsCoordinatorView(tabs: coordinator, coordinator: coordinator.billsCoordinator, container: coordinator.container)
-                .tabItem { Label("Bills", systemImage: ManiSymbol.name("list.bullet.rectangle")) }
-                .tag(HomeTabsCoordinator.Tab.bills)
+            Group {
+                if coordinator.hasOrganization {
+                    BillsCoordinatorView(tabs: coordinator, coordinator: coordinator.billsCoordinator, container: coordinator.container)
+                } else {
+                    NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
+                }
+            }
+            .tabItem { Label("Bills", systemImage: ManiSymbol.name("list.bullet.rectangle")) }
+            .tag(HomeTabsCoordinator.Tab.bills)
 
-            CustomersCoordinatorView(tabs: coordinator, coordinator: coordinator.customersCoordinator, container: coordinator.container)
-                .tabItem { Label("Customers", systemImage: ManiSymbol.name("person.2")) }
-                .tag(HomeTabsCoordinator.Tab.customers)
+            Group {
+                if coordinator.hasOrganization {
+                    CustomersCoordinatorView(tabs: coordinator, coordinator: coordinator.customersCoordinator, container: coordinator.container)
+                } else {
+                    NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
+                }
+            }
+            .tabItem { Label("Customers", systemImage: ManiSymbol.name("person.2")) }
+            .tag(HomeTabsCoordinator.Tab.customers)
 
             MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.moreCoordinator, container: coordinator.container)
                 .tabItem { Label("More", systemImage: "ellipsis") }
@@ -26,13 +44,23 @@ struct HomeTabsCoordinatorView: View {
         }
         .tint(theme.accent.accent)
         .overlay(alignment: .bottom) {
-            if coordinator.container.appSession.can(.createBill) && showsNewBillButton {
+            if coordinator.hasOrganization && coordinator.container.appSession.can(.createBill) && showsNewBillButton {
                 newBillButton
                     .offset(y: -18)
             }
         }
         .fullScreenCover(isPresented: $coordinator.isPresentingNewBill) {
             NewBillCoordinatorView(coordinator: coordinator.newBillCoordinator, container: coordinator.container)
+        }
+        .fullScreenCover(item: $coordinator.createOrganizationCoordinator) { onboarding in
+            NavigationStack {
+                OnboardingCoordinatorView(coordinator: onboarding)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { coordinator.createOrganizationCoordinator = nil }
+                        }
+                    }
+            }
         }
     }
 
