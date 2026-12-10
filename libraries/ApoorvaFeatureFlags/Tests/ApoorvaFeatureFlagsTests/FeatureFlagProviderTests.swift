@@ -45,6 +45,11 @@ struct FeatureFlagProviderTests {
         #expect(!provider.billingConfig.holdBills)
     }
 
+    @Test func notificationsAreDisabledByDefaultAndEnabledWhenSeeded() {
+        #expect(!FeatureFlagProvider.test().notificationsConfig.enabled)
+        #expect(FeatureFlagProvider.test(notifications: NotificationsConfig(enabled: true)).notificationsConfig.enabled)
+    }
+
     // MARK: - test(...)
 
     @Test func testFactoryDefaultsToCompiledValuesWhenNothingIsPassed() {

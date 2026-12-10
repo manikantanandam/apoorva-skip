@@ -23,6 +23,7 @@ enum FeatureFlagCatalog {
         FeatureFlags.orders,
         FeatureFlags.suppliers,
         FeatureFlags.expenses,
+        FeatureFlags.notifications,
         FeatureFlags.minAppVersion,
         FeatureFlags.syncIntervalSec
     ]

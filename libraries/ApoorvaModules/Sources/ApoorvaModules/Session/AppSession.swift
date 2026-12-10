@@ -158,6 +158,7 @@ public final class AppSession {
     public var ordersFlags: OrdersConfig { config.ordersConfig }
     public var suppliersFlags: SuppliersConfig { config.suppliersConfig }
     public var expensesFlags: ExpensesConfig { config.expensesConfig }
+    public var notificationsFlags: NotificationsConfig { config.notificationsConfig }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {

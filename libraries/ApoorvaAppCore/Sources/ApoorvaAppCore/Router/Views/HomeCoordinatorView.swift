@@ -60,7 +60,8 @@ struct HomeCoordinatorView: View {
     private func handle(_ action: HomeAction) {
         switch action {
         case .search: tabs.present(.search)
-        case .notifications: tabs.present(.notifications)
+        case .notifications:
+            if session.notificationsFlags.enabled { tabs.present(.notifications) }
         case .syncStatus: tabs.present(.sync)
         case .storeSwitcher:
             if session.stores.count > 1 { coordinator.present(.storeSwitcher) }
