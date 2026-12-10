@@ -57,6 +57,8 @@ struct MoreCoordinatorView: View {
         case .expenses: coordinator.push(.money(.expenses))
         case .summary: coordinator.push(.money(.dailySummary))
         case .insights: coordinator.push(.money(.insights(.overview)))
+        case .salesReports: coordinator.push(.money(.salesReports))
+        case .salesAnalytics: coordinator.push(.money(.salesAnalytics))
         case .staff: coordinator.push(.people(.staff))
         case .attendance: coordinator.push(.people(.attendance))
         case .salary: coordinator.push(.people(.salary))
@@ -382,6 +384,15 @@ struct MoreCoordinatorView: View {
                 InsightsView(viewModel: viewModel, tab: insightsTab(for: insightsRoute),
                              isServiceShop: session.vertical.billingStyle == .services,
                              canExport: session.can(.exportReports) && session.insightsFlags.export)
+            }
+        case .salesReports:
+            Retained(container.modulesContainer.makeSalesReportsViewModel(session: session)) { viewModel in
+                SalesReportsView(viewModel: viewModel,
+                                 canExport: session.can(.exportReports) && session.insightsFlags.export)
+            }
+        case .salesAnalytics:
+            Retained(container.modulesContainer.makeSalesAnalyticsViewModel()) { viewModel in
+                SalesAnalyticsView(viewModel: viewModel)
             }
         }
     }

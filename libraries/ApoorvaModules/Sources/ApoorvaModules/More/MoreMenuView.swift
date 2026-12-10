@@ -11,7 +11,7 @@ import ApoorvaModels
 public enum MoreMenuItem: Hashable, Sendable {
     case orders, heldBills, warranty
     case inventory, suppliers, reorder
-    case cashflow, expenses, summary, insights
+    case cashflow, expenses, summary, insights, salesReports, salesAnalytics
     case staff, attendance, salary
     case settings, admin, console, help, developer
     case switchStaff
@@ -127,7 +127,11 @@ public struct MoreMenuView: View {
         var items: [Item] = [(.cashflow, "Cashflow", nil)]
         if session.expensesFlags.enabled && session.can(.expenses) { items.append((.expenses, "Expenses", nil)) }
         items.append((.summary, "Summary", nil))
-        if session.insightsFlags.view && session.can(.viewInsights) { items.append((.insights, "Insights", nil)) }
+        if session.insightsFlags.view && session.can(.viewInsights) {
+            items.append((.insights, "Insights", nil))
+            items.append((.salesAnalytics, "Sales analytics", nil))
+            items.append((.salesReports, "Sales reports", nil))
+        }
         return items
     }
 

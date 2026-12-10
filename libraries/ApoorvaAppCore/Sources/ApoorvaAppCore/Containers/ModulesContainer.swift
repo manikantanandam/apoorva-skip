@@ -359,6 +359,15 @@ public class ModulesContainer {
                           taxIsOn: session.settings.tax.mode != .off)
     }
 
+    public func makeSalesAnalyticsViewModel() -> SalesAnalyticsViewModel {
+        SalesAnalyticsViewModel(saleRepository: repositoryContainer.saleRepository, memberRepository: repositoryContainer.memberRepository)
+    }
+
+    public func makeSalesReportsViewModel(session: AppSession) -> SalesReportsViewModel {
+        SalesReportsViewModel(saleRepository: repositoryContainer.saleRepository, memberRepository: repositoryContainer.memberRepository,
+                              shopName: session.displayShopName)
+    }
+
     // MARK: - People (71, 72)
 
     public func makeAttendanceViewModel(actorId: String) -> AttendanceViewModel {

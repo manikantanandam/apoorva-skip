@@ -60,6 +60,8 @@ enum MoneyRoute: Hashable {
     case expenseAdd(expenseId: String?)
     case dailySummary
     case insights(InsightsRoute)
+    case salesReports
+    case salesAnalytics
 }
 
 enum InsightsRoute: Hashable {

@@ -28,10 +28,16 @@ public protocol SaleRepositoryProtocol: Sendable {
     func editSale(_ sale: Sale, reason: String) async throws
     func sync(force: Bool) async throws
     func pendingWriteCount() async -> Int
+    /// Sales whose timestamp falls in `from...to`.
+    func getSales(from: Date, to: Date) async throws -> [Sale]
 }
 
 public extension SaleRepositoryProtocol {
     func pendingWriteCount() async -> Int { 0 }
+
+    func getSales(from: Date, to: Date) async throws -> [Sale] {
+        try await getSales().filter { $0.timestamp >= from && $0.timestamp <= to }
+    }
 }
 
 public final actor SaleRepository: SaleRepositoryProtocol {
