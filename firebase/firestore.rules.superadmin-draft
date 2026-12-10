@@ -1,0 +1,59 @@
+// DRAFT — NOT DEPLOYABLE AS-IS.
+//
+// The live rules are not tracked in this repo (docs/12 §11). Export them from the Firebase console to
+// `firebase/firestore.rules` first, then MERGE the `isSuperAdmin()` helper and the super_admin matches below
+// into that file, and diff against live before any deploy (docs/12 §9 rule 8).
+// Deploying this file alone would replace the live rules and lock the apps out.
+//
+// Intent: a user whose `users/{uid}.role == 'super_admin'` gets cross-org read/write for the macOS admin
+// console. Everyone else keeps whatever the live rules grant today.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // `users.role` is the live source of truth (no custom claims — docs/12). A user must not be able to
+    // set their own role, so the live `users/{uid}` update rule MUST forbid changing `role` unless
+    // isSuperAdmin() (see the users match below).
+    function isSuperAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isDeleted', false) == false;
+    }
+
+    // --- additions to merge alongside the existing matches -----------------------------------------
+
+    match /organizations/{orgId} {
+      allow read, write: if isSuperAdmin();
+    }
+    match /organizations/{orgId}/{document=**} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if isSuperAdmin();
+      // Role changes are only legal for super admins. Merge this guard into the live self-update rule:
+      //   allow update: if (isOwner(uid) && request.resource.data.role == resource.data.role) || isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    match /invites/{inviteId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Admin console audit trail: readable and appendable by super admins, never editable or deletable.
+    match /adminAuditEvents/{eventId} {
+      allow read, create: if isSuperAdmin();
+    }
+
+    match /platform/{doc} {
+      // `platform/config` is "written only by superAdmin from the console" (docs/12).
+      allow write: if isSuperAdmin();
+    }
+  }
+}

@@ -21,6 +21,20 @@ public struct StoreDocument: @unchecked Sendable {
     }
 }
 
+public extension StoreDocument {
+    /// Lenient date read for legacy data: a Timestamp or Date, or a number of epoch seconds. Anything else (including
+    /// the legacy string dates) is nil.
+    func date(_ key: String) -> Date? {
+        switch data[key] {
+        case let timestamp as Timestamp: timestamp.dateValue()
+        case let date as Date: date
+        case let seconds as Double: Date(timeIntervalSince1970: seconds)
+        case let seconds as Int: Date(timeIntervalSince1970: TimeInterval(seconds))
+        default: nil
+        }
+    }
+}
+
 public enum StoreCondition: Sendable {
     case greaterThan(field: String, date: Date)
     /// For fields stored as plain numbers (e.g. epoch seconds). Firestore never matches a number against a Timestamp.

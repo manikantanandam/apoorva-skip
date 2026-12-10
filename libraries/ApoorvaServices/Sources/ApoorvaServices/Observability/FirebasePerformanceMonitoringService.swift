@@ -32,6 +32,12 @@ public final class FirebasePerformanceMonitoringService: PerformanceMonitoringSe
 
 // MARK: - Firebase adapter (SDK calls only, no logic)
 
+#if os(macOS)
+// Firebase Performance has no macOS slice (the admin console builds for macOS): traces are a no-op there.
+struct FirebasePerformanceBackend: PerformanceTraceBackend {
+    func startTrace(_ name: String) -> (@Sendable () -> Void)? { nil }
+}
+#else
 private struct SendableTrace: @unchecked Sendable {
     let value: Trace
 }
@@ -48,3 +54,4 @@ struct FirebasePerformanceBackend: PerformanceTraceBackend {
         return { sendable.value.stop() }
     }
 }
+#endif

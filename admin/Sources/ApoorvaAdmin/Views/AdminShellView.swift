@@ -1,0 +1,124 @@
+//
+//  AdminShellView.swift
+//  ApoorvaAdmin
+//
+
+import SwiftUI
+import ApoorvaAdminCore
+import ApoorvaModels
+
+/// Sidebar sections, in delivery order (docs/decisions/admin-app.md phases).
+enum AdminSection: String, CaseIterable, Identifiable {
+    case organizations = "Organizations"
+    case users = "Users"
+    case dataBrowser = "Data Browser"
+    case migrations = "Migrations"
+    case reports = "Reports"
+    case platformConfig = "Platform Config"
+    case audit = "Audit Log"
+
+    var id: String { rawValue }
+
+    var systemImage: String {
+        switch self {
+        case .organizations: "building.2"
+        case .users: "person.2"
+        case .dataBrowser: "tablecells"
+        case .migrations: "arrow.triangle.2.circlepath"
+        case .reports: "chart.bar"
+        case .platformConfig: "slider.horizontal.3"
+        case .audit: "list.bullet.rectangle"
+        }
+    }
+
+    /// Delivery phase the section lands in.
+    var phase: Int {
+        switch self {
+        case .organizations, .users, .audit: 2
+        case .dataBrowser: 3
+        case .migrations: 4
+        case .reports: 5
+        case .platformConfig: 6
+        }
+    }
+}
+
+struct AdminShellView: View {
+    @Bindable var session: AdminSessionModel
+    let user: AppUser
+    @State private var selection: AdminSection? = .organizations
+    @State private var orgs: OrganizationsViewModel
+    @State private var users: UsersViewModel
+    @State private var audit: AuditLogViewModel
+
+    init(session: AdminSessionModel, user: AppUser, services: AdminServices) {
+        self.session = session
+        self.user = user
+        let actor = AdminActor(user: user)
+        _orgs = State(initialValue: OrganizationsViewModel(service: services.orgs, actor: actor))
+        _users = State(initialValue: UsersViewModel(service: services.users, actor: actor))
+        _audit = State(initialValue: AuditLogViewModel(service: services.audit))
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch selection {
+        case .organizations: OrganizationsView(session: session, model: orgs)
+        case .users: UsersView(session: session, model: users)
+        case .audit: AuditLogView(model: audit)
+        case .some(let section):
+            ContentUnavailableView(section.rawValue, systemImage: section.systemImage,
+                                   description: Text("Coming in phase \(section.phase)."))
+        case .none:
+            ContentUnavailableView("Select a section", systemImage: "sidebar.left")
+        }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(AdminSection.allCases, selection: $selection) { section in
+                Label(section.rawValue, systemImage: section.systemImage).tag(section)
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+        } detail: {
+            detail
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                EnvironmentBadge(environment: session.environment)
+            }
+            ToolbarItem {
+                Toggle("Read-only", systemImage: "lock", isOn: $session.isReadOnly)
+                    .toggleStyle(.button)
+                    .help("Blocks every write in the console")
+            }
+            ToolbarItem {
+                Menu(user.email) {
+                    Button("Sign Out") { session.signOut() }
+                }
+            }
+        }
+        .frame(minWidth: 900, minHeight: 560)
+    }
+}
+
+struct EnvironmentBadge: View {
+    let environment: AdminEnvironment
+
+    private var tint: Color {
+        switch environment {
+        case .production: .red
+        case .staging: .orange
+        case .emulator: .green
+        }
+    }
+
+    var body: some View {
+        Text(environment.displayName.uppercased())
+            .font(.caption.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(tint.opacity(0.2), in: Capsule())
+            .foregroundStyle(tint)
+    }
+}
