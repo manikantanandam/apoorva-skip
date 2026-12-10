@@ -174,6 +174,18 @@ public final class AppCoordinator {
         }
     }
 
+    /// "Skip for now" in org setup. A first-time user has no profile yet, so one is created without an org and the
+    /// session listener then moves to `.noOrganization`. A user who already has a profile just stays where they are.
+    func skipOrgSetup() async {
+        guard case .needsProfile(let account) = phase else { return }
+        let name = account.email?.components(separatedBy: "@").first ?? "Owner"
+        do {
+            try await appContainer.servicesContainer.userService.createProfile(for: account, name: name, role: .admin, organization: nil)
+        } catch {
+            logger.error("skipOrgSetup failed: \(error)")
+        }
+    }
+
     /// Pulls every collection, then re-derives the phase so org status and min version changes take effect.
     func syncAll(force: Bool = false) async {
         await appContainer.repositoryContainer.syncEngine.syncAll(force: force)

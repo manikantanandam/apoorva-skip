@@ -74,13 +74,15 @@ struct OnboardingCoordinatorView: View {
             LinkAccountsView(viewModel: authFlow, onUseDifferentAccount: { coordinator.popToRoot() })
         case .chooseVertical:
             ChooseVerticalView(viewModel: shopSetup, invitations: container.modulesContainer.invitationsViewModel,
+                               onSkip: { coordinator.skipSetup() },
                                onContinue: { coordinator.push(.shopSetup) })
         case .shopSetup:
-            ShopSetupView(viewModel: shopSetup, onContinue: { coordinator.push(.pickLook) })
+            ShopSetupView(viewModel: shopSetup, onSkip: { coordinator.skipSetup() }, onContinue: { coordinator.push(.pickLook) })
         case .pickLook:
             // Creating the shop writes the owner profile; the session listener then opens Home,
             // where the first-run guide leads to opening balances (step 4).
-            PickLookView(viewModel: shopSetup, themeStore: container.themeStore, onFinished: {})
+            PickLookView(viewModel: shopSetup, themeStore: container.themeStore,
+                         onSkip: { coordinator.skipSetup() }, onFinished: {})
         case .firstRunGuide, .openingBalances:
             OpeningBalancesView(viewModel: container.modulesContainer.makeOpeningBalancesViewModel(session: session),
                                 onDone: { coordinator.popToRoot() })
