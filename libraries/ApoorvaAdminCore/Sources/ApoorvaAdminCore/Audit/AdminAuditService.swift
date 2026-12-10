@@ -19,6 +19,8 @@ public struct AdminAuditEvent: Identifiable, Sendable, Equatable {
     public let before: [String: String]
     public let after: [String: String]
     public let createdAt: Date?
+    /// True when the event holds a typed snapshot of what it replaced (data edits), so it can be undone.
+    public let isUndoable: Bool
 }
 
 public final class AdminAuditService: Sendable {
@@ -37,9 +39,10 @@ public final class AdminAuditService: Sendable {
                        reason: String,
                        before: [String: String],
                        after: [String: String],
-                       actor: AdminActor) throws {
+                       actor: AdminActor,
+                       extra: [String: Any] = [:]) throws {
         let id = UUID().uuidString
-        try store.setData([
+        let base: [String: Any] = [
             "id": id,
             "action": action,
             "summary": summary,
@@ -51,7 +54,13 @@ public final class AdminAuditService: Sendable {
             "after": after,
             "createdAt": Date(),
             "serverCreatedAt": StoreSentinel.serverTimestamp
-        ], path: "\(Self.collection)/\(id)", merge: false)
+        ]
+        try store.setData(base.merging(extra) { current, _ in current }, path: "\(Self.collection)/\(id)", merge: false)
+    }
+
+    /// The raw audit document, for undo.
+    func document(id: String) async throws -> StoreDocument? {
+        try await store.getDocument(path: "\(Self.collection)/\(id)")
     }
 
     /// Newest first. Reads the whole collection (the store has no ordering/limit yet), so it is capped client-side.
@@ -74,7 +83,8 @@ public final class AdminAuditService: Sendable {
             reason: data["reason"] as? String ?? "",
             before: data["before"] as? [String: String] ?? [:],
             after: data["after"] as? [String: String] ?? [:],
-            createdAt: document.date("createdAt")
+            createdAt: document.date("createdAt"),
+            isUndoable: data[AdminDataService.undoKey] != nil
         )
     }
 }

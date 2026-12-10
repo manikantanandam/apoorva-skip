@@ -20,13 +20,15 @@ final class InMemoryStore: FirestoreStoring, @unchecked Sendable {
 
     func getDocuments(collection path: String, query: StoreQuery) async throws -> [StoreDocument] {
         lock.withLock {
-            documents.compactMap { key, data in
-                guard key.hasPrefix(path + "/"), !key.dropFirst(path.count + 1).contains("/") else { return nil }
+            let matches = documents.keys.sorted().compactMap { key -> StoreDocument? in
+                guard key.hasPrefix(path + "/"), !key.dropFirst(path.count + 1).contains("/"),
+                      let data = documents[key] else { return nil }
                 for case .arrayContains(let field, let value) in query.conditions {
                     guard (data[field] as? [String])?.contains(value) == true else { return nil }
                 }
                 return StoreDocument(id: String(key.dropFirst(path.count + 1)), data: data)
             }
+            return query.limit.map { Array(matches.prefix($0)) } ?? matches
         }
     }
 
@@ -44,7 +46,11 @@ final class InMemoryStore: FirestoreStoring, @unchecked Sendable {
 
     func updateData(_ fields: [String: Any], path: String) async throws {
         lock.withLock {
-            documents[path] = (documents[path] ?? [:]).merging(fields) { $1 }
+            var merged = (documents[path] ?? [:]).merging(fields) { $1 }
+            for (key, value) in fields where (value as? String) == StoreSentinel.deleteField {
+                merged[key] = nil
+            }
+            documents[path] = merged
         }
     }
 }

@@ -26,10 +26,18 @@ public extension StoreDocument {
     /// the legacy string dates) is nil.
     func date(_ key: String) -> Date? {
         switch data[key] {
-        case let timestamp as Timestamp: timestamp.dateValue()
-        case let date as Date: date
         case let seconds as Double: Date(timeIntervalSince1970: seconds)
         case let seconds as Int: Date(timeIntervalSince1970: TimeInterval(seconds))
+        default: Self.timestampValue(of: data[key])
+        }
+    }
+
+    /// A Firestore Timestamp (or Date) as a Date; nil for anything else, numbers included. For code that must tell
+    /// a real timestamp from a number (the admin console's typed field view) without importing Firestore.
+    static func timestampValue(of value: Any?) -> Date? {
+        switch value {
+        case let timestamp as Timestamp: timestamp.dateValue()
+        case let date as Date: date
         default: nil
         }
     }
@@ -47,10 +55,13 @@ public struct StoreQuery: Sendable {
     public var conditions: [StoreCondition]
     /// `true` combines the conditions with OR, `false` with AND.
     public var matchAny: Bool
+    /// Caps the result size. Honoured on Apple platforms only (the Android build ignores it).
+    public var limit: Int?
 
-    public init(conditions: [StoreCondition] = [], matchAny: Bool = false) {
+    public init(conditions: [StoreCondition] = [], matchAny: Bool = false, limit: Int? = nil) {
         self.conditions = conditions
         self.matchAny = matchAny
+        self.limit = limit
     }
 
     public static let all = StoreQuery()
@@ -111,6 +122,8 @@ public struct StoreArrayUnion: @unchecked Sendable {
 public enum StoreSentinel {
     /// Replaced by the server's commit time. Use for sync cursors — client clocks drift.
     public static let serverTimestamp = "__apoorva_server_timestamp__"
+    /// Removes the field. Only valid in `updateData` (and merging `setData`); a no-op marker string on Android.
+    public static let deleteField = "__apoorva_delete_field__"
 }
 
 public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable {
@@ -132,6 +145,10 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
         if !filters.isEmpty {
             firestoreQuery = collection.whereFilter(query.matchAny ? Filter.orFilter(filters) : Filter.andFilter(filters))
         }
+
+        #if !os(Android)
+        if let limit = query.limit { firestoreQuery = firestoreQuery.limit(to: limit) }
+        #endif
 
         let snapshot = try await firestoreQuery.getDocuments()
         return snapshot.documents.map { StoreDocument(id: $0.documentID, data: $0.data()) }
@@ -203,6 +220,11 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
             if let string = value as? String, string == StoreSentinel.serverTimestamp {
                 return FieldValue.serverTimestamp()
             }
+            #if !os(Android)
+            if let string = value as? String, string == StoreSentinel.deleteField {
+                return FieldValue.delete()
+            }
+            #endif
             if let union = value as? StoreArrayUnion {
                 return FieldValue.arrayUnion(union.elements)
             }

@@ -7,8 +7,10 @@ import SwiftUI
 import ApoorvaAdminCore
 
 struct AuditLogView: View {
+    let session: AdminSessionModel
     @State var model: AuditLogViewModel
     @State private var selection: AdminAuditEvent.ID?
+    @State private var undoReason = ""
 
     private var selected: AdminAuditEvent? {
         model.events.first { $0.id == selection }
@@ -37,6 +39,16 @@ struct AuditLogView: View {
                     LabeledContent("Reason", value: event.reason)
                     LabeledContent("Before", value: Self.text(event.before))
                     LabeledContent("After", value: Self.text(event.after))
+                    if event.isUndoable {
+                        Section("Undo") {
+                            TextField("Reason (audited)", text: $undoReason)
+                            Button("Undo This Edit") {
+                                Task { if await model.undo(event, reason: undoReason) { undoReason = "" } }
+                            }
+                            .disabled(session.isReadOnly || undoReason.trimmingCharacters(in: .whitespaces).isEmpty)
+                            Text("Refused if any of these fields changed since.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .formStyle(.grouped)
                 .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)

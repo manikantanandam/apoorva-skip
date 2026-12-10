@@ -46,6 +46,9 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
 
+    // Note: the data browser edits any document under organizations/** and users/**; the super_admin matches
+    // above already allow that. Edits bump `updatedAt`/`serverUpdatedAt` so clients' delta sync sees them.
+
     // Admin console audit trail: readable and appendable by super admins, never editable or deletable.
     match /adminAuditEvents/{eventId} {
       allow read, create: if isSuperAdmin();

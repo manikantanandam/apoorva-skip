@@ -27,6 +27,14 @@ Status: requirements approved, not built. Full requirements: the approved plan (
 - Added `StoreDocument.date(_:)` to ApoorvaServices (lenient Timestamp/Date/epoch reader).
 - Not done from phase 2: org detail with stores/usage, create org, invites view/revoke, password reset, support sessions, move/merge users.
 
+## Phase 3 status (data browser & editor) — written, not built or run
+- `AdminFieldValue` types every field by raw type (string/int/double/bool/timestamp/null/array/map; GeoPoint/bytes/refs read-only). Bool vs number uses the CFBoolean check (an integer 0/1 is not a bool); a number is never shown as a timestamp (legacy `*InMs`/epoch fields).
+- Edit flow = **plan (diff, read-only) → apply (reason, gate, optimistic conflict check against the planned `before` values, audit, then write)**. Undo reverses an audited edit from typed snapshots stored on the audit event (`undo` field) and is refused if any touched field changed since; undo is itself audited and undoable.
+- **Sync bookkeeping:** every edit also bumps `updatedAt` (type-preserving: legacy docs store a number, a Timestamp would break their delta queries — see sync.md) and, for `organizations/{org}/{col}/{doc}`, `serverUpdatedAt`; otherwise the apps' delta sync would never see the edit. Top-level docs only touch `updatedAt` if present.
+- Soft delete/restore = `isDeleted` flag via the same flow. Field `id` and names containing `.` or `/` can't be edited.
+- ApoorvaServices: `StoreQuery.limit` (ignored on Android build), `StoreSentinel.deleteField` (FieldValue.delete, non-Android), `StoreDocument.timestampValue(of:)`. The browser never loads a whole collection: pages of 100, "Load more" re-queries with a larger limit (no cursor yet, so reads grow per click).
+- Not done: create document, bulk edit with preview, collection-group search, JSON export, cost/read estimate. Timestamps edit at millisecond precision; undo restores timestamps to ms (sub-ms of the original is lost).
+
 ## Findings
 - All `libraries/*` already declare `.macOS(.v14)`.
 - `docs/10` already specs a Platform console (screens 121–129) and org lifecycle `trial → active → suspended → blocked → deleted`. Docs 08/10 are stale (`orgs/`, claims); `docs/12` is the live model.

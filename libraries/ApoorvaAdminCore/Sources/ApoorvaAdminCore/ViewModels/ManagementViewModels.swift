@@ -118,9 +118,25 @@ public final class AuditLogViewModel {
     public var searchText = ""
 
     @ObservationIgnored private let service: AdminAuditService
+    @ObservationIgnored private let data: AdminDataService
+    @ObservationIgnored private let actor: AdminActor
 
-    public init(service: AdminAuditService) {
+    public init(service: AdminAuditService, data: AdminDataService, actor: AdminActor) {
         self.service = service
+        self.data = data
+        self.actor = actor
+    }
+
+    /// Reverses a data edit. Returns whether it went through; otherwise the reason is in `errorMessage`.
+    public func undo(_ event: AdminAuditEvent, reason: String) async -> Bool {
+        do {
+            try await data.undo(eventId: event.id, reason: reason, actor: actor)
+            await load()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
 
     public var filtered: [AdminAuditEvent] {

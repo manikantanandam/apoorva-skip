@@ -26,9 +26,17 @@ public enum AdminError: Error, LocalizedError, Equatable {
     case reasonRequired
     case cannotModifySelf
     case notFound(String)
+    case invalidValue(String)
+    case nothingToChange
+    /// The document changed since it was loaded (or since the edit being undone).
+    case conflict(String)
+    case notUndoable(String)
 
     public var errorDescription: String? {
         switch self {
+        case .invalidValue(let message), .notUndoable(let message): message
+        case .nothingToChange: "Nothing to change."
+        case .conflict(let field): "\(field) changed since it was loaded. Reload and try again."
         case .readOnly: "The console is in read-only mode."
         case .reasonRequired: "Enter a reason for this change."
         case .cannotModifySelf: "You can't change your own account from the console."

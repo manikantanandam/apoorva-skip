@@ -50,14 +50,20 @@ struct AdminShellView: View {
     @State private var orgs: OrganizationsViewModel
     @State private var users: UsersViewModel
     @State private var audit: AuditLogViewModel
+    @State private var browser: DataBrowserViewModel
+    private let services: AdminServices
+    private let actor: AdminActor
 
     init(session: AdminSessionModel, user: AppUser, services: AdminServices) {
         self.session = session
         self.user = user
+        self.services = services
         let actor = AdminActor(user: user)
+        self.actor = actor
         _orgs = State(initialValue: OrganizationsViewModel(service: services.orgs, actor: actor))
         _users = State(initialValue: UsersViewModel(service: services.users, actor: actor))
-        _audit = State(initialValue: AuditLogViewModel(service: services.audit))
+        _audit = State(initialValue: AuditLogViewModel(service: services.audit, data: services.data, actor: actor))
+        _browser = State(initialValue: DataBrowserViewModel(data: services.data, orgService: services.orgs))
     }
 
     @ViewBuilder
@@ -65,7 +71,8 @@ struct AdminShellView: View {
         switch selection {
         case .organizations: OrganizationsView(session: session, model: orgs)
         case .users: UsersView(session: session, model: users)
-        case .audit: AuditLogView(model: audit)
+        case .dataBrowser: DataBrowserView(session: session, services: services, actor: actor, model: browser)
+        case .audit: AuditLogView(session: session, model: audit)
         case .some(let section):
             ContentUnavailableView(section.rawValue, systemImage: section.systemImage,
                                    description: Text("Coming in phase \(section.phase)."))
