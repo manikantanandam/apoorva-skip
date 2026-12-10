@@ -57,6 +57,19 @@ public final class InstrumentedFirestoreStore: FirestoreStoring, UsageFlushing, 
         }
     }
 
+    public func aggregate(collection path: String, query: StoreQuery, sumFields: [String]) async throws -> StoreAggregate {
+        let start = Date()
+        do {
+            let result = try await base.aggregate(collection: path, query: query, sumFields: sumFields)
+            // Aggregations bill about one read per 1,000 matching index entries, minimum one.
+            record("aggregate", path: path, start: start, docsRead: max(1, (result.count + 999) / 1000))
+            return result
+        } catch {
+            recordFailure("aggregate", path: path, start: start, error: error)
+            throw error
+        }
+    }
+
     public func getDocument(path: String) async throws -> StoreDocument? {
         let start = Date()
         do {

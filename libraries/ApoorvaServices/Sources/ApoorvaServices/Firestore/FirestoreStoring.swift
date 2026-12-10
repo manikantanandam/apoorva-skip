@@ -49,6 +49,21 @@ public enum StoreCondition: Sendable {
     case greaterThanNumber(field: String, value: Double)
     case isIn(field: String, values: [String])
     case arrayContains(field: String, value: String)
+    /// `from <= field < to` on a Timestamp field; either bound may be omitted.
+    case dateRange(field: String, from: Date?, to: Date?)
+    case equalsString(field: String, value: String)
+}
+
+/// A server-side count and sums over a query, without downloading the documents.
+public struct StoreAggregate: Sendable, Equatable {
+    public let count: Int
+    /// Sum of each requested numeric field (documents where it is missing or not a number add nothing).
+    public let sums: [String: Double]
+
+    public init(count: Int, sums: [String: Double] = [:]) {
+        self.count = count
+        self.sums = sums
+    }
 }
 
 public struct StoreQuery: Sendable {
@@ -84,9 +99,32 @@ public protocol FirestoreStoring: Sendable {
     /// How many documents in this collection are still queued in the offline write cache, right now.
     /// Point-in-time, not persisted — only meaningful while asked for (e.g. the Sync status screen).
     func pendingWriteCount(collection path: String) async throws -> Int
+    /// Counts the documents matching `query` and sums `sumFields`. Real stores do this on the server (billed as
+    /// about one read per 1,000 index entries); the default reads the documents and adds them up.
+    func aggregate(collection path: String, query: StoreQuery, sumFields: [String]) async throws -> StoreAggregate
 }
 
 public extension FirestoreStoring {
+    func aggregate(collection path: String, query: StoreQuery, sumFields: [String]) async throws -> StoreAggregate {
+        try await aggregateByReading(collection: path, query: query, sumFields: sumFields)
+    }
+
+    /// Client-side aggregate: downloads every matching document. Fallback only.
+    func aggregateByReading(collection path: String, query: StoreQuery, sumFields: [String]) async throws -> StoreAggregate {
+        let documents = try await getDocuments(collection: path, query: query)
+        var sums: [String: Double] = [:]
+        for field in sumFields {
+            sums[field] = documents.reduce(0) { total, document in
+                switch document.data[field] {
+                case let value as Double: total + value
+                case let value as Int: total + Double(value)
+                default: total
+                }
+            }
+        }
+        return StoreAggregate(count: documents.count, sums: sums)
+    }
+
     /// One-shot fallback for stores without real-time support (tests).
     func listen(path: String) -> AsyncStream<StoreDocument?> {
         AsyncStream { continuation in
@@ -208,18 +246,55 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
     }
 
     static func filters(for query: StoreQuery) -> [Filter] {
-        query.conditions.map { condition -> Filter in
+        query.conditions.flatMap { condition -> [Filter] in
             switch condition {
             case let .greaterThan(field, date):
-                return Filter.whereField(field, isGreaterThan: Timestamp(date: date))
+                return [Filter.whereField(field, isGreaterThan: Timestamp(date: date))]
             case let .greaterThanNumber(field, value):
-                return Filter.whereField(field, isGreaterThan: value)
+                return [Filter.whereField(field, isGreaterThan: value)]
             case let .isIn(field, values):
-                return Filter.whereField(field, in: values)
+                return [Filter.whereField(field, in: values)]
             case let .arrayContains(field, value):
-                return Filter.whereField(field, arrayContains: value)
+                return [Filter.whereField(field, arrayContains: value)]
+            case let .dateRange(field, from, to):
+                var bounds: [Filter] = []
+                // `Filter` has no >=, so "from <= field" is "field > the instant just before from".
+                if let from { bounds.append(Filter.whereField(field, isGreaterThan: Self.instant(justBefore: from))) }
+                if let to { bounds.append(Filter.whereField(field, isLessThan: Timestamp(date: to))) }
+                return bounds
+            case let .equalsString(field, value):
+                return [Filter.whereField(field, isEqualTo: value)]
             }
         }
+    }
+
+    /// The Timestamp one nanosecond before `date`.
+    static func instant(justBefore date: Date) -> Timestamp {
+        let timestamp = Timestamp(date: date)
+        if timestamp.nanoseconds > 0 {
+            return Timestamp(seconds: timestamp.seconds, nanoseconds: timestamp.nanoseconds - 1)
+        }
+        return Timestamp(seconds: timestamp.seconds - 1, nanoseconds: 999_999_999)
+    }
+
+    public func aggregate(collection path: String, query: StoreQuery, sumFields: [String]) async throws -> StoreAggregate {
+        #if os(Android)
+        return try await aggregateByReading(collection: path, query: query, sumFields: sumFields)
+        #else
+        let collection = try database().collection(path)
+        var firestoreQuery: Query = collection
+        let filters = Self.filters(for: query)
+        if !filters.isEmpty {
+            firestoreQuery = collection.whereFilter(query.matchAny ? Filter.orFilter(filters) : Filter.andFilter(filters))
+        }
+        let fields = [AggregateField.count()] + sumFields.map { AggregateField.sum($0) }
+        let snapshot = try await firestoreQuery.aggregate(fields).getAggregation(source: .server)
+        var sums: [String: Double] = [:]
+        for field in sumFields {
+            sums[field] = (snapshot.get(AggregateField.sum(field)) as? NSNumber)?.doubleValue ?? 0
+        }
+        return StoreAggregate(count: (snapshot.get(AggregateField.count()) as? NSNumber)?.intValue ?? 0, sums: sums)
+        #endif
     }
 
     static func resolvingSentinels(_ data: [String: Any]) -> [String: Any] {

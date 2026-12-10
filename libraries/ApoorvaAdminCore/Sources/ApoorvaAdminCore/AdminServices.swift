@@ -13,6 +13,7 @@ public struct AdminServices: Sendable {
     public let audit: AdminAuditService
     public let data: AdminDataService
     public let migrations: AdminMigrationService
+    public let reports: AdminReportsService
 
     /// - Parameter backupDirectory: where migration backups are kept (per environment in the app); a throwaway
     ///   temporary folder when nil.
@@ -22,6 +23,7 @@ public struct AdminServices: Sendable {
         self.data = AdminDataService(store: store, audit: audit, gate: gate)
         self.orgs = AdminOrgService(store: store, audit: audit, gate: gate)
         self.users = AdminUserService(store: store, audit: audit, gate: gate)
+        self.reports = AdminReportsService(store: store)
         let directory = backupDirectory
             ?? FileManager.default.temporaryDirectory.appending(path: "apoorva-admin-backups-\(UUID().uuidString)")
         self.migrations = AdminMigrationService(store: store, audit: audit, gate: gate,

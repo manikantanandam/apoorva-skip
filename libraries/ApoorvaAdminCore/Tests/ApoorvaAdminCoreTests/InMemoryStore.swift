@@ -23,8 +23,18 @@ final class InMemoryStore: FirestoreStoring, @unchecked Sendable {
             let matches = documents.keys.sorted().compactMap { key -> StoreDocument? in
                 guard key.hasPrefix(path + "/"), !key.dropFirst(path.count + 1).contains("/"),
                       let data = documents[key] else { return nil }
-                for case .arrayContains(let field, let value) in query.conditions {
-                    guard (data[field] as? [String])?.contains(value) == true else { return nil }
+                for condition in query.conditions {
+                    switch condition {
+                    case .arrayContains(let field, let value):
+                        guard (data[field] as? [String])?.contains(value) == true else { return nil }
+                    case .dateRange(let field, let from, let to):
+                        guard let date = data[field] as? Date,
+                              from.map({ date >= $0 }) ?? true, to.map({ date < $0 }) ?? true else { return nil }
+                    case .equalsString(let field, let value):
+                        guard data[field] as? String == value else { return nil }
+                    default:
+                        break
+                    }
                 }
                 return StoreDocument(id: String(key.dropFirst(path.count + 1)), data: data)
             }
