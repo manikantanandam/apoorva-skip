@@ -12,12 +12,19 @@ public struct AdminServices: Sendable {
     public let users: AdminUserService
     public let audit: AdminAuditService
     public let data: AdminDataService
+    public let migrations: AdminMigrationService
 
-    public init(store: FirestoreStoring, gate: AdminWriteGate) {
+    /// - Parameter backupDirectory: where migration backups are kept (per environment in the app); a throwaway
+    ///   temporary folder when nil.
+    public init(store: FirestoreStoring, gate: AdminWriteGate, backupDirectory: URL? = nil) {
         let audit = AdminAuditService(store: store)
         self.audit = audit
         self.data = AdminDataService(store: store, audit: audit, gate: gate)
         self.orgs = AdminOrgService(store: store, audit: audit, gate: gate)
         self.users = AdminUserService(store: store, audit: audit, gate: gate)
+        let directory = backupDirectory
+            ?? FileManager.default.temporaryDirectory.appending(path: "apoorva-admin-backups-\(UUID().uuidString)")
+        self.migrations = AdminMigrationService(store: store, audit: audit, gate: gate,
+                                                backups: AdminBackupStore(directory: directory))
     }
 }

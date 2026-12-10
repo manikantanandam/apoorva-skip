@@ -57,11 +57,15 @@ public struct StoreQuery: Sendable {
     public var matchAny: Bool
     /// Caps the result size. Honoured on Apple platforms only (the Android build ignores it).
     public var limit: Int?
+    /// Pages through a collection in document-id order: only documents after this id. Apple platforms only.
+    public var startAfterDocumentId: String?
 
-    public init(conditions: [StoreCondition] = [], matchAny: Bool = false, limit: Int? = nil) {
+    public init(conditions: [StoreCondition] = [], matchAny: Bool = false, limit: Int? = nil,
+                startAfterDocumentId: String? = nil) {
         self.conditions = conditions
         self.matchAny = matchAny
         self.limit = limit
+        self.startAfterDocumentId = startAfterDocumentId
     }
 
     public static let all = StoreQuery()
@@ -147,6 +151,9 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
         }
 
         #if !os(Android)
+        if let after = query.startAfterDocumentId {
+            firestoreQuery = firestoreQuery.order(by: FieldPath.documentID()).start(after: [after])
+        }
         if let limit = query.limit { firestoreQuery = firestoreQuery.limit(to: limit) }
         #endif
 

@@ -42,6 +42,15 @@ Status: requirements approved, not built. Full requirements: the approved plan (
 - Access needs `users/{uid}.role == "super_admin"`. `admin` is the normal shop-owner role in the data, so it is deliberately not accepted.
 - The debug project's live rules already let this user list all organizations without the super_admin draft being deployed, i.e. they look permissive. Rules still need exporting and reviewing; write access is unverified.
 
+## Phase 4 status (migration & repair) — written, not built or run
+- A migration is a **pure function document → edits** (`AdminMigration`), so a fixed document yields no edits: idempotent, and a partly finished run is resumed by scanning again.
+- Flow (`AdminMigrationService`): **scan** (dry run: pages of 300 by document id via `StoreQuery.startAfterDocumentId`, capped at N docs as a cost guard, writes nothing) → **apply** (reason + write gate, JSON **backup written before the first write**, `migration.apply` audit event, document-by-document writes with a throttle pause every 25 docs, each re-checked against what the scan saw so changed docs are skipped, `migration.finish` event; cancellable) → **rollback** (restores `before` only where the doc still holds what the run wrote; skips edited docs; marks the backup rolled back; audited).
+- Backups are local JSON in `~/Library/Application Support/ApoorvaAdmin/backups/<environment>/<runId>.json` (typed snapshots, same scheme as audit undo). Per-document audit events are not written (thousands); the run-level events reference the run id.
+- Built-ins: **Add missing field** (additive backfill) and **Text dates → Timestamp** (console-style `31 March 2026 at 19:53:12 UTC+05:30` and ISO 8601; numbers deliberately untouched because fields like `dailyCashflowSummaries.updatedAt` are numbers by design). Scope: a top-level collection, one org's collection, or a collection across all orgs.
+- **Deliberately not built:** `*InMs` seconds→ms (the apps currently read those as seconds, so "fixing" the data would break them — needs an app-side decision first), customer dedupe, and the integrity scanner (needs the exact reference field names between sales/customers/ledger/stock; report-only first).
+- UI: Migrations screen (choose → dry run with counts and sample diffs → reason → apply; production needs typing MIGRATE; backups list with Roll Back, production needs typing ROLLBACK).
+- Store: `StoreQuery.startAfterDocumentId` (Apple only, document-id cursor). Android build ignores it.
+
 ## Phase 3 status (data browser & editor) — written, not built or run
 - `AdminFieldValue` types every field by raw type (string/int/double/bool/timestamp/null/array/map; GeoPoint/bytes/refs read-only). Bool vs number uses the CFBoolean check (an integer 0/1 is not a bool); a number is never shown as a timestamp (legacy `*InMs`/epoch fields).
 - Edit flow = **plan (diff, read-only) → apply (reason, gate, optimistic conflict check against the planned `before` values, audit, then write)**. Undo reverses an audited edit from typed snapshots stored on the audit event (`undo` field) and is refused if any touched field changed since; undo is itself audited and undoable.

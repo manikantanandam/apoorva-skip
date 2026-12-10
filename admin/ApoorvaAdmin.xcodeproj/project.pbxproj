@@ -59,6 +59,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		AD0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000004 /* ApoorvaAdmin.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		AD0000000000000000000044 /* Firebase */ = {
 			isa = PBXGroup;
 			children = (
@@ -66,14 +74,6 @@
 				AD0000000000000000000041 /* GoogleService-Info-production.plist */,
 			);
 			name = Firebase;
-			sourceTree = "<group>";
-		};
-		AD0000000000000000000003 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AD0000000000000000000004 /* ApoorvaAdmin.app */,
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -218,8 +218,8 @@
 				CODE_SIGN_ENTITLEMENTS = ApoorvaAdmin.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 7K6Z7HB495;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7K6Z7HB495;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -241,8 +241,8 @@
 				CODE_SIGN_ENTITLEMENTS = ApoorvaAdmin.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = 7K6Z7HB495;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7K6Z7HB495;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;

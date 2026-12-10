@@ -23,6 +23,7 @@ final class AdminContainer {
         self.userService = users
         let session = AdminSessionModel(environment: environment, auth: auth, userService: users)
         self.session = session
-        self.services = AdminServices(store: FirebaseFirestoreStore(), gate: session.writeGate)
+        self.services = AdminServices(store: FirebaseFirestoreStore(), gate: session.writeGate,
+                                      backupDirectory: AdminBackupStore.defaultDirectory(environment: environment))
     }
 }

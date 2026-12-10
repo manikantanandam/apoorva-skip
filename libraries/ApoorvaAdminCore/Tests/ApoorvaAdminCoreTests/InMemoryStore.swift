@@ -28,7 +28,8 @@ final class InMemoryStore: FirestoreStoring, @unchecked Sendable {
                 }
                 return StoreDocument(id: String(key.dropFirst(path.count + 1)), data: data)
             }
-            return query.limit.map { Array(matches.prefix($0)) } ?? matches
+            let afterCursor = query.startAfterDocumentId.map { cursor in matches.filter { $0.id > cursor } } ?? matches
+            return query.limit.map { Array(afterCursor.prefix($0)) } ?? afterCursor
         }
     }
 

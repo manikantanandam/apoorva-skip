@@ -60,6 +60,7 @@ struct AdminShellView: View {
     @State private var users: UsersViewModel
     @State private var audit: AuditLogViewModel
     @State private var browser: DataBrowserViewModel
+    @State private var migrations: MigrationsViewModel
     private let services: AdminServices
     private let actor: AdminActor
 
@@ -73,6 +74,8 @@ struct AdminShellView: View {
         _users = State(initialValue: UsersViewModel(service: services.users, actor: actor))
         _audit = State(initialValue: AuditLogViewModel(service: services.audit, data: services.data, actor: actor))
         _browser = State(initialValue: DataBrowserViewModel(data: services.data, orgService: services.orgs))
+        _migrations = State(initialValue: MigrationsViewModel(service: services.migrations, orgService: services.orgs,
+                                                              actor: actor))
     }
 
     @ViewBuilder
@@ -81,6 +84,7 @@ struct AdminShellView: View {
         case .organizations: OrganizationsView(session: session, model: orgs)
         case .users: UsersView(session: session, model: users)
         case .dataBrowser: DataBrowserView(session: session, services: services, actor: actor, model: browser)
+        case .migrations: MigrationsView(session: session, model: migrations)
         case .audit: AuditLogView(session: session, model: audit)
         case .profile: ProfileView(user: user, session: session)
         case .settings: SettingsView(session: session)

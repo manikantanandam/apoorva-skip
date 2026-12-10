@@ -157,11 +157,7 @@ public final class AdminDataService: Sendable {
             throw AdminError.conflict("“\(change.field)”")
         }
 
-        var fields: [String: Any] = [:]
-        for change in plan.changes + plan.bookkeeping {
-            fields[change.field] = change.after.map { $0.storeValue ?? NSNull() } ?? StoreSentinel.deleteField
-        }
-        if plan.touchesServerTimestamp { fields["serverUpdatedAt"] = StoreSentinel.serverTimestamp }
+        let fields = Self.storeFields(for: plan)
 
         try audit.record(
             action: action, summary: summary, target: plan.documentPath, reason: reason,
@@ -177,6 +173,16 @@ public final class AdminDataService: Sendable {
         try await store.updateData(fields, path: plan.documentPath)
     }
 
+    /// The `updateData` payload for a plan: its changes plus the sync bookkeeping.
+    static func storeFields(for plan: AdminEditPlan) -> [String: Any] {
+        var fields: [String: Any] = [:]
+        for change in plan.changes + plan.bookkeeping {
+            fields[change.field] = change.after.map { $0.storeValue ?? NSNull() } ?? StoreSentinel.deleteField
+        }
+        if plan.touchesServerTimestamp { fields["serverUpdatedAt"] = StoreSentinel.serverTimestamp }
+        return fields
+    }
+
     private static func validate(field: String) throws {
         let trimmed = field.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, trimmed == field, !field.contains("."), !field.contains("/"), field != "id" else {
@@ -186,7 +192,7 @@ public final class AdminDataService: Sendable {
 
     /// Bumps `updatedAt` keeping its stored type (legacy docs store numbers; a Timestamp would break their delta
     /// queries, docs/decisions/sync.md) and flags the server timestamp for org documents.
-    private static func withBookkeeping(documentPath: String, document: AdminDocument, changes: [AdminFieldChange]) -> AdminEditPlan {
+    static func withBookkeeping(documentPath: String, document: AdminDocument, changes: [AdminFieldChange]) -> AdminEditPlan {
         let components = documentPath.split(separator: "/")
         let isOrgDocument = components.count == 4 && components[0] == "organizations"
         let editsUpdatedAt = changes.contains { $0.field == "updatedAt" }
