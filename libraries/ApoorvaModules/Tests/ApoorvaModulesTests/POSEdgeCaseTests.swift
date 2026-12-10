@@ -33,7 +33,7 @@ private final class ThrowingSaleRepository: SaleRepositoryProtocol, @unchecked S
 }
 
 private final class ThrowingLifecycle: SaleLifecycleRepositoryProtocol, @unchecked Sendable {
-    func recordEffects(of sale: Sale, by actorId: String) async throws { throw TestFailure() }
+    func recordEffects(of sale: Sale, by actorId: String) async throws -> [String] { throw TestFailure() }
     func cancel(saleId: String, reason: String, by actorId: String) async throws -> Sale { throw TestFailure() }
     func edit(_ edited: Sale, reason: String, by actorId: String) async throws {}
 }

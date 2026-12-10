@@ -161,8 +161,9 @@ struct SaleLifecycleRepositoryTests {
     @Test func unknownItemGetsNoMovement() async throws {
         let sut = try makeSUT()
         let bill = custom(items: [lineItem("ghost", qty: 4), lineItem("pen", qty: 1)], payments: [.cash: 50])
-        try await sut.lifecycle.recordEffects(of: bill, by: "u1")
+        let skipped = try await sut.lifecycle.recordEffects(of: bill, by: "u1")
         #expect(try await sut.movements.all().map(\.itemId) == ["pen"])
+        #expect(skipped == ["ghost"])
     }
 
     @Test func multiLineSaleWithSplitPaymentMovesEachItemAndOnlyCreditIsDue() async throws {

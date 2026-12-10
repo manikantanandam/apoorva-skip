@@ -5,6 +5,9 @@
 
 import Foundation
 import ApoorvaModels
+import ManiLogger
+
+private let logger = AppLogger(category: .sync)
 
 public enum SaleLifecycleError: Error, LocalizedError, Equatable {
     case notFound
@@ -22,7 +25,9 @@ public enum SaleLifecycleError: Error, LocalizedError, Equatable {
 
 public protocol SaleLifecycleRepositoryProtocol: Sendable {
     /// Stock out, credit due onto the customer's ledger. Call once after a sale is confirmed.
-    func recordEffects(of sale: Sale, by actorId: String) async throws
+    /// Returns the ids of sold items not found in inventory, whose stock couldn't be updated.
+    @discardableResult
+    func recordEffects(of sale: Sale, by actorId: String) async throws -> [String]
     /// Cancels with a reason and reverses stock and dues. Never deletes the bill.
     @discardableResult
     func cancel(saleId: String, reason: String, by actorId: String) async throws -> Sale
@@ -54,13 +59,14 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
         self.audit = audit
     }
 
-    public func recordEffects(of sale: Sale, by actorId: String) async throws {
+    @discardableResult
+    public func recordEffects(of sale: Sale, by actorId: String) async throws -> [String] {
         // Checked before any write so a bad sale never leaves stock moved without its due.
         if (sale.payments[.credit] ?? 0) > 0 && sale.customerPhone.isEmpty { throw SaleLifecycleError.creditNeedsCustomer }
         let direction: Double = sale.isReturn ? 1 : -1
         let reason: StockMovementReason = sale.isReturn ? .customerReturn : .sale
-        try await moveStock(for: sale.items.map { ($0.categoryId, $0.categoryName, Double($0.qty) * direction) },
-                            reason: reason, refId: sale.id, actorId: actorId)
+        let skipped = try await moveStock(for: sale.items.map { ($0.categoryId, $0.categoryName, Double($0.qty) * direction) },
+                                          reason: reason, refId: sale.id, actorId: actorId)
         let credit = sale.payments[.credit] ?? 0
         if credit > 0 {
             // A return refunded as store credit lowers what the customer owes.
@@ -68,6 +74,7 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
                              kind: sale.isReturn ? .reversal : .sale, saleId: sale.id,
                              note: "\(sale.isReturn ? "Return" : "Bill") \(sale.billNumber ?? sale.id.prefix(6).description)", actorId: actorId)
         }
+        return skipped
     }
 
     public func cancel(saleId: String, reason: String, by actorId: String) async throws -> Sale {
@@ -123,15 +130,22 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
 
     // MARK: - Helpers
 
+    /// Returns the ids of lines whose item isn't in inventory (no stock change, no movement).
+    @discardableResult
     private func moveStock(for lines: [(id: String, name: String, delta: Double)], reason: StockMovementReason,
-                           refId: String, actorId: String) async throws {
-        guard !lines.isEmpty else { return }
+                           refId: String, actorId: String) async throws -> [String] {
+        guard !lines.isEmpty else { return [] }
         let items = try await inventoryRepository.getInventoryItems()
         var movements: [StockMovement] = []
+        var skipped: [String] = []
         // Quick items ("custom-…") and packages ("package:…") aren't stocked.
         for line in lines where line.delta != 0 && !line.id.hasPrefix("custom-") && !line.id.hasPrefix("package:") {
             // An unknown item has no stock to move, so it gets no movement either.
-            guard var item = items.first(where: { $0.id == line.id }) else { continue }
+            guard var item = items.first(where: { $0.id == line.id }) else {
+                logger.warning("No stock update for unknown item \(line.id) (\(reason.rawValue), ref \(refId))")
+                skipped.append(line.id)
+                continue
+            }
             movements.append(StockMovement(itemId: line.id, itemName: line.name, delta: line.delta, reason: reason,
                                            refId: refId, createdBy: actorId))
             item.currentStock += Int(line.delta.rounded())
@@ -140,6 +154,7 @@ public final actor SaleLifecycleRepository: SaleLifecycleRepositoryProtocol {
             try await inventoryRepository.updateInventoryItem(item)
         }
         try await stockMovements.saveAll(movements)
+        return skipped
     }
 
     private func addDue(phone: String, name: String, amount: Double, kind: LedgerEntryKind, saleId: String,

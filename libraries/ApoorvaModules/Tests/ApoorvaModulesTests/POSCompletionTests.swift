@@ -24,9 +24,11 @@ private func stockItem(_ id: String, price: Double? = 100, wholesale: Double? = 
 final class RecordingLifecycle: SaleLifecycleRepositoryProtocol, @unchecked Sendable {
     var recorded: [Sale] = []
     var recordError: Error?
-    func recordEffects(of sale: Sale, by actorId: String) async throws {
+    var skippedItemIds: [String] = []
+    func recordEffects(of sale: Sale, by actorId: String) async throws -> [String] {
         if let recordError { throw recordError }
         recorded.append(sale)
+        return skippedItemIds
     }
     func cancel(saleId: String, reason: String, by actorId: String) async throws -> Sale { throw SaleLifecycleError.notFound }
     func edit(_ edited: Sale, reason: String, by actorId: String) async throws {}
@@ -163,6 +165,15 @@ struct CheckoutModeTests {
         #expect(sales.sales.count == 1)
         #expect(vm.errorMessage == nil)
         #expect(vm.effectsWarning != nil)
+    }
+
+    @Test func unknownItemsWarnWithoutLosingTheSale() async {
+        let (vm, sales, lifecycle) = makeSUT(total: 100, customer: "9")
+        lifecycle.skippedItemIds = ["ghost"]
+        let sale = await vm.confirmSale()
+        #expect(sale != nil)
+        #expect(sales.sales.count == 1)
+        #expect(vm.effectsWarning?.contains("1 item(s)") == true)
     }
 }
 

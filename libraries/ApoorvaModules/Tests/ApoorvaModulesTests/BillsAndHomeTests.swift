@@ -72,7 +72,7 @@ struct BillsViewModelTests {
 struct BillEditViewModelTests {
     final class NoopLifecycle: SaleLifecycleRepositoryProtocol, @unchecked Sendable {
         var edited: Sale?
-        func recordEffects(of sale: Sale, by actorId: String) async throws {}
+        func recordEffects(of sale: Sale, by actorId: String) async throws -> [String] { [] }
         func cancel(saleId: String, reason: String, by actorId: String) async throws -> Sale { throw SaleLifecycleError.notFound }
         func edit(_ edited: Sale, reason: String, by actorId: String) async throws { self.edited = edited }
     }
