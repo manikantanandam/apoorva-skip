@@ -119,8 +119,9 @@ struct SessionPhaseReducerTests {
         #expect(phase(account: unverified, profile: nil, requireVerification: false) == .needsProfile(unverified))
     }
 
-    @Test func profileWithoutOrgNeedsSetup() {
-        #expect(phase(account: account, profile: user(orgId: nil)) == .needsOrgSetup(.chooseVertical))
+    @Test func profileWithoutOrgHasNoOrganization() {
+        let profile = user(orgId: nil)
+        #expect(phase(account: account, profile: profile) == .noOrganization(userId: profile.id))
     }
 
     @Test func legacyOrgWithoutSettingsIsReady() {

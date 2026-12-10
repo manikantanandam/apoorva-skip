@@ -201,7 +201,7 @@ struct OrgEdgeCaseTests {
         let user = AppUser(id: "u1", name: "K", email: "a@b.com", role: .standard, status: "active", assignedOrgs: [], createdAt: Date())
         let phase = SessionPhaseReducer.phase(account: account, profile: user, orgStatus: "blocked", orgSettings: nil,
                                               minAppVersion: "0.0.0", appVersion: "1.0.0", requireEmailVerification: true)
-        #expect(phase == .needsOrgSetup(.chooseVertical))
+        #expect(phase == .noOrganization(userId: "u1"))
     }
 
     @Test("AppVersion treats missing trailing parts as zero and handles empty strings")

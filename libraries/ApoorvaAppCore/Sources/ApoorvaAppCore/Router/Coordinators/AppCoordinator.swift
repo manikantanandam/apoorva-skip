@@ -167,6 +167,8 @@ public final class AppCoordinator {
             sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
             Task { await syncAll() }
             startPeriodicSync()
+        case .noOrganization:
+            sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
         case .forceUpdate, .blocked:
             break
         }

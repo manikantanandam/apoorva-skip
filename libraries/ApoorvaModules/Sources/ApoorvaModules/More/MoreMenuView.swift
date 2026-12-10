@@ -63,12 +63,14 @@ public struct MoreMenuView: View {
                     ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
                 }
             }
-            ScreenSubtitle(text: "\(session.displayShopName) · \(session.role.title)")
+            ScreenSubtitle(text: hasOrganization ? "\(session.displayShopName) · \(session.role.title)" : "No organization")
 
-            group("Sell", items: sellItems)
-            group("Stock", items: stockItems)
-            group("Money", items: moneyItems)
-            group("People", items: peopleItems)
+            if hasOrganization {
+                group("Sell", items: sellItems)
+                group("Stock", items: stockItems)
+                group("Money", items: moneyItems)
+                group("People", items: peopleItems)
+            }
 
             RowsCard {
                 if let invitations {
@@ -80,11 +82,13 @@ public struct MoreMenuView: View {
                     Divider()
                 }
                 NavRow(icon: .settings, title: "Settings", subtitle: "Billing style, printer, tax, language") { onSelect(.settings) }
-                Divider()
-                NavRow(icon: .people, title: "Switch staff", subtitle: session.actingMember.map { "Billing as \($0.name)" } ?? "Shared phone? Switch with a PIN") {
-                    onSelect(.switchStaff)
+                if hasOrganization {
+                    Divider()
+                    NavRow(icon: .people, title: "Switch staff", subtitle: session.actingMember.map { "Billing as \($0.name)" } ?? "Shared phone? Switch with a PIN") {
+                        onSelect(.switchStaff)
+                    }
                 }
-                if session.can(.admin) {
+                if hasOrganization && session.can(.admin) {
                     Divider()
                     NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
                 }
@@ -105,6 +109,8 @@ public struct MoreMenuView: View {
             if let invitations { InvitationsView(viewModel: invitations) }
         }
     }
+
+    private var hasOrganization: Bool { session.orgId != nil }
 
     private typealias Item = (item: MoreMenuItem, title: String, count: Int?)
 
