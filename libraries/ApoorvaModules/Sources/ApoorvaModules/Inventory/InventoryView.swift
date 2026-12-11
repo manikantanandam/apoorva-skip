@@ -20,16 +20,19 @@ public struct InventoryView: View {
     private let onSelect: (InventoryItem) -> Void
     private let onAdd: (() -> Void)?
     private let canCount: Bool
+    private let canReorder: Bool
     private let onMenu: (InventoryMenu) -> Void
 
     public enum InventoryMenu: Sendable { case categories, bulkImport, reorder, suppliers, stockCount, stockCountHistory, initialStock }
 
     public init(viewModel: InventoryViewModel, onSelect: @escaping (InventoryItem) -> Void = { _ in },
-                onAdd: (() -> Void)? = nil, canCount: Bool = true, onMenu: @escaping (InventoryMenu) -> Void = { _ in }) {
+                onAdd: (() -> Void)? = nil, canCount: Bool = true, canReorder: Bool = true,
+                onMenu: @escaping (InventoryMenu) -> Void = { _ in }) {
         self.viewModel = viewModel
         self.onSelect = onSelect
         self.onAdd = onAdd
         self.canCount = canCount
+        self.canReorder = canReorder
         self.onMenu = onMenu
     }
 
@@ -77,7 +80,7 @@ public struct InventoryView: View {
                 Menu {
                     Button("Categories") { onMenu(.categories) }
                     Button("Import from CSV") { onMenu(.bulkImport) }
-                    Button("Reorder low stock") { onMenu(.reorder) }
+                    if canReorder { Button("Reorder low stock") { onMenu(.reorder) } }
                     Button("Suppliers") { onMenu(.suppliers) }
                     Button("Stock count") { onMenu(.stockCount) }
                     Button("Set initial stock") { onMenu(.initialStock) }

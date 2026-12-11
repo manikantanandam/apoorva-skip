@@ -118,7 +118,7 @@ public struct MoreMenuView: View {
     private var stockItems: [Item] {
         var items: [Item] = [(.inventory, "Inventory", nil)]
         if session.suppliersFlags.enabled && session.can(.purchases) { items.append((.suppliers, "Suppliers", counts.suppliersDue)) }
-        items.append((.reorder, "Reorder", counts.reorder))
+        if session.inventoryFlags.reorder { items.append((.reorder, "Reorder", counts.reorder)) }
         return items
     }
 

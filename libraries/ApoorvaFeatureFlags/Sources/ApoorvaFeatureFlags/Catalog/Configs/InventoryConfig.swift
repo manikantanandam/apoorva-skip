@@ -9,11 +9,13 @@ import Foundation
 public struct InventoryConfig: Codable, Sendable, Equatable, FeatureFlagDefaultValue {
     public var edit: Bool
     public var lowStockAlert: Bool
+    public var reorder: Bool
 
     enum CodingKeys: String, CodingKey {
         case edit
         case lowStockAlert = "low_stock_alert"
+        case reorder
     }
 
-    public static let defaultValue = InventoryConfig(edit: true, lowStockAlert: true)
+    public static let defaultValue = InventoryConfig(edit: true, lowStockAlert: true, reorder: true)
 }
