@@ -149,8 +149,7 @@ struct MoreCoordinatorView: View {
                 onSelectOrganization: { coordinator.present(.admin(.selectOrganization)) },
                 onShowOrganizations: { coordinator.push(.admin(.stores)) },
                 onShowTeamMembers: { coordinator.push(.admin(.members)) },
-                onShowOrganizationDetails: { coordinator.push(.admin(.organizationDetails)) },
-                onShowDeveloperSettings: container.showsDeveloperTools ? { coordinator.push(.developer(.hub)) } : nil
+                onShowOrganizationDetails: { coordinator.push(.admin(.organizationDetails)) }
             )
         default:
             NotBuiltView(PlaceholderScreen(title(for: .settings(route))))

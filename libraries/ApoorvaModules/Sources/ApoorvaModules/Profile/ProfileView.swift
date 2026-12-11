@@ -20,23 +20,19 @@ public struct ProfileView: View {
     private let onShowOrganizationDetails: (() -> Void)?
     /// Team management is gated on the org's admin permission, not the legacy user role.
     private let canManageTeam: Bool
-    /// Provided only when developer settings are available (debug builds).
-    private let onShowDeveloperSettings: (() -> Void)?
 
     public init(viewModel: ProfileViewModel,
                 canManageTeam: Bool,
                 onSelectOrganization: @escaping () -> Void,
                 onShowOrganizations: @escaping () -> Void,
                 onShowTeamMembers: @escaping () -> Void,
-                onShowOrganizationDetails: (() -> Void)? = nil,
-                onShowDeveloperSettings: (() -> Void)?) {
+                onShowOrganizationDetails: (() -> Void)? = nil) {
         self.viewModel = viewModel
         self.canManageTeam = canManageTeam
         self.onSelectOrganization = onSelectOrganization
         self.onShowOrganizations = onShowOrganizations
         self.onShowTeamMembers = onShowTeamMembers
         self.onShowOrganizationDetails = onShowOrganizationDetails
-        self.onShowDeveloperSettings = onShowDeveloperSettings
     }
 
     public var body: some View {
@@ -82,12 +78,6 @@ public struct ProfileView: View {
                     if canManageTeam {
                         Button(action: onShowTeamMembers) {
                             ManiListRow(title: "Team Members")
-                        }
-                    }
-
-                    if let onShowDeveloperSettings {
-                        Button(action: onShowDeveloperSettings) {
-                            ManiListRow(title: "Developer")
                         }
                     }
 
