@@ -136,6 +136,12 @@ public final class DocumentEditorViewModel {
         await stage([AdminFieldEdit(field: field, value: nil)], action: "data.removeField")
     }
 
+    public var suggestedFixes: [AdminSuggestedFix] { AdminDocumentRepair.suggestions(for: document) }
+
+    public func stageFix(_ fix: AdminSuggestedFix) async {
+        await stage(fix.edits, action: "data.repair")
+    }
+
     public func stageSoftDelete(_ deleted: Bool) async {
         await stage([AdminFieldEdit(field: "isDeleted", value: .bool(deleted))],
                     action: deleted ? "data.softDelete" : "data.restore")

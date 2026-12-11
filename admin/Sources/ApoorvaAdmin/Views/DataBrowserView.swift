@@ -177,6 +177,28 @@ struct DocumentDetailView: View {
             if !issues.document.isEmpty {
                 InlineBanner(message: issues.document.joined(separator: "\n"))
             }
+            if !editor.suggestedFixes.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Suggested fixes").font(.subheadline.bold())
+                    if session.isReadOnly {
+                        Text("Read-only mode is on. Turn it off with the lock button in the toolbar to apply fixes.")
+                            .font(.caption).foregroundStyle(AdminTheme.warning)
+                    }
+                    ForEach(editor.suggestedFixes) { fix in
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(fix.title).font(.callout)
+                                Text(fix.detail).font(.caption).foregroundStyle(AdminTheme.textMuted)
+                            }
+                            Spacer()
+                            Button("Review Fix…") { Task { await editor.stageFix(fix) } }
+                                .buttonStyle(.adminSecondary)
+                                .disabled(session.isReadOnly)
+                        }
+                    }
+                }
+                .adminCard(padding: AdminTheme.Spacing.sm)
+            }
             Table(rows, selection: $fieldSelection) {
                 TableColumn("Field") { row in
                     Text(row.name).foregroundStyle(row.issue == nil ? Color.primary : AdminTheme.danger)
@@ -340,7 +362,19 @@ private struct DiffSheet: View {
             }
             TextField("Reason (audited)", text: $reason)
             if requiresTypedId {
-                TextField("Type “\(plan.document.documentId)” to confirm", text: $confirmation)
+                HStack {
+                    TextField("Type “\(plan.document.documentId)” to confirm", text: $confirmation)
+                    Button("Copy ID", systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(plan.document.documentId, forType: .string)
+                    }
+                    .buttonStyle(.adminSecondary)
+                    .help("Copy the document id, then paste it into the box")
+                    Button("Paste") {
+                        confirmation = NSPasteboard.general.string(forType: .string) ?? ""
+                    }
+                    .buttonStyle(.adminSecondary)
+                }
             }
             InlineBanner(message: errorMessage)
             HStack {
