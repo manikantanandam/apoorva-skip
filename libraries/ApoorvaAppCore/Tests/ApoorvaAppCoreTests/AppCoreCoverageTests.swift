@@ -323,7 +323,6 @@ struct ModulesContainerTests {
         _ = modules.makeAuthFlowViewModel()
         _ = modules.makeShopSetupViewModel(trialDays: { 30 })
         _ = modules.makeOpeningBalancesViewModel(session: session)
-        _ = modules.makePinSwitchViewModel(session: session)
 
         _ = modules.makePOSViewModel()
         _ = modules.makeLineEditViewModel(line: line, isNew: true)

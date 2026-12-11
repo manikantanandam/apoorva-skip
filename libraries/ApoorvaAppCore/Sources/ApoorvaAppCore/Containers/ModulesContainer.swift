@@ -77,11 +77,6 @@ public class ModulesContainer {
                                     runSync: runSync)
     }
 
-    public func makePinSwitchViewModel(session: AppSession) -> PinSwitchViewModel {
-        PinSwitchViewModel(session: session, memberRepository: repositoryContainer.memberRepository,
-                           pinStore: servicesContainer.pinStore, biometrics: servicesContainer.biometrics)
-    }
-
     public func makePOSViewModel() -> POSViewModel {
         return POSViewModel(
             inventoryRepository: repositoryContainer.inventoryRepository,
