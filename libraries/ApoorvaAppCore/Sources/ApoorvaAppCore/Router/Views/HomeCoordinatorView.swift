@@ -59,7 +59,6 @@ struct HomeCoordinatorView: View {
 
     private func handle(_ action: HomeAction) {
         switch action {
-        case .search: tabs.present(.search)
         case .notifications:
             if session.notificationsFlags.enabled { tabs.present(.notifications) }
         case .syncStatus: tabs.present(.sync)

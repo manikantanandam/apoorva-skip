@@ -19,8 +19,7 @@ struct MoreCoordinatorView: View {
                 counts: counts,
                 showsDeveloper: container.showsDeveloperTools,
                 invitations: container.modulesContainer.invitationsViewModel,
-                onSelect: select,
-                onSearch: { tabs.present(.search) }
+                onSelect: select
             )
             .toolbar(.hidden, for: .navigationBar)
             .trackScreen("more")

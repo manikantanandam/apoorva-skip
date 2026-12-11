@@ -10,7 +10,7 @@ import ManiSwiftUIComponents
 import ApoorvaModels
 
 public enum HomeAction: Hashable, Sendable {
-    case search, notifications, syncStatus, storeSwitcher
+    case notifications, syncStatus, storeSwitcher
     case collectDue, cashEntry, addItem, dayClose
     case seeAllBills, bill(String)
     case restock, catalog
