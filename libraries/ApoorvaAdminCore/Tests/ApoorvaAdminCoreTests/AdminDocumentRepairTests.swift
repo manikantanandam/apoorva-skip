@@ -31,7 +31,10 @@ struct AdminDocumentRepairTests {
     @Test func stringCreatedAtBecomesTimestamp() throws {
         let fixes = AdminDocumentRepair.suggestions(for: user(["createdAt": "2026-03-31T14:23:12Z"]))
         let fix = try #require(fixes.first { $0.id == "createdAt" })
-        guard case .timestamp? = fix.edits.first?.value else { return Issue.record("Expected a timestamp") }
+        guard case .timestamp? = fix.edits.first?.value else {
+            Issue.record("Expected a timestamp")
+            return
+        }
     }
 
     @Test func unparseableStringGetsNoSuggestion() {
