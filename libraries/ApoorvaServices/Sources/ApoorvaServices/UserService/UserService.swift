@@ -125,6 +125,10 @@ public class UserService: UserServiceProtocol {
         }
         if let raw = document.data["selectedOrganization"], !(raw is NSNull), profile.selectedOrganization == nil {
             reportDecodeFailure(field: "selectedOrganization", reason: "invalid_value", detail: "raw type \(type(of: raw))")
+        } else if profile.selectedOrganization == nil {
+            // INFO so it shows in production builds: tells "field missing/null" apart from "malformed" when the app lands on No organization.
+            let state = document.data["selectedOrganization"] == nil ? "absent" : "null"
+            logger.info("Profile loaded without an organization: selectedOrganization is \(state), keys=\(document.data.keys.sorted().joined(separator: ","))")
         }
         return profile
     }
