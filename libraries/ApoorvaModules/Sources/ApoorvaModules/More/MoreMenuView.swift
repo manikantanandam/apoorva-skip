@@ -58,9 +58,7 @@ public struct MoreMenuView: View {
             ManiAppBar(title: "More") {
                 EmptyView()
             } trailing: {
-                Button(action: onSearch) {
-                    ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
-                }
+                EmptyView()
             }
             ScreenSubtitle(text: hasOrganization ? "\(session.displayShopName) · \(session.role.title)" : "No organization")
 

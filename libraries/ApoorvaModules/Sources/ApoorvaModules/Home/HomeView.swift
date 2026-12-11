@@ -128,10 +128,6 @@ public struct HomeView: View {
                 }
                 .padding(.leading, ManiSpacing.sm)
             }
-            Button { onAction(.search) } label: {
-                ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
-            }
-            .padding(.leading, ManiSpacing.sm)
         }
     }
 
