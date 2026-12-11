@@ -169,7 +169,7 @@ public struct HomeView: View {
     @ViewBuilder private var verticalSection: some View {
         switch session.vertical {
         case .fancy, .kirana:
-            if !viewModel.lowStock.isEmpty {
+            if session.inventoryFlags.lowStockAlert && !viewModel.lowStock.isEmpty {
                 SectionHeader(title: "Low stock", actionTitle: "Restock") { onAction(.restock) }
                 RowsCard {
                     ForEach(Array(viewModel.lowStock.prefix(3).enumerated()), id: \.element.id) { index, item in
