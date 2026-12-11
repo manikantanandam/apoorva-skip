@@ -115,6 +115,31 @@ public final class AdminMembershipService: Sendable {
         try await store.updateData(fields, path: userPath)
     }
 
+    /// Changes the user's role in one org (`orgMembership.{orgId}.role`); the legacy `users.role` is untouched.
+    public func setRole(userId: String, inOrg orgId: String, to role: OrgRole, reason: String,
+                        actor: AdminActor) async throws {
+        try gate.checkWritable()
+        let reason = try requireReason(reason)
+        guard userId != actor.id else { throw AdminError.cannotModifySelf }
+        let userPath = "users/\(userId)"
+        guard let user = try await store.getDocument(path: userPath) else { throw AdminError.notFound(userPath) }
+        let summary = AdminUserSummary(document: user)
+        guard summary.assignedOrgIds.contains(orgId) else { throw AdminError.notFound("\(userPath) in \(orgId)") }
+        let previous = Self.orgRole(in: user, orgId: orgId)
+        guard previous != role.rawValue else { throw AdminError.nothingToChange }
+        let now = Date()
+
+        try audit.record(action: "membership.role", summary: "Set \(summary.email) to \(role.rawValue) in \(orgId)",
+                         target: userPath, reason: reason,
+                         before: ["orgId": orgId, "role": previous], after: ["orgId": orgId, "role": role.rawValue],
+                         actor: actor)
+        try await store.updateData([
+            "orgMembership.\(orgId).role": role.rawValue,
+            "updatedAt": now,
+            "updatedTimestamp": now.timeIntervalSince1970
+        ], path: userPath)
+    }
+
     private static func snapshots(in document: StoreDocument) -> [[String: Any]] {
         document.data["assignedOrgs"] as? [[String: Any]] ?? []
     }

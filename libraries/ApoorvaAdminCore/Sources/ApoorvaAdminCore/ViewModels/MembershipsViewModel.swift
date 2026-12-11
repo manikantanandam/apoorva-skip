@@ -113,6 +113,12 @@ public final class MembershipsViewModel {
         }
     }
 
+    public func setRole(userId: String, inOrg orgId: String, to role: OrgRole, reason: String) async -> Bool {
+        await run {
+            try await self.service.setRole(userId: userId, inOrg: orgId, to: role, reason: reason, actor: self.actor)
+        }
+    }
+
     private func run(_ change: () async throws -> Void) async -> Bool {
         do {
             try await change()

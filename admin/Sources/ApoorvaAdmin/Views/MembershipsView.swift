@@ -84,15 +84,34 @@ private struct ChangeFooter: View {
     @Binding var reason: String
 
     var body: some View {
-        TextField("Reason (audited)", text: $reason)
+        TextField("Reason (audited)", text: $reason, prompt: Text("Required to change a role, add or remove"))
         if session.isReadOnly {
             Text("Read-only mode is on.").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
 
-private func roleTone(_ role: String) -> StatusBadge.Tone {
-    role == OrgRole.owner.rawValue ? .accent : .neutral
+/// The role badge as a menu: picking another role calls `onChange`.
+private struct RoleMenu: View {
+    let role: String
+    let isEnabled: Bool
+    let onChange: (OrgRole) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(OrgRole.allCases, id: \.self) { option in
+                Button(option.title + (option.rawValue == role ? "  ✓" : "")) { onChange(option) }
+                    .disabled(option.rawValue == role)
+            }
+        } label: {
+            StatusBadge(text: role.isEmpty ? "—" : role, tone: role == OrgRole.owner.rawValue ? .accent : .neutral)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.visible)
+        .fixedSize()
+        .disabled(!isEnabled)
+        .help(isEnabled ? "Change role" : "Enter a reason first")
+    }
 }
 
 private struct OrgMembersView: View {
@@ -112,6 +131,9 @@ private struct OrgMembersView: View {
 
     var body: some View {
         Form {
+            Section("Reason for changes") {
+                ChangeFooter(session: session, reason: $reason)
+            }
             Section("Users in \(org.name) (\(model.members.count))") {
                 if model.members.isEmpty {
                     Text("No users in this organization.").foregroundStyle(.secondary)
@@ -125,7 +147,9 @@ private struct OrgMembersView: View {
                             }
                         }
                         Spacer()
-                        StatusBadge(text: member.orgRole.isEmpty ? "—" : member.orgRole, tone: roleTone(member.orgRole))
+                        RoleMenu(role: member.orgRole, isEnabled: canWrite) { newRole in
+                            apply { await model.setRole(userId: member.user.id, inOrg: org.id, to: newRole, reason: reason) }
+                        }
                         Button("Remove", role: .destructive) { removing = member }
                             .buttonStyle(.adminDestructive)
                             .disabled(!canWrite)
@@ -134,7 +158,6 @@ private struct OrgMembersView: View {
             }
             Section("Add user") {
                 Picker("User", selection: $userId) {
-                    Text("Select…").tag(AdminUserSummary.ID?.none)
                     ForEach(model.candidates(for: org.id)) { Text($0.email).tag(AdminUserSummary.ID?.some($0.id)) }
                 }
                 Picker("Role", selection: $role) {
@@ -143,7 +166,6 @@ private struct OrgMembersView: View {
                 if role == .owner {
                     Text("Owners have full control of this organization.").font(.caption).foregroundStyle(AdminTheme.warning)
                 }
-                ChangeFooter(session: session, reason: $reason)
                 Button("Add to Organization") {
                     guard let userId else { return }
                     apply { await model.add(userId: userId, toOrg: org.id, role: role, reason: reason) }
@@ -154,6 +176,8 @@ private struct OrgMembersView: View {
         }
         .formStyle(.grouped)
         .task { await model.loadMembers(of: org.id) }
+        .onAppear(perform: selectFirstCandidate)
+        .onChange(of: model.candidates(for: org.id).map(\.id)) { selectFirstCandidate() }
         .confirmationDialog("Remove \(removing?.user.email ?? "") from \(org.name)?",
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {
@@ -162,6 +186,12 @@ private struct OrgMembersView: View {
                 apply { await model.remove(userId: member.user.id, fromOrg: org.id, reason: reason) }
             }
         }
+    }
+
+    /// The picker always shows a real choice, so what's displayed is what "Add" uses.
+    private func selectFirstCandidate() {
+        let candidates = model.candidates(for: org.id)
+        if userId == nil || !candidates.contains(where: { $0.id == userId }) { userId = candidates.first?.id }
     }
 
     private func apply(_ change: @escaping () async -> Bool) {
@@ -194,6 +224,9 @@ private struct UserOrgsView: View {
 
     var body: some View {
         Form {
+            Section("Reason for changes") {
+                ChangeFooter(session: session, reason: $reason)
+            }
             Section("Organizations of \(user.email) (\(model.userOrgs.count))") {
                 if model.userOrgs.isEmpty {
                     Text("Not a member of any organization.").foregroundStyle(.secondary)
@@ -207,7 +240,9 @@ private struct UserOrgsView: View {
                             }
                         }
                         Spacer()
-                        StatusBadge(text: row.orgRole.isEmpty ? "—" : row.orgRole, tone: roleTone(row.orgRole))
+                        RoleMenu(role: row.orgRole, isEnabled: canWrite) { newRole in
+                            apply { await model.setRole(userId: user.id, inOrg: row.orgId, to: newRole, reason: reason) }
+                        }
                         Button("Remove", role: .destructive) { removing = row }
                             .buttonStyle(.adminDestructive)
                             .disabled(!canWrite)
@@ -216,7 +251,6 @@ private struct UserOrgsView: View {
             }
             Section("Add to organization") {
                 Picker("Organization", selection: $orgId) {
-                    Text("Select…").tag(AdminOrgSummary.ID?.none)
                     ForEach(model.candidateOrgs(for: user.id)) { Text($0.name).tag(AdminOrgSummary.ID?.some($0.id)) }
                 }
                 Picker("Role", selection: $role) {
@@ -225,7 +259,6 @@ private struct UserOrgsView: View {
                 if role == .owner {
                     Text("Owners have full control of the organization.").font(.caption).foregroundStyle(AdminTheme.warning)
                 }
-                ChangeFooter(session: session, reason: $reason)
                 Button("Add to Organization") {
                     guard let orgId else { return }
                     apply { await model.add(userId: user.id, toOrg: orgId, role: role, reason: reason) }
@@ -236,6 +269,8 @@ private struct UserOrgsView: View {
         }
         .formStyle(.grouped)
         .task { await model.loadOrgs(of: user.id) }
+        .onAppear(perform: selectFirstCandidate)
+        .onChange(of: model.candidateOrgs(for: user.id).map(\.id)) { selectFirstCandidate() }
         .confirmationDialog("Remove \(user.email) from \(removing?.org?.name ?? removing?.orgId ?? "")?",
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {
@@ -244,6 +279,11 @@ private struct UserOrgsView: View {
                 apply { await model.remove(userId: user.id, fromOrg: row.orgId, reason: reason) }
             }
         }
+    }
+
+    private func selectFirstCandidate() {
+        let candidates = model.candidateOrgs(for: user.id)
+        if orgId == nil || !candidates.contains(where: { $0.id == orgId }) { orgId = candidates.first?.id }
     }
 
     private func apply(_ change: @escaping () async -> Bool) {

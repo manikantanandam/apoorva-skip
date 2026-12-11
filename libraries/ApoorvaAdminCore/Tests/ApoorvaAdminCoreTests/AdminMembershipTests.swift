@@ -72,6 +72,24 @@ struct AdminMembershipTests {
         #expect(audit["before"] as? [String: String] == ["orgId": "org-a", "role": "cashier"])
     }
 
+    @Test func setRoleUpdatesOrgMembershipOnlyAndAudits() async throws {
+        let (services, store, _) = makeServices()
+        try await services.memberships.setRole(userId: "u1", inOrg: "org-a", to: .manager, reason: "promoted", actor: admin)
+        let user = try #require(store.data(at: "users/u1"))
+        #expect(((user["orgMembership"] as? [String: Any])?["org-a"] as? [String: Any])?["role"] as? String == "manager")
+        #expect(user["role"] as? String == "manager")
+        let audit = try #require(store.paths(in: "adminAuditEvents").first.flatMap { store.data(at: $0) })
+        #expect(audit["action"] as? String == "membership.role")
+        #expect(audit["before"] as? [String: String] == ["orgId": "org-a", "role": "cashier"])
+        await #expect(throws: AdminError.nothingToChange) {
+            try await services.memberships.setRole(userId: "u1", inOrg: "org-a", to: .manager, reason: "x", actor: admin)
+        }
+        await #expect(throws: AdminError.cannotModifySelf) {
+            try await services.memberships.setRole(userId: "u1", inOrg: "org-a", to: .owner, reason: "x",
+                                                   actor: AdminActor(id: "u1", name: "Self"))
+        }
+    }
+
     @Test func removeGuards() async {
         let (services, store, _) = makeServices()
         await #expect(throws: AdminError.nothingToChange) {
