@@ -1,0 +1,354 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AD0000000000000000000030 /* ApoorvaAdminCore in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000020 /* ApoorvaAdminCore */; };
+		AD0000000000000000000031 /* ApoorvaServices in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000021 /* ApoorvaServices */; };
+		AD0000000000000000000032 /* ApoorvaModels in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000022 /* ApoorvaModels */; };
+		AD0000000000000000000033 /* ManiLogger in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000023 /* ManiLogger */; };
+		AD0000000000000000000034 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000024 /* FirebaseCore */; };
+		AD0000000000000000000035 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000025 /* FirebaseAuth */; };
+		AD0000000000000000000036 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000026 /* FirebaseFirestore */; };
+		AD0000000000000000000042 /* GoogleService-Info-debug.plist in Resources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000040 /* GoogleService-Info-debug.plist */; };
+		AD0000000000000000000043 /* GoogleService-Info-production.plist in Resources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000041 /* GoogleService-Info-production.plist */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AD0000000000000000000004 /* ApoorvaAdmin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ApoorvaAdmin.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD0000000000000000000040 /* GoogleService-Info-debug.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info-debug.plist"; path = "../app/Darwin/GoogleService-Info-debug.plist"; sourceTree = "<group>"; };
+		AD0000000000000000000041 /* GoogleService-Info-production.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info-production.plist"; path = "../app/Darwin/GoogleService-Info-production.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AD0000000000000000000005 /* Sources/ApoorvaAdmin */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/ApoorvaAdmin;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AD0000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000030 /* ApoorvaAdminCore in Frameworks */,
+				AD0000000000000000000031 /* ApoorvaServices in Frameworks */,
+				AD0000000000000000000032 /* ApoorvaModels in Frameworks */,
+				AD0000000000000000000033 /* ManiLogger in Frameworks */,
+				AD0000000000000000000034 /* FirebaseCore in Frameworks */,
+				AD0000000000000000000035 /* FirebaseAuth in Frameworks */,
+				AD0000000000000000000036 /* FirebaseFirestore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AD0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000005 /* Sources/ApoorvaAdmin */,
+				AD0000000000000000000044 /* Firebase */,
+				AD0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AD0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000004 /* ApoorvaAdmin.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AD0000000000000000000044 /* Firebase */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000040 /* GoogleService-Info-debug.plist */,
+				AD0000000000000000000041 /* GoogleService-Info-production.plist */,
+			);
+			name = Firebase;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AD0000000000000000000006 /* ApoorvaAdmin */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD000000000000000000000D /* Build configuration list for PBXNativeTarget "ApoorvaAdmin" */;
+			buildPhases = (
+				AD0000000000000000000007 /* Sources */,
+				AD0000000000000000000008 /* Frameworks */,
+				AD0000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AD0000000000000000000005 /* Sources/ApoorvaAdmin */,
+			);
+			name = ApoorvaAdmin;
+			packageProductDependencies = (
+				AD0000000000000000000020 /* ApoorvaAdminCore */,
+				AD0000000000000000000021 /* ApoorvaServices */,
+				AD0000000000000000000022 /* ApoorvaModels */,
+				AD0000000000000000000023 /* ManiLogger */,
+				AD0000000000000000000024 /* FirebaseCore */,
+				AD0000000000000000000025 /* FirebaseAuth */,
+				AD0000000000000000000026 /* FirebaseFirestore */,
+			);
+			productName = ApoorvaAdmin;
+			productReference = AD0000000000000000000004 /* ApoorvaAdmin.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AD0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					AD0000000000000000000006 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = AD000000000000000000000A /* Build configuration list for PBXProject "ApoorvaAdmin" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AD0000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AD0000000000000000000010 /* XCLocalSwiftPackageReference "../libraries/ApoorvaAdminCore" */,
+				AD0000000000000000000011 /* XCLocalSwiftPackageReference "../libraries/ApoorvaServices" */,
+				AD0000000000000000000012 /* XCLocalSwiftPackageReference "../libraries/ApoorvaModels" */,
+				AD0000000000000000000013 /* XCRemoteSwiftPackageReference "ManiLogger" */,
+				AD0000000000000000000014 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AD0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AD0000000000000000000006 /* ApoorvaAdmin */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AD0000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000042 /* GoogleService-Info-debug.plist in Resources */,
+				AD0000000000000000000043 /* GoogleService-Info-production.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AD0000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AD000000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AD000000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		AD000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ApoorvaAdmin.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7K6Z7HB495;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Apoorva Admin";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apoorva.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AD000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ApoorvaAdmin.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7K6Z7HB495;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Apoorva Admin";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.business";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apoorva.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AD000000000000000000000A /* Build configuration list for PBXProject "ApoorvaAdmin" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD000000000000000000000B /* Debug */,
+				AD000000000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD000000000000000000000D /* Build configuration list for PBXNativeTarget "ApoorvaAdmin" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD000000000000000000000E /* Debug */,
+				AD000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AD0000000000000000000010 /* XCLocalSwiftPackageReference "../libraries/ApoorvaAdminCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../libraries/ApoorvaAdminCore;
+		};
+		AD0000000000000000000011 /* XCLocalSwiftPackageReference "../libraries/ApoorvaServices" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../libraries/ApoorvaServices;
+		};
+		AD0000000000000000000012 /* XCLocalSwiftPackageReference "../libraries/ApoorvaModels" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../libraries/ApoorvaModels;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AD0000000000000000000013 /* XCRemoteSwiftPackageReference "ManiLogger" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/manikantanandam/ManiLogger.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.2.1;
+			};
+		};
+		AD0000000000000000000014 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = exactVersion;
+				version = 12.19.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AD0000000000000000000020 /* ApoorvaAdminCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ApoorvaAdminCore;
+		};
+		AD0000000000000000000021 /* ApoorvaServices */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ApoorvaServices;
+		};
+		AD0000000000000000000022 /* ApoorvaModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ApoorvaModels;
+		};
+		AD0000000000000000000023 /* ManiLogger */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000013 /* XCRemoteSwiftPackageReference "ManiLogger" */;
+			productName = ManiLogger;
+		};
+		AD0000000000000000000024 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000014 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		AD0000000000000000000025 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000014 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		AD0000000000000000000026 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000014 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = AD0000000000000000000001 /* Project object */;
+}

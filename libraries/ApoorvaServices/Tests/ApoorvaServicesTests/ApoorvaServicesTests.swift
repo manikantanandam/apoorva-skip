@@ -61,6 +61,11 @@ final class MockFirestoreStore: FirestoreStoring, @unchecked Sendable {
             case let .arrayContains(field, value):
                 guard let values = data[field] as? [String] else { return false }
                 return values.contains(value)
+            case let .dateRange(field, from, to):
+                guard let value = dateValue(of: data[field]) else { return false }
+                return (from.map { value >= $0 } ?? true) && (to.map { value < $0 } ?? true)
+            case let .equalsString(field, value):
+                return data[field] as? String == value
             }
         }
         return query.matchAny ? results.contains(true) : !results.contains(false)
@@ -276,4 +281,3 @@ struct DailyCashflowSummaryServiceTests {
         #expect(store.writes.map(\.merge) == [false, true])
     }
 }
-

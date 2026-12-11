@@ -68,7 +68,10 @@ if [ "$MODULE" = "all" ]; then
     MODULES+=("$(basename "$dir")")
   done
 else
-  if [ ! -f "$ROOT/libraries/$MODULE/Package.swift" ]; then
+  # The macOS admin console lives in admin/, not libraries/ (docs/decisions/admin-app.md).
+  if [ "$MODULE" = "ApoorvaAdmin" ]; then
+    :
+  elif [ ! -f "$ROOT/libraries/$MODULE/Package.swift" ]; then
     echo "FAILED: unknown module '$MODULE' (no libraries/$MODULE/Package.swift)" >&2
     exit 64
   fi
@@ -93,10 +96,15 @@ print_coverage() {
 run_module() {
   local module="$1"
   local dir="$ROOT/libraries/$module"
+  local destination="$DESTINATION"
+  if [ "$module" = "ApoorvaAdmin" ]; then
+    dir="$ROOT/admin"
+    destination="platform=macOS"
+  fi
   local raw="$LOG_DIR/$module.raw.log"
   local log="$LOG_DIR/$module.log"
   local xcresult="$LOG_DIR/$module.xcresult"
-  local args=(-scheme "$module" -destination "$DESTINATION" -skipPackagePluginValidation -skipMacroValidation -resultBundlePath "$xcresult")
+  local args=(-scheme "$module" -destination "$destination" -skipPackagePluginValidation -skipMacroValidation -resultBundlePath "$xcresult")
   local status=0
 
   mkdir -p "$LOG_DIR"

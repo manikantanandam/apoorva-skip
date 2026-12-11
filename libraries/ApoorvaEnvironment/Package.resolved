@@ -1,5 +1,5 @@
 {
-  "originHash" : "d12a0945226da93bfdfcc4a1f330526888ddbc3ef0131dfc97c1c93309d05de0",
+  "originHash" : "dbd4d538fbd861e3c83c2fe05fa47896c48fab398e75ec0c072d8837a686ef8b",
   "pins" : [
     {
       "identity" : "manilogger",
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-fuse-ui.git",
       "state" : {
-        "revision" : "05e0a3f9b373d7c7178f8279f82d23592bbb779c",
-        "version" : "1.19.4"
+        "revision" : "c3908b3dcf9966c676dc7de4b377c64b95658b78",
+        "version" : "1.20.2"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/skiptools/skip-ui.git",
       "state" : {
-        "revision" : "e6126ca693c6712fa5cc29d06ec3bf4591ce9b84",
-        "version" : "1.66.4"
+        "revision" : "82e524307cf2219a346f88b59390348a86e5a361",
+        "version" : "1.67.2"
       }
     },
     {

@@ -4,4 +4,7 @@
    <FileRef
       location = "group:Darwin/Apoorva.xcodeproj">
    </FileRef>
+   <FileRef
+      location = "group:../admin/ApoorvaAdmin.xcodeproj">
+   </FileRef>
 </Workspace>
