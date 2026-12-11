@@ -220,6 +220,7 @@ struct MoreCoordinatorView: View {
                               canCount: canEdit,
                               canReorder: session.inventoryFlags.reorder,
                               canStockCount: session.inventoryFlags.stockCount,
+                              canImportFromCsv: session.inventoryFlags.importFromCsv,
                               onMenu: { menu in
                                   switch menu {
                                   case .categories: coordinator.push(.stock(.inventory(.categories)))

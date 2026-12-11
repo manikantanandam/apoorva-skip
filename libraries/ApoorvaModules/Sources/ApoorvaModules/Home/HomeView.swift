@@ -54,7 +54,7 @@ public struct HomeView: View {
                 FirstRunGuideView(shopName: session.displayShopName, steps: viewModel.firstRunSteps,
                                   onStep: { onAction(.firstRunStep($0.id)) },
                                   onCreateBill: { onAction(.createFirstBill) },
-                                  onImport: { onAction(.importItems) })
+                                  onImport: session.inventoryFlags.importFromCsv ? { onAction(.importItems) } : nil)
             } else {
                 if viewModel.showsUsageBanner { usageBanner }
                 kpiGrid

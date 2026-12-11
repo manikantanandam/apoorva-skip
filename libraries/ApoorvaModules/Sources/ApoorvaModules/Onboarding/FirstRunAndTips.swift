@@ -29,10 +29,10 @@ public struct FirstRunGuideView: View {
     private let steps: [FirstRunStep]
     private let onStep: (FirstRunStep) -> Void
     private let onCreateBill: () -> Void
-    private let onImport: () -> Void
+    private let onImport: (() -> Void)?
 
     public init(shopName: String, steps: [FirstRunStep], onStep: @escaping (FirstRunStep) -> Void,
-                onCreateBill: @escaping () -> Void, onImport: @escaping () -> Void) {
+                onCreateBill: @escaping () -> Void, onImport: (() -> Void)?) {
         self.shopName = shopName
         self.steps = steps
         self.onStep = onStep
@@ -74,7 +74,7 @@ public struct FirstRunGuideView: View {
                 }
             }
             ManiButton("Create first bill", action: onCreateBill)
-            ManiButton("Import items from Excel/CSV", kind: .outline, action: onImport)
+            if let onImport { ManiButton("Import items from Excel/CSV", kind: .outline, action: onImport) }
         }
     }
 }
