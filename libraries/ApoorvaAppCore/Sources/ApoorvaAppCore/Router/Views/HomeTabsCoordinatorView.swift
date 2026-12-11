@@ -20,13 +20,21 @@ struct HomeTabsCoordinatorView: View {
 
             Group {
                 if coordinator.hasOrganization {
-                    BillsCoordinatorView(tabs: coordinator, coordinator: coordinator.billsCoordinator, container: coordinator.container)
+                    NavigationStack {
+                        Retained(coordinator.container.modulesContainer.makeInsightsViewModel(session: coordinator.container.appSession)) { viewModel in
+                            InsightsView(viewModel: viewModel, tab: .overview,
+                                         isServiceShop: coordinator.container.appSession.vertical.billingStyle == .services,
+                                         canExport: coordinator.container.appSession.can(.exportReports)
+                                            && coordinator.container.appSession.insightsFlags.export)
+                        }
+                        .trackScreen("insights")
+                    }
                 } else {
                     NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
                 }
             }
-            .tabItem { Label("Bills", systemImage: ManiSymbol.name("list.bullet.rectangle")) }
-            .tag(HomeTabsCoordinator.Tab.bills)
+            .tabItem { Label("Insights", systemImage: ManiSymbol.name("chart.bar")) }
+            .tag(HomeTabsCoordinator.Tab.insights)
 
             Group {
                 if coordinator.hasOrganization {

@@ -74,14 +74,6 @@ struct CoordinatorNavigationTests {
     }
 
     @Test func billsCustomersAndMoreCoordinatorsPushAndPop() {
-        let bills = BillsCoordinator()
-        bills.push(.detail(billId: "1"))
-        bills.push(.cancel(billId: "1"))
-        bills.pop()
-        #expect(bills.path == [.detail(billId: "1")])
-        bills.popToRoot()
-        #expect(bills.path.isEmpty)
-
         let customers = CustomersCoordinator()
         customers.push(.add)
         customers.push(.offers)
@@ -135,9 +127,9 @@ struct CoordinatorNavigationTests {
         #expect(tabs.customersCoordinator.path.isEmpty)
 
         tabs.showBill("s1")
-        #expect(tabs.selectedTab == .bills && tabs.billsCoordinator.path == [.detail(billId: "s1")])
+        #expect(tabs.selectedTab == .more && tabs.moreCoordinator.path == [.sales(.bills), .sales(.billDetail(billId: "s1"))])
         tabs.showBills()
-        #expect(tabs.billsCoordinator.path.isEmpty)
+        #expect(tabs.moreCoordinator.path == [.sales(.bills)])
     }
 }
 

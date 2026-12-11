@@ -2,10 +2,11 @@ import Foundation
 import ApoorvaModels
 
 /// Root of the "More" tab. Groups per docs/04-ui-design.md §2:
-/// Sell · Stock · Money · People · Settings · Admin (owner/org admin) ·
+/// Sell · Sales · Stock · Money · People · Settings · Admin (owner/org admin) ·
 /// Apoorva Console (superAdmin) · Developer (debug/developer claim) · Help.
 enum MoreRoute: Hashable, Identifiable {
     case sell(SellRoute)
+    case sales(SalesRoute)
     case stock(StockRoute)
     case money(MoneyRoute)
     case people(PeopleRoute)
@@ -59,18 +60,16 @@ enum MoneyRoute: Hashable {
     case expenses
     case expenseAdd(expenseId: String?)
     case dailySummary
-    case insights(InsightsRoute)
-    case salesReports
-    case salesAnalytics
 }
 
-enum InsightsRoute: Hashable {
-    case overview
-    case profit
-    case items
-    case customers
-    case staff
-    case reports
+enum SalesRoute: Hashable {
+    case bills
+    case billDetail(billId: String)
+    case billCancel(billId: String)
+    case billEdit(billId: String)
+    case billReceipt(billId: String)
+    case salesAnalytics
+    case salesReports
 }
 
 enum PeopleRoute: Hashable {

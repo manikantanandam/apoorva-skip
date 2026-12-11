@@ -9,6 +9,14 @@ struct MoreCoordinatorView: View {
     @State var counts = MoreMenuCounts()
     @State var memberCount = 0
     @State var lastSync: Date?
+    @State var billsViewModel: BillsViewModel
+
+    init(tabs: HomeTabsCoordinator, coordinator: MoreCoordinator, container: AppContainer) {
+        self.tabs = tabs
+        self.coordinator = coordinator
+        self.container = container
+        _billsViewModel = State(initialValue: container.modulesContainer.makeBillsViewModel())
+    }
 
     private var session: AppSession { container.appSession }
 
@@ -35,6 +43,16 @@ struct MoreCoordinatorView: View {
                     .trackScreen(route, in: "more")
             }
         }
+        .sheet(isPresented: $coordinator.isPresentingBillFilters) {
+            NavigationStack {
+                BillFiltersView(viewModel: billsViewModel, onClose: { coordinator.dismissBillFilters() })
+                    .trackScreen("bills_filters")
+            }
+            .presentationDetents([.large])
+        }
+        .onChange(of: tabs.isPresentingNewBill) { _, isPresenting in
+            if !isPresenting { Task { await billsViewModel.load() } }
+        }
     }
 
     private func select(_ item: MoreMenuItem) {
@@ -48,9 +66,9 @@ struct MoreCoordinatorView: View {
         case .cashflow: coordinator.push(.money(.cashflowDay(date: Date())))
         case .expenses: coordinator.push(.money(.expenses))
         case .summary: coordinator.push(.money(.dailySummary))
-        case .insights: coordinator.push(.money(.insights(.overview)))
-        case .salesReports: coordinator.push(.money(.salesReports))
-        case .salesAnalytics: coordinator.push(.money(.salesAnalytics))
+        case .bills: coordinator.push(.sales(.bills))
+        case .salesReports: coordinator.push(.sales(.salesReports))
+        case .salesAnalytics: coordinator.push(.sales(.salesAnalytics))
         case .staff: coordinator.push(.people(.staff))
         case .attendance: coordinator.push(.people(.attendance))
         case .salary: coordinator.push(.people(.salary))
@@ -84,6 +102,8 @@ struct MoreCoordinatorView: View {
                                push: { coordinator.push(.developer($0)) })
         case .sell(let sellRoute):
             sellDestination(for: sellRoute)
+        case .sales(let salesRoute):
+            salesDestination(for: salesRoute)
         case .stock(.inventory(let inventoryRoute)):
             inventoryDestination(for: inventoryRoute)
         case .stock(let stockRoute):
@@ -373,11 +393,43 @@ struct MoreCoordinatorView: View {
             Retained(container.modulesContainer.makeDailySummaryViewModel(session: session)) { viewModel in
                 DailySummaryView(viewModel: viewModel)
             }
-        case .insights(let insightsRoute):
-            Retained(container.modulesContainer.makeInsightsViewModel(session: session)) { viewModel in
-                InsightsView(viewModel: viewModel, tab: insightsTab(for: insightsRoute),
-                             isServiceShop: session.vertical.billingStyle == .services,
-                             canExport: session.can(.exportReports) && session.insightsFlags.export)
+        }
+    }
+
+    @ViewBuilder
+    private func salesDestination(for route: SalesRoute) -> some View {
+        switch route {
+        case .bills:
+            BillsListView(viewModel: billsViewModel,
+                          onSelect: { sale in coordinator.push(.sales(.billDetail(billId: sale.id))) },
+                          onFilters: { coordinator.presentBillFilters() })
+                .toolbar(.hidden, for: .navigationBar)
+                .onAppear { Task { await billsViewModel.load() } }
+        case .billDetail(let billId):
+            BillDetailView(
+                session: session,
+                viewModel: container.modulesContainer.makeBillDetailViewModel(saleId: billId),
+                onReprint: { sale in coordinator.push(.sales(.billReceipt(billId: sale.id))) },
+                onCancel: { sale in coordinator.push(.sales(.billCancel(billId: sale.id))) },
+                onEdit: { sale in coordinator.push(.sales(.billEdit(billId: sale.id))) },
+                onReturn: { sale in
+                    tabs.newBillCoordinator.path = [.returnExchange(billId: sale.id)]
+                    tabs.newBillTapped()
+                },
+                onCollect: { sale in tabs.showCustomers(.collect(phone: sale.customerPhone)) },
+                onLocked: { reason in tabs.showLocked(reason) }
+            )
+        case .billCancel(let billId):
+            Retained(container.modulesContainer.makeCancelBillViewModel(saleId: billId, actorId: session.actorId)) { viewModel in
+                CancelBillView(viewModel: viewModel) { coordinator.pop() }
+            }
+        case .billEdit(let billId):
+            Retained(container.modulesContainer.makeBillEditViewModel(saleId: billId, actorId: session.actorId)) { viewModel in
+                BillEditView(viewModel: viewModel) { coordinator.pop() }
+            }
+        case .billReceipt(let billId):
+            Retained(container.modulesContainer.makeReceiptViewModel(saleId: billId, session: session)) { viewModel in
+                ReceiptPreviewView(viewModel: viewModel, printerName: session.settings.receipt.printerName)
             }
         case .salesReports:
             Retained(container.modulesContainer.makeSalesReportsViewModel(session: session)) { viewModel in
@@ -388,17 +440,6 @@ struct MoreCoordinatorView: View {
             Retained(container.modulesContainer.makeSalesAnalyticsViewModel()) { viewModel in
                 SalesAnalyticsView(viewModel: viewModel)
             }
-        }
-    }
-
-    private func insightsTab(for route: InsightsRoute) -> InsightsTab {
-        switch route {
-        case .overview: .overview
-        case .profit: .profit
-        case .items: .items
-        case .customers: .customers
-        case .staff: .staff
-        case .reports: .reports
         }
     }
 
@@ -424,6 +465,7 @@ struct MoreCoordinatorView: View {
     private func title(for route: MoreRoute) -> String {
         switch route {
         case .sell(let r): return "\(r)".capitalized
+        case .sales(let r): return "\(r)".capitalized
         case .stock(let r): return "\(r)".capitalized
         case .money(let r): return "\(r)".capitalized
         case .people(let r): return "\(r)".capitalized
