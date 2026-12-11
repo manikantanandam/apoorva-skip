@@ -33,6 +33,8 @@ public struct MainView: View {
                 OnboardingCoordinatorView(coordinator: onboardingCoordinator)
             case .home(let homeTabsCoordinator):
                 HomeTabsCoordinatorView(coordinator: homeTabsCoordinator)
+            case .selectOrganization(let viewModel):
+                SelectOrganizationView(viewModel: viewModel)
             }
         }
         .environment(coordinator)

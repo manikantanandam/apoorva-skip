@@ -18,6 +18,8 @@ struct SessionPhaseExtraTests {
         #expect(SessionPhase.needsEmailVerification(account).key == "verify:u1")
         #expect(SessionPhase.needsProfile(account).key == "profile:u1")
         #expect(SessionPhase.needsOrgSetup(.pickLook).key == "setup:pickLook")
+        #expect(SessionPhase.noOrganization(userId: "u1").key == "noOrg:u1")
+        #expect(SessionPhase.needsOrgSelection(userId: "u1").key == "pickOrg:u1")
         #expect(SessionPhase.blocked(status: "suspended").key == "blocked:suspended")
         #expect(SessionPhase.forceUpdate(required: "2.0", current: "1.0").key == "forceUpdate")
         #expect(SessionPhase.ready(userId: "u1", orgId: "o1").key == "ready:u1:o1")

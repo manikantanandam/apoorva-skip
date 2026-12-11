@@ -4,6 +4,7 @@
 //
 
 import Testing
+import ApoorvaModels
 @testable import ApoorvaAppCore
 
 @MainActor
@@ -123,6 +124,34 @@ struct OnboardingAndTabsCoordinatorTests {
         coordinator.push(.shopSetup)
         coordinator.reset(to: [.pickLook])
         #expect(coordinator.path == [.pickLook])
+    }
+
+    @Test func skipSetupRunsDismissHandlerWhenOpenedOverHome() {
+        let coordinator = OnboardingCoordinator(container: AppContainer(), root: .chooseVertical)
+        var dismissed = false
+        coordinator.onDismiss = { dismissed = true }
+        coordinator.skipSetup()
+        #expect(dismissed)
+    }
+
+    @Test func skipSetupWithoutHandlerOrAppCoordinatorIsNoOp() {
+        let coordinator = OnboardingCoordinator(container: AppContainer(), root: .chooseVertical)
+        coordinator.skipSetup() // must not crash
+        #expect(coordinator.path.isEmpty)
+    }
+
+    @Test func createOrganizationCoverClosesWhenSetupIsSkipped() {
+        let tabs = HomeTabsCoordinator(container: AppContainer())
+        tabs.createOrganizationTapped()
+        #expect(tabs.createOrganizationCoordinator != nil)
+        tabs.createOrganizationCoordinator?.skipSetup()
+        #expect(tabs.createOrganizationCoordinator == nil)
+    }
+
+    @Test func skipOrgSetupOutsideNeedsProfileDoesNothing() async {
+        let app = AppCoordinator(appContainer: AppContainer())
+        await app.skipOrgSetup() // phase is .loading: returns before touching services
+        #expect(app.phase == .loading)
     }
 
     @Test func tabsSelectAndPresentWithoutAppCoordinator() {

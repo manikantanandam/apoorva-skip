@@ -119,8 +119,16 @@ struct SessionPhaseReducerTests {
         #expect(phase(account: unverified, profile: nil, requireVerification: false) == .needsProfile(unverified))
     }
 
-    @Test func profileWithoutOrgNeedsSetup() {
-        #expect(phase(account: account, profile: user(orgId: nil)) == .needsOrgSetup(.chooseVertical))
+    @Test func profileWithoutOrgHasNoOrganization() {
+        let profile = user(orgId: nil)
+        #expect(phase(account: account, profile: profile) == .noOrganization(userId: profile.id))
+    }
+
+    @Test func assignedOrgsWithoutSelectionNeedsOrgSelection() {
+        let assigned = OrganizationSnapshot(orgId: "org1", name: "Shop", accentColor: "#000000")
+        let profile = AppUser(id: "u1", name: "Kiran", email: "a@b.com", role: .admin, status: "active", assignedOrgs: [assigned],
+                              createdAt: Date(), url: "", updatedTimestamp: 0)
+        #expect(phase(account: account, profile: profile) == .needsOrgSelection(userId: "u1"))
     }
 
     @Test func legacyOrgWithoutSettingsIsReady() {

@@ -2,7 +2,7 @@
 //  SalesReportsViewModel.swift
 //  ApoorvaModules
 //
-//  Bill-level sales report: custom date range, filters, totals, CSV and PDF export.
+//  Bill-level sales report: quick or custom date range, filters, totals, CSV and PDF export.
 //
 
 import Foundation
@@ -19,6 +19,40 @@ import UIKit
 public final class SalesReportsViewModel {
     public enum StatusFilter: String, CaseIterable, Sendable {
         case all = "All", sales = "Sales", returns = "Returns", cancelled = "Cancelled"
+    }
+
+    /// One-tap date ranges above the custom From/To pickers.
+    public enum QuickRange: String, CaseIterable, Sendable {
+        case today = "Today"
+        case yesterday = "Yesterday"
+        case last7Days = "Last 7 days"
+        case thisMonth = "This month"
+        case lastMonth = "Last month"
+        case thisYear = "This year"
+
+        /// Inclusive first and last day of the range, relative to `now`.
+        func dates(now: Date = Date(), calendar: Calendar = .current) -> (from: Date, to: Date) {
+            let today = calendar.startOfDay(for: now)
+            switch self {
+            case .today:
+                return (today, today)
+            case .yesterday:
+                let day = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+                return (day, day)
+            case .last7Days:
+                return (calendar.date(byAdding: .day, value: -6, to: today) ?? today, today)
+            case .thisMonth:
+                let start = calendar.dateInterval(of: .month, for: today)?.start ?? today
+                return (start, today)
+            case .lastMonth:
+                let previous = calendar.date(byAdding: .month, value: -1, to: today) ?? today
+                guard let interval = calendar.dateInterval(of: .month, for: previous) else { return (today, today) }
+                let last = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+                return (interval.start, last)
+            case .thisYear:
+                return (calendar.dateInterval(of: .year, for: today)?.start ?? today, today)
+            }
+        }
     }
 
     public var from: Date = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: Date())) ?? Date()
@@ -39,6 +73,26 @@ public final class SalesReportsViewModel {
         self.saleRepository = saleRepository
         self.memberRepository = memberRepository
         self.shopName = shopName
+    }
+
+    /// True once the user taps the Custom chip; the From/To pickers are only shown then.
+    public var isCustomRange = false
+
+    public func select(_ range: QuickRange) {
+        isCustomRange = false
+        let dates = range.dates()
+        from = dates.from
+        to = dates.to
+    }
+
+    /// The preset matching the current From/To, nil while Custom is chosen.
+    public var activeQuickRange: QuickRange? {
+        guard !isCustomRange else { return nil }
+        let calendar = Calendar.current
+        return QuickRange.allCases.first { range in
+            let dates = range.dates()
+            return calendar.isDate(from, inSameDayAs: dates.from) && calendar.isDate(to, inSameDayAs: dates.to)
+        }
     }
 
     public func load() async {

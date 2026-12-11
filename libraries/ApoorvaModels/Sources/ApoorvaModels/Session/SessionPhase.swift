@@ -32,6 +32,10 @@ public enum SessionPhase: Sendable, Equatable {
     case needsProfile(AuthAccount)
     /// Has a profile but no org, or an org whose setup wasn't finished.
     case needsOrgSetup(OrgSetupStep)
+    /// Has a profile but no selected org. The tabs stay reachable (Settings, sign out) and show an empty state.
+    case noOrganization(userId: String)
+    /// Has assigned organizations but none selected: the user picks one on a separate screen.
+    case needsOrgSelection(userId: String)
     case blocked(status: String)
     case forceUpdate(required: String, current: String)
     case ready(userId: String, orgId: String)
@@ -44,6 +48,8 @@ public enum SessionPhase: Sendable, Equatable {
         case .needsEmailVerification(let account): "verify:\(account.uid)"
         case .needsProfile(let account): "profile:\(account.uid)"
         case .needsOrgSetup(let step): "setup:\(step.rawValue)"
+        case .noOrganization(let userId): "noOrg:\(userId)"
+        case .needsOrgSelection(let userId): "pickOrg:\(userId)"
         case .blocked(let status): "blocked:\(status)"
         case .forceUpdate: "forceUpdate"
         case .ready(let userId, let orgId): "ready:\(userId):\(orgId)"
@@ -76,7 +82,8 @@ public enum SessionPhaseReducer {
         }
 
         guard let orgId = profile.selectedOrganization?.orgId else {
-            return .needsOrgSetup(.chooseVertical)
+            if !profile.assignedOrgs.isEmpty { return .needsOrgSelection(userId: profile.id) }
+            return .noOrganization(userId: profile.id)
         }
 
         if let status = orgStatus?.lowercased(), blockingStatuses.contains(status), profile.role != .superAdmin {

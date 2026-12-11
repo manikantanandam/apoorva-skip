@@ -21,7 +21,7 @@ public struct SettingsHubView: View {
         self.onSelect = onSelect
     }
 
-    private var canEditShop: Bool { session.role == .owner || session.role == .manager }
+    private var canEditShop: Bool { session.orgId != nil && (session.role == .owner || session.role == .manager) }
 
     public var body: some View {
         ScreenScroll {

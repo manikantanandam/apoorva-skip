@@ -16,6 +16,7 @@ public final class AppCoordinator {
         case loading
         case onboarding(OnboardingCoordinator)
         case home(HomeTabsCoordinator)
+        case selectOrganization(OrganizationListViewModel)
     }
 
     let appContainer: AppContainer
@@ -27,6 +28,8 @@ public final class AppCoordinator {
     private var snapshot = SessionSnapshot(account: nil, profile: nil)
     private var platform = PlatformConfig()
     private var lastOrgId: String?
+    /// The uid whose single assigned org was auto-selected, so a failed write can't retrigger in a loop.
+    private var autoSelectedUserId: String?
     private var recomputeGeneration = 0
     /// Bumped each time a sync step lands data in the local cache, so screens reading it can reload.
     private(set) var syncGeneration = 0
@@ -87,6 +90,19 @@ public final class AppCoordinator {
         let generation = recomputeGeneration
         let profile = snapshot.profile
         let orgId = profile?.selectedOrganization?.orgId
+
+        // Exactly one assigned org and none selected: select it. The profile listener re-emits and recomputes.
+        // With several, the reducer sends the user to the picker instead.
+        if let profile, orgId == nil, profile.assignedOrgs.count == 1, autoSelectedUserId != profile.id {
+            autoSelectedUserId = profile.id
+            do {
+                try await appContainer.servicesContainer.userService.updateSelectedOrganization(for: profile, organization: profile.assignedOrgs[0])
+                logger.info("Auto-selected the only assigned organization")
+                return
+            } catch {
+                logger.error("Auto-select of the only assigned organization failed: \(error)")
+            }
+        }
 
         if orgId != lastOrgId {
             if lastOrgId != nil {
@@ -167,8 +183,24 @@ public final class AppCoordinator {
             sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
             Task { await syncAll() }
             startPeriodicSync()
+        case .noOrganization:
+            sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
+        case .needsOrgSelection:
+            sessionState = .selectOrganization(appContainer.modulesContainer.makeOrganizationListViewModel())
         case .forceUpdate, .blocked:
             break
+        }
+    }
+
+    /// "Skip for now" in org setup. A first-time user has no profile yet, so one is created without an org and the
+    /// session listener then moves to `.noOrganization`. A user who already has a profile just stays where they are.
+    func skipOrgSetup() async {
+        guard case .needsProfile(let account) = phase else { return }
+        let name = account.email?.components(separatedBy: "@").first ?? "Owner"
+        do {
+            try await appContainer.servicesContainer.userService.createProfile(for: account, name: name, role: .admin, organization: nil)
+        } catch {
+            logger.error("skipOrgSetup failed: \(error)")
         }
     }
 
