@@ -219,6 +219,8 @@ struct MoreCoordinatorView: View {
                               onAdd: canEdit ? { coordinator.push(.stock(.inventory(.add))) } : nil,
                               canCount: canEdit,
                               canReorder: session.inventoryFlags.reorder,
+                              canStockCount: session.inventoryFlags.stockCount,
+                              canImportFromCsv: session.inventoryFlags.importFromCsv,
                               onMenu: { menu in
                                   switch menu {
                                   case .categories: coordinator.push(.stock(.inventory(.categories)))
