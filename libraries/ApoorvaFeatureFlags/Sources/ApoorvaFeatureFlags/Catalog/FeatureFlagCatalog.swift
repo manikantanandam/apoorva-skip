@@ -24,6 +24,14 @@ enum FeatureFlagCatalog {
         FeatureFlags.suppliers,
         FeatureFlags.expenses,
         FeatureFlags.notifications,
+        FeatureFlags.signedInDevices,
+        FeatureFlags.language,
+        FeatureFlags.signInMethods,
+        FeatureFlags.receipts,
+        FeatureFlags.tax,
+        FeatureFlags.payments,
+        FeatureFlags.backup,
+        FeatureFlags.inAppPurchases,
         FeatureFlags.minAppVersion,
         FeatureFlags.syncIntervalSec
     ]

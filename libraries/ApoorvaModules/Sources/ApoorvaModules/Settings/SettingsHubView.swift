@@ -31,27 +31,45 @@ public struct SettingsHubView: View {
                 Divider()
                 NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
                 Divider()
-                NavRow(icon: .globe, title: "Language", subtitle: "App and receipt language") { onSelect(.language) }
-                Divider()
-                NavRow(icon: .key, title: "Sign-in methods", subtitle: "Phone, Google, email") { onSelect(.signInMethods) }
-                Divider()
-                NavRow(icon: .device, title: "Devices", subtitle: "Where you're signed in") { onSelect(.devices) }
+                if session.languageFlags.enabled {
+                    Divider()
+                    NavRow(icon: .globe, title: "Language", subtitle: "App and receipt language") { onSelect(.language) }
+                }
+                if session.signInMethodsFlags.enabled {
+                    Divider()
+                    NavRow(icon: .key, title: "Sign-in methods", subtitle: "Phone, Google, email") { onSelect(.signInMethods) }
+                }
+                if session.signedInDevicesFlags.enabled {
+                    Divider()
+                    NavRow(icon: .device, title: "Devices", subtitle: "Where you're signed in") { onSelect(.devices) }
+                }
             }
 
             if canEditShop {
                 SectionHeader(title: "Shop")
                 RowsCard {
-                    NavRow(icon: .receipt, title: "Receipts", subtitle: "Header, footer, bill numbers") { onSelect(.receipts) }
-                    Divider()
-                    NavRow(icon: .percent, title: "Tax", value: taxSummary) { onSelect(.tax) }
-                    Divider()
-                    NavRow(icon: .qrCode, title: "Payments", subtitle: "UPI ID, payment modes") { onSelect(.payments) }
-                    Divider()
+                    if session.receiptsFlags.enabled {
+                        NavRow(icon: .receipt, title: "Receipts", subtitle: "Header, footer, bill numbers") { onSelect(.receipts) }
+                        Divider()
+                    }
+                    if session.taxFlags.enabled {
+                        NavRow(icon: .percent, title: "Tax", value: taxSummary) { onSelect(.tax) }
+                        Divider()
+                    }
+                    if session.paymentsFlags.enabled {
+                        NavRow(icon: .qrCode, title: "Payments", subtitle: "UPI ID, payment modes") { onSelect(.payments) }
+                        Divider()
+                    }
                     NavRow(icon: .printer, title: "Printer", subtitle: "Bluetooth thermal printer") { onSelect(.printer) }
                     Divider()
-                    NavRow(icon: .download, title: "Backup & data", subtitle: "Export, restore") { onSelect(.backup) }
-                    Divider()
-                    NavRow(icon: .star, title: "Plan", value: session.planStatus.tier.rawValue.capitalized) { onSelect(.plan) }
+                    if session.backupFlags.enabled {
+                        NavRow(icon: .download, title: "Backup & data", subtitle: "Export, restore") { onSelect(.backup) }
+                        Divider()
+                    }
+                    if session.inAppPurchasesFlags.enabled {
+                        Divider()
+                        NavRow(icon: .star, title: "Plan", value: session.planStatus.tier.rawValue.capitalized) { onSelect(.plan) }
+                    }
                 }
             }
         }

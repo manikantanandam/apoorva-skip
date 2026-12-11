@@ -518,3 +518,10 @@ decision's stated motivation.
 - Console (`apoorva-debug-8f9eb`): `notifications` JSON parameter created as `{"enabled": true}` by redeploying the full template (14 existing parameters carried over unchanged); confirmed via `firebase remoteconfig:get`. Production projects (`apoorva-4ad68`, `apoorva-production`) not touched, so the compiled default (`false`) applies there. Adding fields later is safe per the valueType policy above.
 - Verified manually on a debug build: enabling shows the Home bell, disabling hides it.
 - **Not yet run:** `scripts/build.sh ApoorvaFeatureFlags test` failed on the missing iPhone 17 simulator (no code failure), so unit tests have not run.
+
+## Update 2026-12-11: eight Settings-row object flags (default off)
+
+- New `.object` flags, each `{"enabled": false}`: `signed_in_devices`, `language`, `sign_in_methods`, `receipts`, `tax`, `payments`, `backup`, `in_app_purchases` (`*Config` structs, wired like `notifications`, plus `AppSession.*Flags`).
+- Gates (`SettingsHubView`): Devices, Language, Sign-in methods, Receipts, Tax, Payments, Backup & data rows; `in_app_purchases` gates the Plan row (upgrade entry point). Deep routes (e.g. `HomeCoordinatorView` upgrade → `.settings(.plan)`) are not gated.
+- Console (`apoorva-debug-8f9eb`): full template redeployed, 23 parameters, all eight `{"enabled": false}`; verified via `firebase remoteconfig:get`. Production projects untouched.
+- **Not yet built/tested.**
