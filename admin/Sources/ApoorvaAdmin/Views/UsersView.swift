@@ -28,21 +28,27 @@ struct UsersView: View {
                 TableColumn("Disabled") { Text($0.isDisabled ? "Yes" : "") }
                     .width(70)
             }
+            .adminCard(padding: AdminTheme.Spacing.xs)
+            .padding(AdminTheme.Spacing.sm)
             .frame(minWidth: 460)
 
             if let user = selected {
                 UserDetailView(session: session, model: model, user: user)
                     .id(user.id)
+                    .padding(.vertical, AdminTheme.Spacing.sm)
                     .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .animation(.adminSelection, value: selection)
         .overlay { if model.isLoading && model.users.isEmpty { ProgressView() } }
         .searchable(text: $model.searchText, prompt: "Search users")
         .navigationTitle("Users")
         .toolbar {
             ToolbarItem { Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load() } } }
         }
-        .safeAreaInset(edge: .bottom) { ErrorBanner(message: model.errorMessage) }
+        .safeAreaInset(edge: .bottom) { InlineBanner(message: model.errorMessage) }
+        .animation(.adminQuick, value: model.errorMessage)
         .task { await model.load() }
     }
 }
@@ -65,7 +71,10 @@ private struct UserDetailView: View {
                 LabeledContent("Email", value: user.email)
                 LabeledContent("Name", value: user.name.isEmpty ? "—" : user.name)
                 LabeledContent("ID", value: user.id)
-                LabeledContent("Role", value: user.rawRole.isEmpty ? "—" : user.rawRole)
+                LabeledContent("Role") {
+                    StatusBadge(text: user.rawRole.isEmpty ? "—" : user.rawRole,
+                                tone: user.isDisabled ? .danger : .accent)
+                }
                 LabeledContent("Orgs", value: user.assignedOrgIds.isEmpty ? "—" : user.assignedOrgIds.joined(separator: ", "))
             }
             Section("Change") {
@@ -76,10 +85,12 @@ private struct UserDetailView: View {
                 Button("Set Role") {
                     run { await model.setRole(of: user, to: role, reason: reason) }
                 }
+                .buttonStyle(.adminPrimary)
                 .disabled(!canWrite || role == user.role)
                 Button(user.isDisabled ? "Re-enable User" : "Disable User", role: user.isDisabled ? nil : .destructive) {
                     run { await model.setDisabled(user, !user.isDisabled, reason: reason) }
                 }
+                .buttonStyle(user.isDisabled ? .adminSecondary : .adminDestructive)
                 .disabled(!canWrite)
                 if session.isReadOnly {
                     Text("Read-only mode is on.").font(.caption).foregroundStyle(.secondary)

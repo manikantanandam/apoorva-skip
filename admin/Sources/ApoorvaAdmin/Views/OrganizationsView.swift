@@ -27,21 +27,27 @@ struct OrganizationsView: View {
                 .width(110)
                 TableColumn("ID", value: \.id)
             }
+            .adminCard(padding: AdminTheme.Spacing.xs)
+            .padding(AdminTheme.Spacing.sm)
             .frame(minWidth: 420)
 
             if let org = selected {
                 OrgDetailView(session: session, model: model, org: org)
                     .id(org.id)
+                    .padding(.vertical, AdminTheme.Spacing.sm)
                     .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .animation(.adminSelection, value: selection)
         .overlay { if model.isLoading && model.organizations.isEmpty { ProgressView() } }
         .searchable(text: $model.searchText, prompt: "Search organizations")
         .navigationTitle("Organizations")
         .toolbar {
             ToolbarItem { Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load() } } }
         }
-        .safeAreaInset(edge: .bottom) { ErrorBanner(message: model.errorMessage) }
+        .safeAreaInset(edge: .bottom) { InlineBanner(message: model.errorMessage) }
+        .animation(.adminQuick, value: model.errorMessage)
         .task { await model.load() }
     }
 }
@@ -67,9 +73,12 @@ private struct OrgDetailView: View {
             Section("Organization") {
                 LabeledContent("Name", value: org.name)
                 LabeledContent("ID", value: org.id)
-                LabeledContent("Status", value: org.rawStatus.isEmpty ? "—" : org.rawStatus)
+                LabeledContent("Status") {
+                    StatusBadge(text: org.rawStatus.isEmpty ? "—" : org.rawStatus,
+                                tone: org.status == .active ? .success : .neutral)
+                }
                 if org.status == nil && !org.rawStatus.isEmpty {
-                    Text("Unrecognised status value.").font(.caption).foregroundStyle(.orange)
+                    Text("Unrecognised status value.").font(.caption).foregroundStyle(AdminTheme.warning)
                 }
             }
             Section("Change status") {
@@ -90,6 +99,7 @@ private struct OrgDetailView: View {
                         isApplying = false
                     }
                 }
+                .buttonStyle(.adminPrimary)
                 .disabled(!canApply)
                 if session.isReadOnly {
                     Text("Read-only mode is on.").font(.caption).foregroundStyle(.secondary)
@@ -98,20 +108,5 @@ private struct OrgDetailView: View {
         }
         .formStyle(.grouped)
         .onAppear { status = org.status ?? .active }
-    }
-}
-
-struct ErrorBanner: View {
-    let message: String?
-
-    var body: some View {
-        if let message {
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
-                .background(.bar)
-        }
     }
 }

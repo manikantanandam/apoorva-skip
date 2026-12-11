@@ -22,6 +22,7 @@ public final class DataBrowserViewModel {
     /// True when the last page came back full, so more may exist.
     public private(set) var hasMore = false
     public var searchText = ""
+    public var showOnlyInvalid = false
 
     @ObservationIgnored private let data: AdminDataService
     @ObservationIgnored private let orgService: AdminOrgService
@@ -40,10 +41,21 @@ public final class DataBrowserViewModel {
         selectedOrgId.map { "organizations/\($0)/\(collection)" } ?? collection
     }
 
+    /// Problems per document id, for the loaded page. Documents with no problems have no entry.
+    public var issues: [String: AdminDocumentIssues] {
+        documents.reduce(into: [:]) { result, document in
+            let found = document.issues
+            if !found.isValid { result[document.id] = found }
+        }
+    }
+
+    public var invalidCount: Int { documents.filter { !$0.issues.isValid }.count }
+
     public var filtered: [AdminDocument] {
+        let candidates = showOnlyInvalid ? documents.filter { !$0.issues.isValid } : documents
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return documents }
-        return documents.filter { document in
+        guard !query.isEmpty else { return candidates }
+        return candidates.filter { document in
             document.documentId.localizedCaseInsensitiveContains(query)
                 || document.fields.values.contains { $0.displayText.localizedCaseInsensitiveContains(query) }
         }

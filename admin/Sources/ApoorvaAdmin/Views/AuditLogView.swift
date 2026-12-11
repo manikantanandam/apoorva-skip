@@ -29,6 +29,8 @@ struct AuditLogView: View {
                 TableColumn("Action", value: \.action)
                     .width(100)
             }
+            .adminCard(padding: AdminTheme.Spacing.xs)
+            .padding(AdminTheme.Spacing.sm)
             .frame(minWidth: 460)
 
             if let event = selected {
@@ -45,22 +47,27 @@ struct AuditLogView: View {
                             Button("Undo This Edit") {
                                 Task { if await model.undo(event, reason: undoReason) { undoReason = "" } }
                             }
+                            .buttonStyle(.adminDestructive)
                             .disabled(session.isReadOnly || undoReason.trimmingCharacters(in: .whitespaces).isEmpty)
                             Text("Refused if any of these fields changed since.").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
                 .formStyle(.grouped)
+                .padding(.vertical, AdminTheme.Spacing.sm)
                 .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .animation(.adminSelection, value: selection)
         .overlay { if model.isLoading && model.events.isEmpty { ProgressView() } }
         .searchable(text: $model.searchText, prompt: "Search audit log")
         .navigationTitle("Audit Log")
         .toolbar {
             ToolbarItem { Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load() } } }
         }
-        .safeAreaInset(edge: .bottom) { ErrorBanner(message: model.errorMessage) }
+        .safeAreaInset(edge: .bottom) { InlineBanner(message: model.errorMessage) }
+        .animation(.adminQuick, value: model.errorMessage)
         .task { await model.load() }
     }
 

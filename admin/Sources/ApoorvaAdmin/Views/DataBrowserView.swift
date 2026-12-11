@@ -42,9 +42,10 @@ struct DataBrowserView: View {
                     Task { await model.select(collection: name) }
                 }
                 Spacer()
-                Text(model.collectionPath).font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text(model.collectionPath).font(.caption.monospaced()).foregroundStyle(AdminTheme.textMuted)
             }
             .padding(8)
+            .background(AdminTheme.surfaceElevated)
             Divider()
             HSplitView {
                 documentList.frame(minWidth: 320)
@@ -53,17 +54,26 @@ struct DataBrowserView: View {
                         await model.load()
                     }
                     .id(document.id)
+                    .padding(.vertical, AdminTheme.Spacing.sm)
                     .frame(minWidth: 420, idealWidth: 520)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
+            .animation(.adminSelection, value: selection)
         }
         .overlay { if model.isLoading && model.documents.isEmpty { ProgressView() } }
         .searchable(text: $model.searchText, prompt: "Filter loaded documents")
         .navigationTitle("Data Browser")
         .toolbar {
+            ToolbarItem {
+                Toggle("Only invalid", systemImage: "exclamationmark.triangle", isOn: $model.showOnlyInvalid)
+                    .toggleStyle(.button)
+                    .help("Show only records with missing or wrong data")
+            }
             ToolbarItem { Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load() } } }
         }
-        .safeAreaInset(edge: .bottom) { ErrorBanner(message: model.errorMessage) }
+        .safeAreaInset(edge: .bottom) { InlineBanner(message: model.errorMessage) }
+        .animation(.adminQuick, value: model.errorMessage)
         .task {
             await model.loadOrgs()
             await model.load()
@@ -71,22 +81,45 @@ struct DataBrowserView: View {
     }
 
     private var documentList: some View {
-        VStack(spacing: 0) {
+        let issues = model.issues
+        return VStack(spacing: 0) {
             Table(model.filtered, selection: $selection) {
-                TableColumn("ID", value: \.documentId)
-                TableColumn("Preview") { Text(Self.preview($0)).foregroundStyle(.secondary).lineLimit(1) }
-                TableColumn("") { Text($0.isSoftDeleted ? "deleted" : "").foregroundStyle(.orange) }
-                    .width(56)
+                TableColumn("") { row in
+                    if let found = issues[row.id] {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(AdminTheme.danger)
+                            .help(found.summary)
+                    }
+                }
+                .width(24)
+                TableColumn("ID") { row in
+                    Text(row.documentId).foregroundStyle(issues[row.id] == nil ? Color.primary : AdminTheme.danger)
+                }
+                TableColumn("Preview") { row in
+                    Text(Self.preview(row))
+                        .foregroundStyle(issues[row.id] == nil ? AdminTheme.textMuted : AdminTheme.danger)
+                        .lineLimit(1)
+                }
+                TableColumn("") { row in
+                    if row.isSoftDeleted { StatusBadge(text: "deleted", tone: .warning) }
+                }
+                .width(70)
             }
             HStack {
-                Text("\(model.documents.count) loaded").font(.caption).foregroundStyle(.secondary)
+                Text("\(model.documents.count) loaded").font(.caption).foregroundStyle(AdminTheme.textMuted)
+                if !issues.isEmpty {
+                    Text("\(issues.count) with issues").font(.caption.bold()).foregroundStyle(AdminTheme.danger)
+                }
                 Spacer()
                 if model.hasMore {
                     Button("Load more") { Task { await model.loadMore() } }
+                        .buttonStyle(.adminSecondary)
                 }
             }
             .padding(8)
         }
+        .adminCard(padding: AdminTheme.Spacing.xs)
+        .padding(AdminTheme.Spacing.sm)
     }
 
     private static func preview(_ document: AdminDocument) -> String {
@@ -97,8 +130,12 @@ struct DataBrowserView: View {
 
 private struct FieldRow: Identifiable {
     let name: String
-    let value: AdminFieldValue
+    /// nil for a required field the document doesn't have.
+    let value: AdminFieldValue?
+    /// What's wrong with this field, or what a missing one should be.
+    let issue: String?
     var id: String { name }
+    var isMissing: Bool { value == nil }
 }
 
 struct DocumentDetailView: View {
@@ -117,8 +154,16 @@ struct DocumentDetailView: View {
         _editor = State(initialValue: DocumentEditorViewModel(service: services.data, actor: actor, document: document))
     }
 
+    private var issues: AdminDocumentIssues { editor.document.issues }
+
     private var rows: [FieldRow] {
-        editor.document.fieldNames.map { FieldRow(name: $0, value: editor.document.fields[$0] ?? .null) }
+        let present = editor.document.fieldNames.map {
+            FieldRow(name: $0, value: editor.document.fields[$0] ?? .null, issue: issues.fields[$0])
+        }
+        let missing = issues.missing.sorted { $0.key < $1.key }.map {
+            FieldRow(name: $0.key, value: nil, issue: "Missing; expected \($0.value)")
+        }
+        return present + missing
     }
 
     private var selectedRow: FieldRow? { rows.first { $0.name == fieldSelection } }
@@ -127,38 +172,62 @@ struct DocumentDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(editor.document.path).font(.callout.monospaced()).textSelection(.enabled)
             if editor.document.isSoftDeleted {
-                Label("Soft-deleted", systemImage: "trash").foregroundStyle(.orange)
+                StatusBadge(text: "Soft-deleted", tone: .warning)
+            }
+            if !issues.document.isEmpty {
+                InlineBanner(message: issues.document.joined(separator: "\n"))
             }
             Table(rows, selection: $fieldSelection) {
-                TableColumn("Field", value: \.name)
-                    .width(min: 100, ideal: 140)
-                TableColumn("Type") { Text($0.value.typeName).foregroundStyle(.secondary) }
-                    .width(80)
-                TableColumn("Value") { Text($0.value.displayText).lineLimit(2) }
-            }
-            HStack {
-                Button("Add Field…") { draft = FieldDraft(field: "", type: .string, text: "", isNew: true) }
-                Button("Edit…") {
-                    if let row = selectedRow { draft = FieldDraft(row: row.name, value: row.value) }
+                TableColumn("Field") { row in
+                    Text(row.name).foregroundStyle(row.issue == nil ? Color.primary : AdminTheme.danger)
                 }
-                .disabled(selectedRow == nil || selectedRow?.value.isEditable == false)
+                .width(min: 100, ideal: 140)
+                TableColumn("Type") { row in
+                    Text(row.value?.typeName ?? "—").foregroundStyle(row.issue == nil ? AdminTheme.textMuted : AdminTheme.danger)
+                }
+                .width(80)
+                TableColumn("Value") { row in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.value?.displayText ?? "(missing)").lineLimit(2)
+                        if let issue = row.issue {
+                            Text(issue).font(.caption).lineLimit(2)
+                        }
+                    }
+                    .foregroundStyle(row.issue == nil ? Color.primary : AdminTheme.danger)
+                }
+            }
+            .adminCard(padding: AdminTheme.Spacing.xs)
+            HStack {
+                Button("Add Field…") {
+                    let name = selectedRow?.isMissing == true ? selectedRow?.name ?? "" : ""
+                    draft = FieldDraft(field: name, type: .string, text: "", isNew: true)
+                }
+                .buttonStyle(.adminSecondary)
+                Button("Edit…") {
+                    if let row = selectedRow, let value = row.value { draft = FieldDraft(row: row.name, value: value) }
+                }
+                .buttonStyle(.adminSecondary)
+                .disabled(selectedRow?.value?.isEditable != true)
                 Button("Remove Field") {
                     if let row = selectedRow { Task { await editor.stageRemove(field: row.name) } }
                 }
-                .disabled(selectedRow == nil || selectedRow?.value.isEditable == false)
+                .buttonStyle(.adminSecondary)
+                .disabled(selectedRow?.value?.isEditable != true)
                 Spacer()
                 Button(editor.document.isSoftDeleted ? "Restore" : "Soft Delete",
                        role: editor.document.isSoftDeleted ? nil : .destructive) {
                     Task { await editor.stageSoftDelete(!editor.document.isSoftDeleted) }
                 }
+                .buttonStyle(editor.document.isSoftDeleted ? .adminPrimary : .adminDestructive)
             }
             .disabled(session.isReadOnly)
             if session.isReadOnly {
-                Text("Read-only mode is on.").font(.caption).foregroundStyle(.secondary)
+                Text("Read-only mode is on.").font(.caption).foregroundStyle(AdminTheme.textMuted)
             }
-            ErrorBanner(message: editor.errorMessage)
+            InlineBanner(message: editor.errorMessage)
         }
         .padding(12)
+        .animation(.adminQuick, value: editor.errorMessage)
         .sheet(item: $draft) { draft in
             FieldEditSheet(draft: draft) { field, type, text in
                 Task { await editor.stageEdit(field: field, type: type, text: text) }
@@ -226,10 +295,12 @@ private struct FieldEditSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }
+                    .buttonStyle(.adminSecondary)
                 Button("Preview Change") {
                     onPreview(draft.field, draft.type, draft.text)
                     dismiss()
                 }
+                .buttonStyle(.adminPrimary)
                 .keyboardShortcut(.defaultAction)
                 .disabled(draft.field.isEmpty)
             }
@@ -257,35 +328,33 @@ private struct DiffSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Review change").font(.headline)
-            Text(plan.documentPath).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(plan.documentPath).font(.caption.monospaced()).foregroundStyle(AdminTheme.textMuted)
             ForEach(plan.changes) { change in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(change.field).bold()
-                    Text("− \(change.before.map { "\($0.displayText)  (\($0.typeName))" } ?? "(absent)")")
-                        .foregroundStyle(.red)
-                    Text("+ \(change.after.map { "\($0.displayText)  (\($0.typeName))" } ?? "(removed)")")
-                        .foregroundStyle(.green)
-                }
-                .font(.callout.monospaced())
+                FieldDiffRow(field: change.field,
+                             beforeText: change.before.map { "\($0.displayText) (\($0.typeName))" } ?? "(absent)",
+                             afterText: change.after.map { "\($0.displayText) (\($0.typeName))" } ?? "(removed)")
             }
             if !plan.bookkeeping.isEmpty || plan.touchesServerTimestamp {
                 Text("Also bumps updatedAt\(plan.touchesServerTimestamp ? " and serverUpdatedAt" : "") so the apps sync the change.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(AdminTheme.textMuted)
             }
             TextField("Reason (audited)", text: $reason)
             if requiresTypedId {
                 TextField("Type “\(plan.document.documentId)” to confirm", text: $confirmation)
             }
-            ErrorBanner(message: errorMessage)
+            InlineBanner(message: errorMessage)
             HStack {
                 Spacer()
                 Button("Cancel", action: onCancel)
+                    .buttonStyle(.adminSecondary)
                 Button("Commit", action: onCommit)
+                    .buttonStyle(.adminPrimary)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canCommit)
             }
         }
         .padding(20)
         .frame(minWidth: 480)
+        .animation(.adminSheet, value: errorMessage)
     }
 }

@@ -32,7 +32,11 @@ struct ConfigurationErrorView: View {
     let message: String
 
     var body: some View {
-        ContentUnavailableView("Can't start", systemImage: "exclamationmark.triangle", description: Text(message))
-            .frame(minWidth: 480, minHeight: 320)
+        ContentUnavailableView {
+            Label("Can't start", systemImage: "exclamationmark.triangle").foregroundStyle(AdminTheme.danger)
+        } description: {
+            Text(message)
+        }
+        .frame(minWidth: 480, minHeight: 320)
     }
 }

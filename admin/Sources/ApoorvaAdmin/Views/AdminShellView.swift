@@ -11,6 +11,7 @@ import ApoorvaModels
 enum AdminSection: String, CaseIterable, Identifiable {
     case organizations = "Organizations"
     case users = "Users"
+    case memberships = "Memberships"
     case dataBrowser = "Data Browser"
     case migrations = "Migrations"
     case reports = "Reports"
@@ -22,7 +23,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     static let management: [AdminSection] = [
-        .organizations, .users, .dataBrowser, .migrations, .reports, .platformConfig, .audit
+        .organizations, .users, .memberships, .dataBrowser, .migrations, .reports, .platformConfig, .audit
     ]
     static let account: [AdminSection] = [.profile, .settings]
 
@@ -30,6 +31,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
         switch self {
         case .organizations: "building.2"
         case .users: "person.2"
+        case .memberships: "person.2.badge.plus"
         case .dataBrowser: "tablecells"
         case .migrations: "arrow.triangle.2.circlepath"
         case .reports: "chart.bar"
@@ -43,7 +45,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
     /// Delivery phase a placeholder section lands in.
     var phase: Int {
         switch self {
-        case .organizations, .users, .audit, .profile, .settings: 2
+        case .organizations, .users, .memberships, .audit, .profile, .settings: 2
         case .dataBrowser: 3
         case .migrations: 4
         case .reports: 5
@@ -58,6 +60,7 @@ struct AdminShellView: View {
     @State private var selection: AdminSection? = .organizations
     @State private var orgs: OrganizationsViewModel
     @State private var users: UsersViewModel
+    @State private var memberships: MembershipsViewModel
     @State private var audit: AuditLogViewModel
     @State private var browser: DataBrowserViewModel
     @State private var migrations: MigrationsViewModel
@@ -73,6 +76,8 @@ struct AdminShellView: View {
         self.actor = actor
         _orgs = State(initialValue: OrganizationsViewModel(service: services.orgs, actor: actor))
         _users = State(initialValue: UsersViewModel(service: services.users, actor: actor))
+        _memberships = State(initialValue: MembershipsViewModel(service: services.memberships, orgService: services.orgs,
+                                                                userService: services.users, actor: actor))
         _audit = State(initialValue: AuditLogViewModel(service: services.audit, data: services.data, actor: actor))
         _browser = State(initialValue: DataBrowserViewModel(data: services.data, orgService: services.orgs))
         _migrations = State(initialValue: MigrationsViewModel(service: services.migrations, orgService: services.orgs,
@@ -85,6 +90,7 @@ struct AdminShellView: View {
         switch selection {
         case .organizations: OrganizationsView(session: session, model: orgs)
         case .users: UsersView(session: session, model: users)
+        case .memberships: MembershipsView(session: session, model: memberships)
         case .dataBrowser: DataBrowserView(session: session, services: services, actor: actor, model: browser)
         case .migrations: MigrationsView(session: session, model: migrations)
         case .reports: ReportsView(model: reports)
@@ -99,24 +105,35 @@ struct AdminShellView: View {
         }
     }
 
+    private func sidebarLabel(_ section: AdminSection) -> some View {
+        Label {
+            Text(section.rawValue)
+        } icon: {
+            Image(systemName: section.systemImage)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(AdminTheme.accent)
+        }
+        .tag(section)
+    }
+
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
                 Section {
-                    ForEach(AdminSection.management) { section in
-                        Label(section.rawValue, systemImage: section.systemImage).tag(section)
-                    }
+                    ForEach(AdminSection.management, content: sidebarLabel)
                 }
                 Section("Account") {
-                    ForEach(AdminSection.account) { section in
-                        Label(section.rawValue, systemImage: section.systemImage).tag(section)
-                    }
+                    ForEach(AdminSection.account, content: sidebarLabel)
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            .tint(AdminTheme.accent)
         } detail: {
             detail
+                .id(selection)
+                .transition(.opacity.combined(with: .move(edge: .leading)))
         }
+        .animation(.adminSelection, value: selection)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 EnvironmentBadge(environment: session.environment)
@@ -136,25 +153,5 @@ struct AdminShellView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 560)
-    }
-}
-
-struct EnvironmentBadge: View {
-    let environment: AdminEnvironment
-
-    private var tint: Color {
-        switch environment {
-        case .production: .red
-        case .debug: .green
-        }
-    }
-
-    var body: some View {
-        Text(environment.displayName.uppercased())
-            .font(.caption.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(tint.opacity(0.2), in: Capsule())
-            .foregroundStyle(tint)
     }
 }

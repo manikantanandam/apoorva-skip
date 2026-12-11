@@ -16,11 +16,12 @@ struct ProfileView: View {
             Section("Profile") {
                 LabeledContent("Name", value: user.name.isEmpty ? "—" : user.name)
                 LabeledContent("Email", value: user.email)
-                LabeledContent("Role", value: user.role.rawValue)
+                LabeledContent("Role") { StatusBadge(text: user.role.rawValue, tone: .accent) }
                 LabeledContent("User ID") { Text(user.id).textSelection(.enabled) }
             }
             Section {
                 Button("Sign Out", role: .destructive) { session.signOut() }
+                    .buttonStyle(.adminDestructive)
             }
         }
         .formStyle(.grouped)
@@ -82,6 +83,7 @@ struct EnvironmentSwitcher: View {
             .pickerStyle(.segmented)
             if selection != current {
                 Button("Switch to \(selection.displayName) & Restart") { isConfirming = true }
+                    .buttonStyle(selection.requiresStrictConfirmation ? .adminDestructive : .adminPrimary)
             }
         }
         .alert("Switch to \(selection.displayName)?", isPresented: $isConfirming) {

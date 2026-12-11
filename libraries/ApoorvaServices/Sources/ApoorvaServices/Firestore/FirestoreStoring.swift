@@ -161,6 +161,15 @@ public struct StoreArrayUnion: @unchecked Sendable {
     }
 }
 
+/// Removes elements from an array field on the server. Counterpart of `StoreArrayUnion`.
+public struct StoreArrayRemove: @unchecked Sendable {
+    public let elements: [Any]
+
+    public init(_ elements: [Any]) {
+        self.elements = elements
+    }
+}
+
 public enum StoreSentinel {
     /// Replaced by the server's commit time. Use for sync cursors — client clocks drift.
     public static let serverTimestamp = "__apoorva_server_timestamp__"
@@ -309,6 +318,9 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
             #endif
             if let union = value as? StoreArrayUnion {
                 return FieldValue.arrayUnion(union.elements)
+            }
+            if let removal = value as? StoreArrayRemove {
+                return FieldValue.arrayRemove(removal.elements)
             }
             return value
         }

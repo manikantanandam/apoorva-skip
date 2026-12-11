@@ -55,11 +55,32 @@ final class InMemoryStore: FirestoreStoring, @unchecked Sendable {
         }
     }
 
+    /// Writes `value` at a dotted field path, understanding the delete and array sentinels.
+    private static func apply(_ value: Any, at path: ArraySlice<String>, to map: inout [String: Any]) {
+        guard let key = path.first else { return }
+        if path.count > 1 {
+            var child = map[key] as? [String: Any] ?? [:]
+            apply(value, at: path.dropFirst(), to: &child)
+            map[key] = child
+        } else if (value as? String) == StoreSentinel.deleteField {
+            map[key] = nil
+        } else if let union = value as? StoreArrayUnion {
+            let existing = map[key] as? [String] ?? []
+            map[key] = existing + (union.elements as? [String] ?? []).filter { !existing.contains($0) }
+        } else if let removal = value as? StoreArrayRemove {
+            let removed = removal.elements as? [String] ?? []
+            map[key] = (map[key] as? [String] ?? []).filter { !removed.contains($0) }
+        } else {
+            map[key] = value
+        }
+    }
+
     func updateData(_ fields: [String: Any], path: String) async throws {
         lock.withLock {
-            var merged = (documents[path] ?? [:]).merging(fields) { $1 }
-            for (key, value) in fields where (value as? String) == StoreSentinel.deleteField {
-                merged[key] = nil
+            var merged = documents[path] ?? [:]
+            for (key, value) in fields {
+                let parts = key.split(separator: ".").map(String.init)
+                Self.apply(value, at: parts[...], to: &merged)
             }
             documents[path] = merged
         }

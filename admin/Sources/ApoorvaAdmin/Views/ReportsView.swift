@@ -16,12 +16,12 @@ struct ReportsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 controls
-                ErrorBanner(message: model.errorMessage)
+                InlineBanner(message: model.errorMessage)
                 if let report = model.report {
                     if report.failedOrgs > 0 {
                         Label("\(report.failedOrgs) organization(s) couldn't be read, so they show zeros. "
                               + "Check permissions for their sales.", systemImage: "exclamationmark.triangle")
-                            .font(.callout).foregroundStyle(.orange)
+                            .font(.callout).foregroundStyle(AdminTheme.warning)
                     }
                     cards(report)
                     TopOrgsChart(rows: report.topOrgs())
@@ -32,6 +32,7 @@ struct ReportsView: View {
                 }
             }
             .padding(20)
+            .animation(.adminQuick, value: model.errorMessage)
         }
         .navigationTitle("Reports")
         .task { await model.load() }
@@ -52,45 +53,34 @@ struct ReportsView: View {
             if model.isLoading { ProgressView().controlSize(.small) }
             Spacer()
             Button("Export CSV…", systemImage: "square.and.arrow.up") { isExporting = true }
+                .buttonStyle(.adminSecondary)
                 .disabled(model.report == nil)
         }
     }
 
     private func cards(_ report: AdminPlatformReport) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
-            StatCard(title: "Revenue", value: Money.text(report.revenue),
-                     detail: Money.change(report.revenueChange, previous: "vs previous period"))
-            StatCard(title: "Bills", value: report.bills.formatted(),
-                     detail: "\(report.previousBills.formatted()) in previous period")
-            StatCard(title: "Active organizations", value: "\(report.activeOrgs) of \(report.totalOrgs)",
-                     detail: "with at least one bill")
-            StatCard(title: "New organizations", value: report.newOrgs.formatted(), detail: "created in period")
-            StatCard(title: "Users", value: report.users.total.formatted(),
-                     detail: "\(report.users.byRole["admin"] ?? 0) admin · \(report.users.byRole["super_admin"] ?? 0) super admin")
+            KPITile(title: "Revenue", value: Money.text(report.revenue),
+                    detail: Money.change(report.revenueChange, previous: "vs previous period"),
+                    systemImage: "indianrupeesign.circle")
+            KPITile(title: "Bills", value: report.bills.formatted(),
+                    detail: "\(report.previousBills.formatted()) in previous period",
+                    systemImage: "receipt")
+            KPITile(title: "Active organizations", value: "\(report.activeOrgs) of \(report.totalOrgs)",
+                    detail: "with at least one bill", systemImage: "building.2")
+            KPITile(title: "New organizations", value: report.newOrgs.formatted(), detail: "created in period",
+                    systemImage: "sparkles")
+            KPITile(title: "Users", value: report.users.total.formatted(),
+                    detail: "\(report.users.byRole["admin"] ?? 0) admin · \(report.users.byRole["super_admin"] ?? 0) super admin",
+                    systemImage: "person.2")
         }
+        .animation(.adminQuick, value: report.generatedAt)
     }
 
     private func footer(_ report: AdminPlatformReport) -> some View {
         Text("Revenue is gross: cancelled bills are included. "
              + "\(report.queryCount) aggregation queries · generated \(report.generatedAt.formatted(date: .abbreviated, time: .shortened)).")
-            .font(.caption).foregroundStyle(.secondary)
-    }
-}
-
-private struct StatCard: View {
-    let title: String
-    let value: String
-    let detail: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
-            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+            .font(.caption).foregroundStyle(AdminTheme.textMuted)
     }
 }
 
@@ -106,16 +96,17 @@ private struct TopOrgsChart: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Top organizations by revenue").font(.headline)
             if rows.isEmpty {
-                Text("No revenue in this period.").foregroundStyle(.secondary)
+                Text("No revenue in this period.").foregroundStyle(AdminTheme.textMuted)
             } else {
                 Text(selected.map { "\($0.name): \(Money.text($0.revenue)) · \($0.bills) bills" } ?? "Hover a bar for details")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(AdminTheme.textMuted)
                 Chart(rows) { row in
                     BarMark(x: .value("Revenue", row.revenue), y: .value("Organization", row.name), height: .fixed(16))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
-                        .foregroundStyle(row.name == selectedName || selectedName == nil ? Color.accentColor : Color.accentColor.opacity(0.35))
+                        .foregroundStyle(row.name == selectedName || selectedName == nil ? AdminTheme.accent : AdminTheme.accent.opacity(0.35))
                 }
                 .chartYSelection(value: $selectedName)
+                .animation(.adminQuick, value: selectedName)
                 .chartXAxis {
                     AxisMarks { value in
                         AxisGridLine().foregroundStyle(.quaternary)
@@ -127,6 +118,7 @@ private struct TopOrgsChart: View {
                 .frame(height: CGFloat(rows.count) * 30 + 40)
             }
         }
+        .adminCard()
     }
 }
 
@@ -146,6 +138,7 @@ private struct OrgTable: View {
             }
             .frame(height: min(CGFloat(rows.count) * 28 + 40, 460))
         }
+        .adminCard()
     }
 }
 

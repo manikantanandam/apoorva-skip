@@ -10,6 +10,7 @@ import ApoorvaServices
 public struct AdminServices: Sendable {
     public let orgs: AdminOrgService
     public let users: AdminUserService
+    public let memberships: AdminMembershipService
     public let audit: AdminAuditService
     public let data: AdminDataService
     public let migrations: AdminMigrationService
@@ -23,6 +24,7 @@ public struct AdminServices: Sendable {
         self.data = AdminDataService(store: store, audit: audit, gate: gate)
         self.orgs = AdminOrgService(store: store, audit: audit, gate: gate)
         self.users = AdminUserService(store: store, audit: audit, gate: gate)
+        self.memberships = AdminMembershipService(store: store, audit: audit, gate: gate)
         self.reports = AdminReportsService(store: store)
         let directory = backupDirectory
             ?? FileManager.default.temporaryDirectory.appending(path: "apoorva-admin-backups-\(UUID().uuidString)")
