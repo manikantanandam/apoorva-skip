@@ -39,18 +39,16 @@ public struct MoreMenuView: View {
     private let counts: MoreMenuCounts
     private let showsDeveloper: Bool
     private let onSelect: (MoreMenuItem) -> Void
-    private let onSearch: () -> Void
     private let invitations: InvitationsViewModel?
     @State var showsInvitations = false
 
     public init(session: AppSession, counts: MoreMenuCounts, showsDeveloper: Bool, invitations: InvitationsViewModel? = nil,
-                onSelect: @escaping (MoreMenuItem) -> Void, onSearch: @escaping () -> Void) {
+                onSelect: @escaping (MoreMenuItem) -> Void) {
         self.session = session
         self.counts = counts
         self.showsDeveloper = showsDeveloper
         self.invitations = invitations
         self.onSelect = onSelect
-        self.onSearch = onSearch
     }
 
     public var body: some View {
@@ -58,9 +56,7 @@ public struct MoreMenuView: View {
             ManiAppBar(title: "More") {
                 EmptyView()
             } trailing: {
-                Button(action: onSearch) {
-                    ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
-                }
+                EmptyView()
             }
             ScreenSubtitle(text: hasOrganization ? "\(session.displayShopName) · \(session.role.title)" : "No organization")
 

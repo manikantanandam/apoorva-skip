@@ -10,7 +10,7 @@ import ManiSwiftUIComponents
 import ApoorvaModels
 
 public enum HomeAction: Hashable, Sendable {
-    case search, notifications, syncStatus, storeSwitcher
+    case notifications, syncStatus, storeSwitcher
     case collectDue, cashEntry, addItem, dayClose
     case seeAllBills, bill(String)
     case restock, catalog
@@ -128,10 +128,6 @@ public struct HomeView: View {
                 }
                 .padding(.leading, ManiSpacing.sm)
             }
-            Button { onAction(.search) } label: {
-                ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
-            }
-            .padding(.leading, ManiSpacing.sm)
         }
     }
 
