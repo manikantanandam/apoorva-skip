@@ -9,7 +9,6 @@ struct MoreCoordinatorView: View {
     @State var counts = MoreMenuCounts()
     @State var memberCount = 0
     @State var lastSync: Date?
-    @State var isSwitchingStaff = false
 
     private var session: AppSession { container.appSession }
 
@@ -37,12 +36,6 @@ struct MoreCoordinatorView: View {
                     .trackScreen(route, in: "more")
             }
         }
-        .sheet(isPresented: $isSwitchingStaff) {
-            NavigationStack {
-                PinSwitchView(viewModel: container.modulesContainer.makePinSwitchViewModel(session: session),
-                              onSwitched: { isSwitchingStaff = false })
-            }
-        }
     }
 
     private func select(_ item: MoreMenuItem) {
@@ -67,7 +60,6 @@ struct MoreCoordinatorView: View {
         case .console: coordinator.push(.console(.home))
         case .help: tabs.present(.help)
         case .developer: coordinator.push(.developer(.hub))
-        case .switchStaff: isSwitchingStaff = true
         }
     }
 

@@ -121,48 +121,6 @@ struct ShopSetupViewModelTests {
 }
 
 @MainActor
-struct PinSwitchViewModelTests {
-    private func makeSUT() -> (PinSwitchViewModel, AppSession, InMemoryPinStore) {
-        let session = AppSession(settingsRepository: StubOrgRepository<OrgSettings>(),
-                                 storeRepository: StubOrgRepository<Store>(),
-                                 memberRepository: StubOrgRepository<Member>(),
-                                 saleRepository: StubSaleRepository(),
-                                 developerTools: StubDeveloperTools(),
-                                 preferences: UserDefaults(suiteName: "pin-\(UUID().uuidString)")!)
-        session.seed(user: makeSessionUser(role: .admin))
-        let pins = InMemoryPinStore()
-        let anu = Member(id: "anu", name: "Anu", role: .cashier)
-        let vm = PinSwitchViewModel(session: session,
-                                    memberRepository: StubOrgRepository<Member>([anu]),
-                                    pinStore: pins,
-                                    biometrics: DeviceBiometrics())
-        return (vm, session, pins)
-    }
-
-    @Test func correctPinSwitchesTheActingMember() async throws {
-        let (vm, session, pins) = makeSUT()
-        try pins.setPin("4821", for: "anu")
-        await vm.load()
-        vm.select(try #require(vm.members.first { $0.id == "anu" }))
-        for digit in [4, 8, 2] { #expect(!vm.keyPressed(.digit(digit))) }
-        #expect(vm.keyPressed(.digit(1)))
-        #expect(session.actingMember?.id == "anu")
-        #expect(session.role == .cashier)
-    }
-
-    @Test func wrongPinClearsAndShowsError() async throws {
-        let (vm, session, pins) = makeSUT()
-        try pins.setPin("4821", for: "anu")
-        await vm.load()
-        vm.select(try #require(vm.members.first { $0.id == "anu" }))
-        for digit in [1, 1, 1, 1] { _ = vm.keyPressed(.digit(digit)) }
-        #expect(vm.pin.isEmpty)
-        #expect(vm.errorMessage != nil)
-        #expect(session.actingMember == nil)
-    }
-}
-
-@MainActor
 struct OpeningBalancesViewModelTests {
     @Test func totalsAndCSVImport() async {
         let session = AppSession(settingsRepository: StubOrgRepository<OrgSettings>(),

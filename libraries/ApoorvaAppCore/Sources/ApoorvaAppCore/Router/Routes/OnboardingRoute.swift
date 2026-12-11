@@ -15,7 +15,6 @@ enum OnboardingRoute: Hashable, Identifiable {
     case pickLook
     case firstRunGuide
     case openingBalances
-    case pinSwitch
 
     var id: Self { self }
 }

@@ -14,7 +14,6 @@ public enum MoreMenuItem: Hashable, Sendable {
     case cashflow, expenses, summary, insights, salesReports, salesAnalytics
     case staff, attendance, salary
     case settings, admin, console, help, developer
-    case switchStaff
 }
 
 /// Counts shown next to menu chips ("Orders · 4"). Nil hides the count.
@@ -82,12 +81,6 @@ public struct MoreMenuView: View {
                     Divider()
                 }
                 NavRow(icon: .settings, title: "Settings", subtitle: "Billing style, printer, tax, language") { onSelect(.settings) }
-                if hasOrganization {
-                    Divider()
-                    NavRow(icon: .people, title: "Switch staff", subtitle: session.actingMember.map { "Billing as \($0.name)" } ?? "Shared phone? Switch with a PIN") {
-                        onSelect(.switchStaff)
-                    }
-                }
                 if hasOrganization && session.can(.admin) {
                     Divider()
                     NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }

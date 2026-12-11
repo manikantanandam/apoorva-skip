@@ -86,9 +86,6 @@ struct OnboardingCoordinatorView: View {
         case .firstRunGuide, .openingBalances:
             OpeningBalancesView(viewModel: container.modulesContainer.makeOpeningBalancesViewModel(session: session),
                                 onDone: { coordinator.popToRoot() })
-        case .pinSwitch:
-            PinSwitchView(viewModel: container.modulesContainer.makePinSwitchViewModel(session: session),
-                          onSwitched: { coordinator.pop() })
         }
     }
 }

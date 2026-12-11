@@ -7,7 +7,7 @@ A signed-in user with a profile but no selected org is no longer forced into onb
 - `AppCoordinator.apply` maps it to the normal `.home` tab shell, with no sync or periodic sync.
 - Home, Bills and Customers show `NoOrganizationView` ("No organization available" + "Create organization").
 - "Create organization" opens `OnboardingCoordinator(root: .chooseVertical)` in a full-screen cover. When the org is created the phase becomes `.ready`, the tabs are rebuilt and the cover goes away.
-- More hides the Sell/Stock/Money/People groups, Switch staff and Admin; Settings hides the Shop section. Settings → Account → Logout stays reachable.
+- More hides the Sell/Stock/Money/People groups and Admin; Settings hides the Shop section. Settings → Account → Logout stays reachable.
 - The New bill button is hidden without an org.
 
 ## Skip during setup
