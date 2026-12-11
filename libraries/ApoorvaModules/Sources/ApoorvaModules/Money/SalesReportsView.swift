@@ -22,8 +22,18 @@ public struct SalesReportsView: View {
 
     public var body: some View {
         ScreenScroll {
-            DatePicker("From", selection: $viewModel.from, displayedComponents: .date)
-            DatePicker("To", selection: $viewModel.to, displayedComponents: .date)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: ManiSpacing.sm) {
+                    ForEach(SalesReportsViewModel.QuickRange.allCases, id: \.self) { range in
+                        ManiChip(range.rawValue, isSelected: viewModel.activeQuickRange == range) { viewModel.select(range) }
+                    }
+                    ManiChip("Custom", isSelected: viewModel.isCustomRange) { viewModel.isCustomRange = true }
+                }
+            }
+            if viewModel.isCustomRange {
+                DatePicker("From", selection: $viewModel.from, displayedComponents: .date)
+                DatePicker("To", selection: $viewModel.to, displayedComponents: .date)
+            }
             ManiSearchField(text: $viewModel.search, placeholder: "Bill number, customer or phone")
             ManiSegmentedControl(selection: $viewModel.status,
                                  options: SalesReportsViewModel.StatusFilter.allCases.map { ($0, $0.rawValue) })

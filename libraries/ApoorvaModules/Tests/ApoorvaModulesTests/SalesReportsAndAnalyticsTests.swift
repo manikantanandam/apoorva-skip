@@ -65,6 +65,35 @@ struct SalesReportsViewModelTests {
         #expect(vm.sales.count == 1)
     }
 
+    @Test func quickRangesSetDatesAndHighlight() {
+        let vm = makeVM([])
+        #expect(vm.activeQuickRange == .last7Days)
+
+        vm.select(.yesterday)
+        let calendar = Calendar.current
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: Date())!
+        #expect(calendar.isDate(vm.from, inSameDayAs: yesterday))
+        #expect(calendar.isDate(vm.to, inSameDayAs: yesterday))
+        #expect(vm.activeQuickRange == .yesterday)
+
+        vm.select(.lastMonth)
+        #expect(calendar.component(.day, from: vm.from) == 1)
+        #expect(calendar.component(.month, from: vm.to) == calendar.component(.month, from: vm.from))
+        #expect(vm.from < vm.to)
+
+        vm.select(.thisYear)
+        #expect(calendar.component(.month, from: vm.from) == 1)
+        #expect(calendar.component(.day, from: vm.from) == 1)
+        #expect(calendar.isDate(vm.to, inSameDayAs: Date()))
+
+        #expect(!vm.isCustomRange)
+        vm.isCustomRange = true
+        #expect(vm.activeQuickRange == nil)
+        vm.select(.today)
+        #expect(!vm.isCustomRange)
+        #expect(vm.activeQuickRange == .today)
+    }
+
     @Test func statusAndModeFilters() async {
         let vm = makeVM([makeBill("1", total: 100), makeBill("2", total: 50, mode: .upi),
                          makeBill("3", total: 20, isReturn: true), makeBill("4", total: 70, cancelled: true)])
