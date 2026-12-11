@@ -28,6 +28,7 @@ public final class InstrumentedFirestoreStore: FirestoreStoring, UsageFlushing, 
 
     private let base: FirestoreStoring
     private let analytics: AnalyticsServicing
+    private let crashReporting: CrashReportingServicing?
     private let flushEveryCalls: Int
     private let flushEverySeconds: TimeInterval
     private let lock = NSLock()
@@ -35,9 +36,11 @@ public final class InstrumentedFirestoreStore: FirestoreStoring, UsageFlushing, 
     private var callsSinceFlush = 0
     private var lastFlush = Date()
 
-    public init(wrapping base: FirestoreStoring, analytics: AnalyticsServicing, flushEveryCalls: Int = 100, flushEverySeconds: TimeInterval = 300) {
+    public init(wrapping base: FirestoreStoring, analytics: AnalyticsServicing, crashReporting: CrashReportingServicing? = nil,
+                flushEveryCalls: Int = 100, flushEverySeconds: TimeInterval = 300) {
         self.base = base
         self.analytics = analytics
+        self.crashReporting = crashReporting
         self.flushEveryCalls = flushEveryCalls
         self.flushEverySeconds = flushEverySeconds
     }
@@ -141,6 +144,7 @@ public final class InstrumentedFirestoreStore: FirestoreStoring, UsageFlushing, 
         let reason = String(describing: type(of: error))
         logger.error("firestore \(operation) \(collection) failed ms=\(ms): \(error)")
         analytics.log(.firestoreError(operation: operation, collection: collection, reason: reason))
+        crashReporting?.recordNonFatal(error, context: "firestore.\(operation).\(collection)")
         add(operation, collection: collection, docsRead: 0, failed: true, ms: ms)
     }
 
