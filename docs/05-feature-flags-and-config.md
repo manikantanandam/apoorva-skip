@@ -56,6 +56,7 @@ Rules:
 | `orders` | bool | on | Jewellery/parlour default on, kirana on (delivery) |
 | `suppliers` / `expenses` | bool | on | Off for cashier role |
 | `notifications.enabled` | bool | off | Shows the Home bell icon and allows the Notifications route |
+| `signed_in_devices` / `language` / `sign_in_methods` / `receipts` / `tax` / `payments` / `backup` / `in_app_purchases` `.enabled` | bool | off | Each gates its Settings hub row (`in_app_purchases` gates Plan) |
 | `staff.attendance` | bool | on | Plan Pro (needs staff accounts) |
 | `offers.messages` | bool | on | Owner/manager only |
 | `summary.whatsapp_auto` | bool | off | Owner opt-in |

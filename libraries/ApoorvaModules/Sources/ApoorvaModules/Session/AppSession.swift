@@ -159,6 +159,14 @@ public final class AppSession {
     public var suppliersFlags: SuppliersConfig { config.suppliersConfig }
     public var expensesFlags: ExpensesConfig { config.expensesConfig }
     public var notificationsFlags: NotificationsConfig { config.notificationsConfig }
+    public var signedInDevicesFlags: SignedInDevicesConfig { config.signedInDevicesConfig }
+    public var languageFlags: LanguageConfig { config.languageConfig }
+    public var signInMethodsFlags: SignInMethodsConfig { config.signInMethodsConfig }
+    public var receiptsFlags: ReceiptsConfig { config.receiptsConfig }
+    public var taxFlags: TaxConfig { config.taxConfig }
+    public var paymentsFlags: PaymentsConfig { config.paymentsConfig }
+    public var backupFlags: BackupConfig { config.backupConfig }
+    public var inAppPurchasesFlags: InAppPurchasesConfig { config.inAppPurchasesConfig }
 
     /// Max discount % this role may give without a manager PIN.
     public var discountLimitPercent: Double {

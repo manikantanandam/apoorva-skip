@@ -65,6 +65,14 @@ public final class FeatureFlagProvider {
         suppliers: SuppliersConfig = .defaultValue,
         expenses: ExpensesConfig = .defaultValue,
         notifications: NotificationsConfig = .defaultValue,
+        signedInDevices: SignedInDevicesConfig = .defaultValue,
+        language: LanguageConfig = .defaultValue,
+        signInMethods: SignInMethodsConfig = .defaultValue,
+        receipts: ReceiptsConfig = .defaultValue,
+        tax: TaxConfig = .defaultValue,
+        payments: PaymentsConfig = .defaultValue,
+        backup: BackupConfig = .defaultValue,
+        inAppPurchases: InAppPurchasesConfig = .defaultValue,
         minAppVersion: String = FeatureFlagProvider.defaultMinAppVersion,
         syncIntervalSec: Double = FeatureFlagProvider.defaultSyncIntervalSec
     ) -> FeatureFlagProvider {
@@ -84,6 +92,14 @@ public final class FeatureFlagProvider {
             FeatureFlags.suppliers.key: .json(encoded(suppliers)),
             FeatureFlags.expenses.key: .json(encoded(expenses)),
             FeatureFlags.notifications.key: .json(encoded(notifications)),
+            FeatureFlags.signedInDevices.key: .json(encoded(signedInDevices)),
+            FeatureFlags.language.key: .json(encoded(language)),
+            FeatureFlags.signInMethods.key: .json(encoded(signInMethods)),
+            FeatureFlags.receipts.key: .json(encoded(receipts)),
+            FeatureFlags.tax.key: .json(encoded(tax)),
+            FeatureFlags.payments.key: .json(encoded(payments)),
+            FeatureFlags.backup.key: .json(encoded(backup)),
+            FeatureFlags.inAppPurchases.key: .json(encoded(inAppPurchases)),
             FeatureFlags.minAppVersion.key: .string(minAppVersion),
             FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
         ])
@@ -114,6 +130,14 @@ public final class FeatureFlagProvider {
     public var suppliersConfig: SuppliersConfig { manager.object(FeatureFlags.suppliers) }
     public var expensesConfig: ExpensesConfig { manager.object(FeatureFlags.expenses) }
     public var notificationsConfig: NotificationsConfig { manager.object(FeatureFlags.notifications) }
+    public var signedInDevicesConfig: SignedInDevicesConfig { manager.object(FeatureFlags.signedInDevices) }
+    public var languageConfig: LanguageConfig { manager.object(FeatureFlags.language) }
+    public var signInMethodsConfig: SignInMethodsConfig { manager.object(FeatureFlags.signInMethods) }
+    public var receiptsConfig: ReceiptsConfig { manager.object(FeatureFlags.receipts) }
+    public var taxConfig: TaxConfig { manager.object(FeatureFlags.tax) }
+    public var paymentsConfig: PaymentsConfig { manager.object(FeatureFlags.payments) }
+    public var backupConfig: BackupConfig { manager.object(FeatureFlags.backup) }
+    public var inAppPurchasesConfig: InAppPurchasesConfig { manager.object(FeatureFlags.inAppPurchases) }
 
     public var minAppVersion: String { manager.minAppVersion }
     public var syncIntervalSec: Double { manager.number(FeatureFlags.syncIntervalSec) }
