@@ -76,13 +76,13 @@ struct DeveloperCoordinatorTests {
 }
 
 @MainActor
-struct BillsCoordinatorTests {
+struct BillFiltersPresentationTests {
     @Test func filtersPresentationToggles() {
-        let coordinator = BillsCoordinator()
-        coordinator.presentFilters()
-        #expect(coordinator.isPresentingFilters)
-        coordinator.dismissFilters()
-        #expect(!coordinator.isPresentingFilters)
+        let coordinator = MoreCoordinator()
+        coordinator.presentBillFilters()
+        #expect(coordinator.isPresentingBillFilters)
+        coordinator.dismissBillFilters()
+        #expect(!coordinator.isPresentingBillFilters)
     }
 }
 
@@ -90,10 +90,10 @@ struct BillsCoordinatorTests {
 struct HomeTabsCoordinatorTests {
     @Test func newBillTappedPresentsWithoutChangingSelectedTab() {
         let coordinator = HomeTabsCoordinator(container: AppContainer())
-        coordinator.selectedTab = .bills
+        coordinator.selectedTab = .insights
         coordinator.newBillTapped()
         #expect(coordinator.isPresentingNewBill)
-        #expect(coordinator.selectedTab == .bills)
+        #expect(coordinator.selectedTab == .insights)
     }
 }
 

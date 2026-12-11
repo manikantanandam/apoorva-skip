@@ -16,3 +16,9 @@
 - Reuses `ShopMetrics` and `InsightsPeriod` from Insights. Gated by `insights.view` + `viewInsights`; export by `exportReports` + `insights.export`.
 - PDF is rendered on device with `UIGraphicsPDFRenderer` (iOS only; returns nil on Android).
 - Not yet built or run.
+
+## Navigation move: Insights tab + More > Sales
+- The Bills tab is replaced by an Insights tab (`HomeTabsCoordinator.Tab.insights`, overview view, own `NavigationStack`). Insights no longer appears in More > Money.
+- New More > Sales group: Bills, Sales analytics, Sales reports (routes in `SalesRoute`, `MoreRoute.sales`). Bills list/detail/cancel/edit/receipt and the filters sheet now live in `MoreCoordinatorView`; `BillsCoordinator`, `BillsRoute` and `BillsCoordinatorView` were deleted.
+- `showBill`/`showBills` (Home, Customers) now jump to More > Sales > Bills. Bills is always shown; Sales analytics/reports stay gated by `insights.view` + `viewInsights`.
+- Not yet built or run.

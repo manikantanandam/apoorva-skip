@@ -11,7 +11,8 @@ import ApoorvaModels
 public enum MoreMenuItem: Hashable, Sendable {
     case orders, heldBills, warranty
     case inventory, suppliers, reorder
-    case cashflow, expenses, summary, insights, salesReports, salesAnalytics
+    case bills, salesAnalytics, salesReports
+    case cashflow, expenses, summary
     case staff, attendance, salary
     case account, appearance, admin, console, help, developer
 }
@@ -31,7 +32,7 @@ public struct MoreMenuCounts: Sendable, Equatable {
     }
 }
 
-/// Design 96: groups as chip rows (Sell · Stock · Money · People), then Settings / Admin / Help.
+/// Design 96: groups as chip rows (Sell · Sales · Stock · Money · People), then Settings / Admin / Help.
 /// Items the member can't use are hidden (docs/10: UI hides, view models guard).
 public struct MoreMenuView: View {
     @Environment(\.maniTheme) var theme
@@ -62,6 +63,7 @@ public struct MoreMenuView: View {
 
             if hasOrganization {
                 group("Sell", items: sellItems)
+                group("Sales", items: salesItems)
                 group("Stock", items: stockItems)
                 group("Money", items: moneyItems)
                 group("People", items: peopleItems)
@@ -124,8 +126,12 @@ public struct MoreMenuView: View {
         var items: [Item] = [(.cashflow, "Cashflow", nil)]
         if session.expensesFlags.enabled && session.can(.expenses) { items.append((.expenses, "Expenses", nil)) }
         items.append((.summary, "Summary", nil))
+        return items
+    }
+
+    private var salesItems: [Item] {
+        var items: [Item] = [(.bills, "Bills", nil)]
         if session.insightsFlags.view && session.can(.viewInsights) {
-            items.append((.insights, "Insights", nil))
             items.append((.salesAnalytics, "Sales analytics", nil))
             items.append((.salesReports, "Sales reports", nil))
         }
