@@ -83,6 +83,8 @@ public class UserService: UserServiceProtocol {
     private let store: FirestoreStoring
     private let authService: AuthServicing
     private var sessionTask: Task<Void, Never>?
+    private let analytics: AnalyticsServicing?
+    private let crashReporting: CrashReportingServicing?
 
     // The stream consumed by AppCoordinator
     public let userSessionStream: AsyncStream<AppUser?>
@@ -91,9 +93,14 @@ public class UserService: UserServiceProtocol {
     public private(set) var currentUser: AppUser?
 
     // 1. Dependency Injection (Replaces the Singleton)
-    public init(authService: AuthServicing, store: FirestoreStoring = FirebaseFirestoreStore()) {
+    public init(authService: AuthServicing,
+                store: FirestoreStoring = FirebaseFirestoreStore(),
+                analytics: AnalyticsServicing? = nil,
+                crashReporting: CrashReportingServicing? = nil) {
         self.authService = authService
         self.store = store
+        self.analytics = analytics
+        self.crashReporting = crashReporting
 
         let (stream, continuation) = AsyncStream.makeStream(
             of: AppUser?.self,
@@ -103,6 +110,37 @@ public class UserService: UserServiceProtocol {
         self.sessionContinuation = continuation
         logger.debug("Started listening for auth")
         startListeningToAuth()
+    }
+
+    /// `AppUser` decodes leniently, so a malformed `selectedOrganization` silently becomes nil and the app lands on
+    /// "No organization available". Report that (and a whole-document failure) so it shows up in logs, Crashlytics
+    /// non-fatals and the `decode_failed` analytics event instead of being invisible.
+    private func decodeProfile(_ document: StoreDocument) -> AppUser? {
+        let profile: AppUser
+        do {
+            profile = try Firestore.Decoder().decode(AppUser.self, from: Self.withId(document))
+        } catch {
+            reportDecodeFailure(field: "", reason: String(describing: type(of: error)), detail: "\(error)")
+            return nil
+        }
+        if let raw = document.data["selectedOrganization"], !(raw is NSNull), profile.selectedOrganization == nil {
+            reportDecodeFailure(field: "selectedOrganization", reason: "invalid_value", detail: "raw type \(type(of: raw))")
+        } else if profile.selectedOrganization == nil {
+            // INFO so it shows in production builds: tells "field missing/null" apart from "malformed" when the app lands on No organization.
+            let state = document.data["selectedOrganization"] == nil ? "absent" : "null"
+            logger.info("Profile loaded without an organization: selectedOrganization is \(state), keys=\(document.data.keys.sorted().joined(separator: ","))")
+        }
+        return profile
+    }
+
+    private func reportDecodeFailure(field: String, reason: String, detail: String) {
+        let scope = field.isEmpty ? "users/{uid}" : "users/{uid}.\(field)"
+        logger.error("Failed to decode \(scope): \(detail)")
+        analytics?.log(.decodeFailed(model: "AppUser", field: field, reason: reason))
+        crashReporting?.recordNonFatal(
+            NSError(domain: "ApoorvaServices.DecodeFailure", code: 1, userInfo: [NSLocalizedDescriptionKey: "AppUser.\(field) \(reason)"]),
+            context: "decode_failed:AppUser"
+        )
     }
 
     private func startListeningToAuth() {
@@ -206,7 +244,7 @@ public class UserService: UserServiceProtocol {
                     }
                     profileTask = Task { @MainActor in
                         for await document in store.listen(path: "\(String.users)/\(account.uid)") {
-                            let profile = document.flatMap { try? Firestore.Decoder().decode(AppUser.self, from: Self.withId($0)) }
+                            let profile = document.flatMap { self.decodeProfile($0) }
                             self.currentUser = profile
                             continuation.yield(SessionSnapshot(account: account, profile: profile))
                         }

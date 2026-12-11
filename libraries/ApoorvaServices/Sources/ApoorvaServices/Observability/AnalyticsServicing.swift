@@ -241,6 +241,14 @@ public extension AnalyticsEvent {
         ])
     }
 
+    /// A document that was fetched but couldn't be (fully) decoded. `field` is empty when the whole document failed;
+    /// `reason` is the error type name or a short tag, never the message, which can carry data.
+    static func decodeFailed(model: String, field: String, reason: String) -> AnalyticsEvent {
+        AnalyticsEvent(name: "decode_failed", parameters: [
+            "model": .string(model), "field": .string(field), "reason": .string(reason)
+        ])
+    }
+
     /// Fires when a collection's pull hung past its deadline instead of completing or throwing —
     /// otherwise invisible to `syncCompleted`/`syncFailed` and to Performance Monitoring, since
     /// neither one ever observes an operation that simply never returns.

@@ -49,3 +49,12 @@
 - A bottom-of-graph package lets every module log without a release of the remote utilities library.
 - File sink now = Phase 2 upload only needs a gzip + Storage upload step, no logging changes.
 - Firestore was rejected as a log store because it bills per document write, which works against the cost goal.
+
+## 2026-12-11 update — decode failures were invisible
+- Symptom: "No organization available" persisted after the user fixed `users/{uid}`. `AppUser.init(from:)` decodes every field with `try?`, so a malformed `selectedOrganization` (missing/non-string `orgId` or `name`) became nil and the phase reducer chose `.noOrganization`.
+- Why Firebase showed nothing: `CrashReportingLogSink` only attaches warning+ lines to a crash or non-fatal report, and nothing emitted either, so the log lines had nowhere to appear.
+- `UserService.decodeProfile` now reports a whole-document failure, or a present-but-nil `selectedOrganization`, three ways: `logger.error`, `CrashReportingServicing.recordNonFatal`, and the `decode_failed` analytics event (`model`, `field`, `reason`; never the message).
+- `UserService` takes optional `analytics`/`crashReporting` (wired in `ServicesContainer`). `ApoorvaModels` can't log (no logger dependency), so detection lives in the service layer.
+- `sync_failed` already had a non-fatal (`SyncEngine`, context `sync.<key>`). `InstrumentedFirestoreStore` now also records a non-fatal per failed call (context `firestore.<operation>.<collection>`), wired via `crashReporting:` in `ServicesContainer`.
+- Analytics params (`reason`, `collection`, `operation`) must be registered as event-scoped custom dimensions in GA4 to appear in reports; done 2026-12-11, not retroactive.
+- Open: other lenient decoders (DAOs, other services) still swallow errors; extend the same pattern when touched.

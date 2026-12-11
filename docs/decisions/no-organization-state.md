@@ -19,6 +19,13 @@ A signed-in user with a profile but no selected org is no longer forced into onb
 ## Unchanged
 `.needsProfile`, and an org whose setup is incomplete (`setupCompletedAt == nil`), still go through onboarding.
 
+## 2026-12-11 update — assigned orgs but none selected
+- Found via the INFO log "selectedOrganization is absent": a profile can have `assignedOrgs` but no `selectedOrganization` (not written by app code paths; likely a manual or admin edit), and used to land on "No organization available".
+- Exactly one assigned org: `AppCoordinator.recompute` selects it (`userService.updateSelectedOrganization`), once per uid (`autoSelectedUserId`) so a failed write can't loop; the profile listener then re-emits.
+- Several assigned orgs, or the auto-select write failed: reducer returns `.needsOrgSelection(userId:)` (key `pickOrg:<uid>`), shown as `SelectOrganizationView` via `SessionState.selectOrganization`. It reuses `OrganizationListViewModel`; picking saves `selectedOrganization` and the phase moves on.
+- `.noOrganization` now means no assigned orgs at all.
+- Not fixed at the source: nothing stops a bad `users/{uid}` write (admin Data Browser validation / Firestore rules still open).
+
 ## Open items
 - Nil-org reads in `AppSession` (store key `apoorva.store.none`) and the repositories return empty or no-op results; not audited further.
 - No UI test yet (iOS scenario plus Maestro twin are required by `scripts/check-ui-test-parity.sh`).

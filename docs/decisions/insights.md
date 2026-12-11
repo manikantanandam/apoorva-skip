@@ -9,3 +9,10 @@
 ## Why
 - User chose tabs over a toolbar button in each feature; one view model and one period selector keeps the numbers consistent.
 - Not yet built or tested; no route/flag gating per tab yet (all tabs show for anyone with `insights.view`).
+
+## Sales Reports and Sales Analytics (standalone)
+- Two dedicated screens in More > Money next to Insights: `SalesAnalyticsView` (trend, payment mix, top items/categories, staff) and `SalesReportsView` (custom date range, status/mode/staff/search filters, totals, CSV + PDF export).
+- Each has its own view model (`SalesAnalyticsViewModel`, `SalesReportsViewModel`) and loads through `SaleRepositoryProtocol.getSales(from:to:)`. The default implementation filters `getSales()` in memory, since there are no SQL aggregates yet.
+- Reuses `ShopMetrics` and `InsightsPeriod` from Insights. Gated by `insights.view` + `viewInsights`; export by `exportReports` + `insights.export`.
+- PDF is rendered on device with `UIGraphicsPDFRenderer` (iOS only; returns nil on Android).
+- Not yet built or run.

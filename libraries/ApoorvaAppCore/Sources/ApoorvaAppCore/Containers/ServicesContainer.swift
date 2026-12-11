@@ -18,7 +18,7 @@ public class ServicesContainer {
     /// Every Firestore service shares this one store, so reads, writes and failures are counted in one place.
     public lazy var firestoreStore: FirestoreStoring = UITestingConfig.isEnabled
         ? FirebaseFirestoreStore()
-        : InstrumentedFirestoreStore(wrapping: FirebaseFirestoreStore(), analytics: analyticsService)
+        : InstrumentedFirestoreStore(wrapping: FirebaseFirestoreStore(), analytics: analyticsService, crashReporting: crashReportingService)
 
     public lazy var authService: AuthServicing = UITestingConfig.isEnabled ? FakeAuthService() : AuthService()
 
@@ -26,7 +26,7 @@ public class ServicesContainer {
         #if DEBUG
         if UITestingConfig.isSeedEnabled { return FakeUserService() }
         #endif
-        return UserService(authService: authService, store: firestoreStore)
+        return UserService(authService: authService, store: firestoreStore, analytics: analyticsService, crashReporting: crashReportingService)
     }()
 
     public lazy var inventoryService: InventoryItemServiceProtocol = InventoryItemService(store: firestoreStore)

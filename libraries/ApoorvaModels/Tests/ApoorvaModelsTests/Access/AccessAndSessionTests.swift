@@ -124,6 +124,13 @@ struct SessionPhaseReducerTests {
         #expect(phase(account: account, profile: profile) == .noOrganization(userId: profile.id))
     }
 
+    @Test func assignedOrgsWithoutSelectionNeedsOrgSelection() {
+        let assigned = OrganizationSnapshot(orgId: "org1", name: "Shop", accentColor: "#000000")
+        let profile = AppUser(id: "u1", name: "Kiran", email: "a@b.com", role: .admin, status: "active", assignedOrgs: [assigned],
+                              createdAt: Date(), url: "", updatedTimestamp: 0)
+        #expect(phase(account: account, profile: profile) == .needsOrgSelection(userId: "u1"))
+    }
+
     @Test func legacyOrgWithoutSettingsIsReady() {
         #expect(phase(account: account, profile: user()) == .ready(userId: "u1", orgId: "org1"))
     }
