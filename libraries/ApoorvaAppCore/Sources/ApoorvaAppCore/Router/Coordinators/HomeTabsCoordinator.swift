@@ -42,7 +42,9 @@ final class HomeTabsCoordinator {
     var hasOrganization: Bool { container.appSession.orgId != nil }
 
     func createOrganizationTapped() {
-        createOrganizationCoordinator = OnboardingCoordinator(container: container, root: .chooseVertical, appCoordinator: appCoordinator)
+        let onboarding = OnboardingCoordinator(container: container, root: .chooseVertical, appCoordinator: appCoordinator)
+        onboarding.onDismiss = { [weak self] in self?.createOrganizationCoordinator = nil }
+        createOrganizationCoordinator = onboarding
     }
 
     func newBillTapped() {

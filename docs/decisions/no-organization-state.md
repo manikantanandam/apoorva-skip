@@ -10,6 +10,12 @@ A signed-in user with a profile but no selected org is no longer forced into onb
 - More hides the Sell/Stock/Money/People groups, Switch staff and Admin; Settings hides the Shop section. Settings → Account → Logout stays reachable.
 - The New bill button is hidden without an org.
 
+## Skip during setup
+- Choose vertical, Your shop and Pick a look each show "Skip for now" (`SkipSetupButton`, id `onboarding.skip`).
+- First-time user (`.needsProfile`): `AppCoordinator.skipOrgSetup()` creates an org-less profile (`createProfile(... organization: nil)`); the session listener then moves to `.noOrganization` and Home.
+- User who already has a profile (setup opened from the empty state): Skip closes the cover via `OnboardingCoordinator.onDismiss`.
+- No local flag is stored: the org-less profile doc is the record, so relaunch lands on Home.
+
 ## Unchanged
 `.needsProfile`, and an org whose setup is incomplete (`setupCompletedAt == nil`), still go through onboarding.
 
