@@ -60,8 +60,10 @@ public struct SettingsHubView: View {
                         NavRow(icon: .qrCode, title: "Payments", subtitle: "UPI ID, payment modes") { onSelect(.payments) }
                         Divider()
                     }
-                    NavRow(icon: .printer, title: "Printer", subtitle: "Bluetooth thermal printer") { onSelect(.printer) }
-                    Divider()
+                    if session.printingFlags.enabled {
+                        NavRow(icon: .printer, title: "Printer", subtitle: "Bluetooth thermal printer") { onSelect(.printer) }
+                        Divider()
+                    }
                     if session.backupFlags.enabled {
                         NavRow(icon: .download, title: "Backup & data", subtitle: "Export, restore") { onSelect(.backup) }
                         Divider()
