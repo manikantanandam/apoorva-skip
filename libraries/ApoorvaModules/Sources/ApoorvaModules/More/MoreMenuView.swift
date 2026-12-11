@@ -13,7 +13,7 @@ public enum MoreMenuItem: Hashable, Sendable {
     case inventory, suppliers, reorder
     case cashflow, expenses, summary, insights, salesReports, salesAnalytics
     case staff, attendance, salary
-    case settings, admin, console, help, developer
+    case account, appearance, admin, console, help, developer
 }
 
 /// Counts shown next to menu chips ("Orders · 4"). Nil hides the count.
@@ -80,7 +80,9 @@ public struct MoreMenuView: View {
                     }
                     Divider()
                 }
-                NavRow(icon: .settings, title: "Settings", subtitle: "Billing style, printer, tax, language") { onSelect(.settings) }
+                NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
+                Divider()
+                NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
                 if hasOrganization && session.can(.admin) {
                     Divider()
                     NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
