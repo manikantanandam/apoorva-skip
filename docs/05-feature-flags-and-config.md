@@ -55,6 +55,7 @@ Rules:
 | `billing.warranty` | bool | off | Org turns on (electronics/gifts); hidden otherwise |
 | `orders` | bool | on | Jewellery/parlour default on, kirana on (delivery) |
 | `suppliers` / `expenses` | bool | on | Off for cashier role |
+| `notifications.enabled` | bool | off | Shows the Home bell icon and allows the Notifications route |
 | `staff.attendance` | bool | on | Plan Pro (needs staff accounts) |
 | `offers.messages` | bool | on | Owner/manager only |
 | `summary.whatsapp_auto` | bool | off | Owner opt-in |

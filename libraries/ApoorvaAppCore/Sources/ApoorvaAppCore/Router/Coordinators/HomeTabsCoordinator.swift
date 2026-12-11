@@ -15,6 +15,8 @@ final class HomeTabsCoordinator {
     weak var appCoordinator: AppCoordinator?
     var selectedTab: Tab = .home
     var isPresentingNewBill = false
+    /// Org setup opened from the no-organization empty state; dismissed when the new org rebuilds these tabs.
+    var createOrganizationCoordinator: OnboardingCoordinator?
 
     let homeCoordinator = HomeCoordinator()
     let billsCoordinator = BillsCoordinator()
@@ -35,6 +37,14 @@ final class HomeTabsCoordinator {
         case .customers: customersCoordinator.path.isEmpty
         case .more: moreCoordinator.path.isEmpty
         }
+    }
+
+    var hasOrganization: Bool { container.appSession.orgId != nil }
+
+    func createOrganizationTapped() {
+        let onboarding = OnboardingCoordinator(container: container, root: .chooseVertical, appCoordinator: appCoordinator)
+        onboarding.onDismiss = { [weak self] in self?.createOrganizationCoordinator = nil }
+        createOrganizationCoordinator = onboarding
     }
 
     func newBillTapped() {

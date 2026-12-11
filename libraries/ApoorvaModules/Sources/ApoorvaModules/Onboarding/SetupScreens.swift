@@ -15,11 +15,14 @@ public struct ChooseVerticalView: View {
     @Bindable var viewModel: ShopSetupViewModel
     private let onContinue: () -> Void
     private let invitations: InvitationsViewModel?
+    private let onSkip: (() -> Void)?
     @State var showsInvitations = false
 
-    public init(viewModel: ShopSetupViewModel, invitations: InvitationsViewModel? = nil, onContinue: @escaping () -> Void) {
+    public init(viewModel: ShopSetupViewModel, invitations: InvitationsViewModel? = nil, onSkip: (() -> Void)? = nil,
+                onContinue: @escaping () -> Void) {
         self.viewModel = viewModel
         self.invitations = invitations
+        self.onSkip = onSkip
         self.onContinue = onContinue
     }
 
@@ -46,7 +49,10 @@ public struct ChooseVerticalView: View {
             )
             ManiNote("More shop types are coming: handloom, stationery, pharmacy.")
         } bottom: {
-            ManiButton("Continue", action: onContinue)
+            VStack(spacing: ManiSpacing.sm) {
+                ManiButton("Continue", action: onContinue)
+                SkipSetupButton(onSkip: onSkip)
+            }
         }
         .navigationBarBackButtonHidden()
         .task { await invitations?.refresh() }
@@ -56,14 +62,30 @@ public struct ChooseVerticalView: View {
     }
 }
 
+/// "Skip for now" under the primary button of each setup step; hidden when the host gives no skip handler.
+struct SkipSetupButton: View {
+    let onSkip: (() -> Void)?
+
+    var body: some View {
+        if let onSkip {
+            Button("Skip for now", action: onSkip)
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("onboarding.skip")
+        }
+    }
+}
+
 // MARK: - 14 Your shop
 
 public struct ShopSetupView: View {
     @Bindable var viewModel: ShopSetupViewModel
     private let onContinue: () -> Void
+    private let onSkip: (() -> Void)?
 
-    public init(viewModel: ShopSetupViewModel, onContinue: @escaping () -> Void) {
+    public init(viewModel: ShopSetupViewModel, onSkip: (() -> Void)? = nil, onContinue: @escaping () -> Void) {
         self.viewModel = viewModel
+        self.onSkip = onSkip
         self.onContinue = onContinue
     }
 
@@ -79,7 +101,10 @@ public struct ShopSetupView: View {
             ManiInputField(label: "Bill number prefix", text: $viewModel.billPrefix, placeholder: "GG-")
             ManiNote("Tax / GST is optional. Turn it on later in Settings → Tax only if you need it.")
         } bottom: {
-            ManiButton("Continue", isEnabled: viewModel.canContinueShop, action: onContinue)
+            VStack(spacing: ManiSpacing.sm) {
+                ManiButton("Continue", isEnabled: viewModel.canContinueShop, action: onContinue)
+                SkipSetupButton(onSkip: onSkip)
+            }
         }
         .navigationTitle("Your shop")
     }
@@ -91,10 +116,12 @@ public struct PickLookView: View {
     @Bindable var viewModel: ShopSetupViewModel
     private let themeStore: ThemeStore
     private let onFinished: () -> Void
+    private let onSkip: (() -> Void)?
 
-    public init(viewModel: ShopSetupViewModel, themeStore: ThemeStore, onFinished: @escaping () -> Void) {
+    public init(viewModel: ShopSetupViewModel, themeStore: ThemeStore, onSkip: (() -> Void)? = nil, onFinished: @escaping () -> Void) {
         self.viewModel = viewModel
         self.themeStore = themeStore
+        self.onSkip = onSkip
         self.onFinished = onFinished
     }
 
@@ -119,13 +146,16 @@ public struct PickLookView: View {
                 ManiNote(error, kind: .error)
             }
         } bottom: {
-            ManiButton("Finish setup", isLoading: viewModel.isCreating) {
-                Task {
-                    if await viewModel.finish() {
-                        themeStore.updatePreference({ $0.scheme = viewModel.scheme; $0.useOrgTheme = true }, session: nil)
-                        onFinished()
+            VStack(spacing: ManiSpacing.sm) {
+                ManiButton("Finish setup", isLoading: viewModel.isCreating) {
+                    Task {
+                        if await viewModel.finish() {
+                            themeStore.updatePreference({ $0.scheme = viewModel.scheme; $0.useOrgTheme = true }, session: nil)
+                            onFinished()
+                        }
                     }
                 }
+                SkipSetupButton(onSkip: onSkip)
             }
         }
         .navigationTitle("Pick a look")

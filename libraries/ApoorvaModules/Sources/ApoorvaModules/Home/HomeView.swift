@@ -122,10 +122,12 @@ public struct HomeView: View {
             Button { onAction(.syncStatus) } label: {
                 ManiSwiftUIComponents.IconView(.sync, size: 18, color: theme.base.text)
             }
-            Button { onAction(.notifications) } label: {
-                ManiSwiftUIComponents.IconView(.bell, size: 18, color: theme.base.text)
+            if session.notificationsFlags.enabled {
+                Button { onAction(.notifications) } label: {
+                    ManiSwiftUIComponents.IconView(.bell, size: 18, color: theme.base.text)
+                }
+                .padding(.leading, ManiSpacing.sm)
             }
-            .padding(.leading, ManiSpacing.sm)
             Button { onAction(.search) } label: {
                 ManiSwiftUIComponents.IconView(.search, size: 18, color: theme.base.text)
             }

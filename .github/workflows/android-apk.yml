@@ -45,12 +45,23 @@ jobs:
           cache: gradle # ~/.gradle caches and wrappers, keyed on the Gradle files
 
       # Restored before `skip android sdk install`, which then has little to download.
-      # Bump the v1 suffix to force a fresh SDK. SwiftPM sources are not cached yet (#253).
+      # Bump the v1 suffix to force a fresh SDK.
       - name: Cache Android SDK
         uses: actions/cache@v4
         with:
           path: ~/Library/Android/sdk
           key: android-sdk-${{ runner.os }}-v1
+
+      # Only the resolved package sources, not build output, so debug (PR) and release (main) builds
+      # share one entry and no stale skipstone/Gradle state is reused (#253).
+      - name: Cache SwiftPM sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.build/checkouts
+            app/.build/repositories
+          key: swiftpm-${{ runner.os }}-v1-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-v1-
 
       - name: Install Skip and Android SDK
         run: |

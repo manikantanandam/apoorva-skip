@@ -167,8 +167,22 @@ public final class AppCoordinator {
             sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
             Task { await syncAll() }
             startPeriodicSync()
+        case .noOrganization:
+            sessionState = .home(HomeTabsCoordinator(container: appContainer, appCoordinator: self))
         case .forceUpdate, .blocked:
             break
+        }
+    }
+
+    /// "Skip for now" in org setup. A first-time user has no profile yet, so one is created without an org and the
+    /// session listener then moves to `.noOrganization`. A user who already has a profile just stays where they are.
+    func skipOrgSetup() async {
+        guard case .needsProfile(let account) = phase else { return }
+        let name = account.email?.components(separatedBy: "@").first ?? "Owner"
+        do {
+            try await appContainer.servicesContainer.userService.createProfile(for: account, name: name, role: .admin, organization: nil)
+        } catch {
+            logger.error("skipOrgSetup failed: \(error)")
         }
     }
 
