@@ -136,8 +136,7 @@ public struct MoreMenuView: View {
 
     private var peopleItems: [Item] {
         var items: [Item] = []
-        guard session.staffFlags.enabled else { return items }
-        if session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
+        if session.staffFlags.enabled && session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
         if session.staffFlags.attendance { items.append((.attendance, "Attendance", nil)) }
         if session.staffFlags.salary && session.can(.paySalary) { items.append((.salary, "Salary", nil)) }
         return items
