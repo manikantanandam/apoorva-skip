@@ -219,6 +219,7 @@ struct MoreCoordinatorView: View {
                               onSelect: { item in coordinator.push(.stock(.inventory(.item(itemId: item.id)))) },
                               onAdd: canEdit ? { coordinator.push(.stock(.inventory(.add))) } : nil,
                               canCount: canEdit,
+                              canReorder: session.inventoryFlags.reorder,
                               onMenu: { menu in
                                   switch menu {
                                   case .categories: coordinator.push(.stock(.inventory(.categories)))

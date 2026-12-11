@@ -118,7 +118,7 @@ public struct MoreMenuView: View {
     private var stockItems: [Item] {
         var items: [Item] = [(.inventory, "Inventory", nil)]
         if session.suppliersFlags.enabled && session.can(.purchases) { items.append((.suppliers, "Suppliers", counts.suppliersDue)) }
-        items.append((.reorder, "Reorder", counts.reorder))
+        if session.inventoryFlags.reorder { items.append((.reorder, "Reorder", counts.reorder)) }
         return items
     }
 
@@ -136,9 +136,9 @@ public struct MoreMenuView: View {
 
     private var peopleItems: [Item] {
         var items: [Item] = []
-        if session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
+        if session.staffFlags.enabled && session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
         if session.staffFlags.attendance { items.append((.attendance, "Attendance", nil)) }
-        if session.can(.paySalary) { items.append((.salary, "Salary", nil)) }
+        if session.staffFlags.salary && session.can(.paySalary) { items.append((.salary, "Salary", nil)) }
         return items
     }
 
