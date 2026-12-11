@@ -281,4 +281,3 @@ struct DailyCashflowSummaryServiceTests {
         #expect(store.writes.map(\.merge) == [false, true])
     }
 }
-

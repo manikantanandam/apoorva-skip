@@ -18,12 +18,12 @@ struct FeatureFlagProviderTests {
         #expect(provider.syncIntervalSec == 30)
     }
 
-    @Test func typedPropertiesReadThroughToTheManagersLiveValue() {
+    @Test func typedPropertiesReadThroughToTheManagersLiveValue() throws {
         let service = NoOpRemoteConfigService()
         var billing = BillingConfig.defaultValue
         billing.holdBills = false
         service.setDefaults([
-            "billing": .json(try! JSONEncoder().encode(billing)),
+            "billing": .json(try JSONEncoder().encode(billing)),
             FeatureFlags.minAppVersion.key: .string("2.4.0"),
             FeatureFlags.syncIntervalSec.key: .number(60)
         ])
@@ -34,13 +34,13 @@ struct FeatureFlagProviderTests {
         #expect(provider.syncIntervalSec == 60)
     }
 
-    @Test func typedPropertiesReflectAnOverrideSetOnTheUnderlyingManager() {
+    @Test func typedPropertiesReflectAnOverrideSetOnTheUnderlyingManager() throws {
         let manager = FeatureFlagManager(service: NoOpRemoteConfigService())
         let provider = FeatureFlagProvider(manager: manager)
 
         var overridden = BillingConfig.defaultValue
         overridden.holdBills = false
-        manager.setOverride("billing", value: .json(try! JSONEncoder().encode(overridden)))
+        manager.setOverride("billing", value: .json(try JSONEncoder().encode(overridden)))
 
         #expect(!provider.billingConfig.holdBills)
     }

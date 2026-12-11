@@ -73,8 +73,11 @@ public enum AdminDocumentValidator {
             var problems: [String] = []
             if let keys = rule.mapKeys {
                 for (key, entry) in entries.sorted(by: { $0.key < $1.key }) {
-                    if !keys.contains(key) { problems.append("Unknown key “\(key)”") }
-                    else if number(of: entry) == nil { problems.append("\(key) should be a number, found \(entry.typeName)") }
+                    if !keys.contains(key) {
+                        problems.append("Unknown key “\(key)”")
+                    } else if number(of: entry) == nil {
+                        problems.append("\(key) should be a number, found \(entry.typeName)")
+                    }
                 }
             }
             if !rule.elements.isEmpty { problems += checkMap(value, rules: rule.elements, label: "") }
