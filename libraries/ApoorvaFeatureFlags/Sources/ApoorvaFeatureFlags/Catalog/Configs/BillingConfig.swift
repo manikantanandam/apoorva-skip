@@ -7,6 +7,10 @@ import Foundation
 
 /// The `billing` group's decoded JSON object.
 public struct BillingConfig: Codable, Sendable, Equatable, FeatureFlagDefaultValue {
+    public var create: Bool
+    public var edit: Bool
+    public var scanBarcode: Bool
+    public var quickItem: Bool
     public var creditSales: Bool
     public var returns: Bool
     public var holdBills: Bool
@@ -17,6 +21,10 @@ public struct BillingConfig: Codable, Sendable, Equatable, FeatureFlagDefaultVal
     public var warranty: Bool
 
     enum CodingKeys: String, CodingKey {
+        case create
+        case edit
+        case scanBarcode = "scan_barcode"
+        case quickItem = "quick_item"
         case creditSales = "credit_sales"
         case returns
         case holdBills = "hold_bills"
@@ -27,7 +35,8 @@ public struct BillingConfig: Codable, Sendable, Equatable, FeatureFlagDefaultVal
         case warranty
     }
 
-    public static let defaultValue = BillingConfig(creditSales: true, returns: true, holdBills: true,
-                                                     splitPayment: true, staffCommission: true,
-                                                     calculatorMode: true, wholesalePrice: true, warranty: false)
+    public static let defaultValue = BillingConfig(create: true, edit: true, scanBarcode: true, quickItem: true,
+                                                     creditSales: true, returns: true, holdBills: true,
+                                                     splitPayment: true, staffCommission: true, calculatorMode: true,
+                                                     wholesalePrice: true, warranty: false)
 }

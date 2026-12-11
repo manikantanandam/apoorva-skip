@@ -46,12 +46,16 @@ final class HomeTabsCoordinator {
         createOrganizationCoordinator = onboarding
     }
 
+    var canCreateBill: Bool { container.appSession.billingFlags.create }
+
     func newBillTapped() {
+        guard canCreateBill else { return }
         isPresentingNewBill = true
     }
 
     /// Opens New Bill with a cart already filled in: a customer attached, an order's balance, a held bill.
     func startBill(with cart: PosCart, heldBillId: String? = nil) {
+        guard canCreateBill else { return }
         newBillCoordinator.pendingCart = cart
         newBillCoordinator.pendingHeldBillId = heldBillId
         newBillCoordinator.popToRoot()
