@@ -55,6 +55,8 @@ public final class AdminSessionModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private let loadingTimeout: Duration
+    /// Set when sign-in succeeded but the profile never loaded, so Firebase is still signed in.
+    @ObservationIgnored private var needsFreshSignIn = false
 
     public init(environment: AdminEnvironment,
                 auth: AuthServicing,
@@ -101,6 +103,9 @@ public final class AdminSessionModel {
             logger.warning("Signed in but the profile didn't load in time")
             errorMessage = "Signed in, but loading your profile timed out. Check your network, and that your account "
                 + "has a user document in this Firebase project."
+            // Firebase stays signed in, so a retry with the same account emits no new auth event and the profile
+            // would never be re-fetched; the next sign-in starts from a signed-out session instead.
+            needsFreshSignIn = true
         default:
             return
         }
@@ -109,6 +114,10 @@ public final class AdminSessionModel {
 
     public func signIn(email: String, password: String) async {
         errorMessage = nil
+        if needsFreshSignIn {
+            needsFreshSignIn = false
+            try? auth.logout()
+        }
         state = .signingIn
         armTimeout()
         do {

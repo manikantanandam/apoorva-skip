@@ -97,7 +97,8 @@ public final class AdminMigrationService: Sendable {
         var applied = 0, skipped = 0, failed = 0
         var cancelled = false
         for (index, item) in report.items.enumerated() {
-            if Task.isCancelled {
+            // Read-only can be switched on mid-run; stop and keep what's done (the backup still covers it).
+            if Task.isCancelled || !isWritable {
                 cancelled = true
                 break
             }
@@ -136,7 +137,12 @@ public final class AdminMigrationService: Sendable {
                          target: backup.scope, reason: reason, before: [:], after: ["run": runId], actor: actor)
 
         var restored = 0, skipped = 0, failed = 0
+        var stopped = false
         for (index, item) in backup.items.enumerated() {
+            if !isWritable {
+                stopped = true
+                break
+            }
             do {
                 // The run changed `before` into `after`; undoing it expects `after` and writes `before`.
                 let reversed = try item.changes.map {
@@ -153,17 +159,21 @@ public final class AdminMigrationService: Sendable {
             progress(AdminMigrationProgress(done: index + 1, total: backup.items.count))
             if (index + 1) % Self.throttleEvery == 0 { try? await Task.sleep(for: pause) }
         }
-        try backups.markRolledBack(runId: runId)
+        // A stopped rollback stays available to run again.
+        if !stopped { try backups.markRolledBack(runId: runId) }
         try audit.record(action: "migration.rollback.finish",
-                         summary: "Rolled back “\(backup.title)”: \(restored) restored, \(skipped) skipped, \(failed) failed",
+                         summary: "Rolled back “\(backup.title)”: \(restored) restored, \(skipped) skipped, \(failed) failed"
+                            + (stopped ? " (stopped: read-only)" : ""),
                          target: backup.scope, reason: reason, before: [:],
                          after: ["run": runId, "restored": String(restored), "skipped": String(skipped),
                                  "failed": String(failed)], actor: actor)
         return AdminMigrationRun(id: runId, title: backup.title, applied: restored, skipped: skipped,
-                                 failed: failed, wasCancelled: false)
+                                 failed: failed, wasCancelled: stopped)
     }
 
     // MARK: Private
+
+    private var isWritable: Bool { (try? gate.checkWritable()) != nil }
 
     private enum WriteOutcome { case applied, skipped, failed }
 
