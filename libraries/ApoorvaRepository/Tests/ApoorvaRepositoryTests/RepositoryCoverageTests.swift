@@ -526,7 +526,7 @@ struct SaleLifecycleCoverageTests {
     @Test func recordEffectsSkipsEmptyLinesAndMissingPhone() async throws {
         let harness = try makeHarness()
         try await harness.lifecycle.recordEffects(of: sale(items: []), by: "u")
-        try await harness.lifecycle.recordEffects(of: sale(items: [line("pen", qty: 1)], credit: 5, phone: ""), by: "u")
+        try await harness.lifecycle.recordEffects(of: sale(items: [line("pen", qty: 1)], phone: ""), by: "u")
         #expect(try await harness.ledger.all().isEmpty)
         #expect(harness.inventory.items["pen"]?.currentStock == 9)
     }
@@ -534,9 +534,10 @@ struct SaleLifecycleCoverageTests {
     @Test func recordEffectsSkipsUnstockedAndUnknownItems() async throws {
         let harness = try makeHarness()
         let items = [line("custom-1", qty: 1), line("package:p", qty: 1), line("ghost", qty: 1), line("pen", qty: 0)]
-        try await harness.lifecycle.recordEffects(of: sale(items: items), by: "u")
+        let skipped = try await harness.lifecycle.recordEffects(of: sale(items: items), by: "u")
         #expect(harness.inventory.items["pen"]?.currentStock == 10)
-        #expect(try await harness.movements.all().map(\.itemId).sorted() == ["ghost"])
+        #expect(try await harness.movements.all().isEmpty)
+        #expect(skipped == ["ghost"])
     }
 
     @Test func creditForUnknownCustomerStillWritesTheLedger() async throws {

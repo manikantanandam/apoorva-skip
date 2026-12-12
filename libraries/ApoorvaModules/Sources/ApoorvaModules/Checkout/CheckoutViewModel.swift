@@ -10,6 +10,9 @@ import SwiftUI
 import ApoorvaModels
 import ApoorvaRepository
 import ApoorvaServices
+import ManiLogger
+
+private let logger = AppLogger(category: .ui)
 
 /// Checkout (design 42) and UPI (44) share this state.
 @MainActor
@@ -27,6 +30,8 @@ public class CheckoutViewModel {
     public var roundOffEnabled: Bool
     public var isProcessing: Bool = false
     public var errorMessage: String?
+    /// Set when the sale was saved but its stock/dues effects failed; the bill itself is not lost.
+    public var effectsWarning: String?
 
     // Kept for existing call sites.
     public var overallDiscountPercent: Double { cart.discountPercent ?? (subtotal > 0 ? cart.flatDiscount / subtotal * 100 : 0) }
@@ -200,10 +205,17 @@ public class CheckoutViewModel {
             )
 
             let isFirstBill = await isFirstBillEver(sale)
-            try await performanceMonitoringService.measure("save_bill") {
+            // The measure closure is Sendable, so it returns the warning instead of setting it.
+            effectsWarning = try await performanceMonitoringService.measure("save_bill") { () async throws -> String? in
                 try await saleRepository.confirmSale(sale, heldBillId: heldBillId)
                 // Stock out and credit dues; a failure here mustn't lose the confirmed sale.
-                try? await lifecycle?.recordEffects(of: sale, by: staffId)
+                do {
+                    let skipped = try await lifecycle?.recordEffects(of: sale, by: staffId) ?? []
+                    return skipped.isEmpty ? nil : "Bill saved, but \(skipped.count) item(s) weren't found in inventory, so their stock wasn't updated."
+                } catch {
+                    logger.error("recordEffects failed for sale \(sale.id): \(error.localizedDescription)")
+                    return "Bill saved, but stock or customer dues didn't update. Please check them."
+                }
             }
             await session?.refreshPlanUsage()
             let modes = activeModes.map(\.title).sorted().joined(separator: "+")
