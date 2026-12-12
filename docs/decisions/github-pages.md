@@ -14,4 +14,5 @@ Publish `docs/` and `designs/` as a Jekyll site at https://manikantanandam.githu
 ## Notes
 
 - The sidebar is generated from `docs/` pages, so new docs and decision files appear automatically.
+- The sidebar has its own "Firebase" section whose "Firebase schema" link goes to `docs/12-firestore-data-model`; that doc is left out of the generic Docs list. The home page card points there too.
 - Not built locally (no Jekyll installed); verify via the workflow run.

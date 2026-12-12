@@ -19,10 +19,12 @@
     <a href="{{ '/' | relative_url }}">Home</a>
     <h4>Docs</h4>
     {% for p in all_docs %}
-      {% unless p.path contains 'decisions' or p.name == 'README.md' %}
+      {% unless p.path contains 'decisions' or p.name == 'README.md' or p.path contains '12-firestore' %}
         <a href="{{ p.url | relative_url }}"{% if page.url == p.url %} class="active"{% endif %}>{{ p.title | strip_html }}</a>
       {% endunless %}
     {% endfor %}
+    <h4>Firebase</h4>
+    <a href="{{ '/docs/12-firestore-data-model.html' | relative_url }}"{% if page.url contains '12-firestore' %} class="active"{% endif %}>Firebase schema</a>
     <h4>Designs</h4>
     <a href="{{ '/designs/' | relative_url }}"{% if page.url == '/designs/' %} class="active"{% endif %}>Screen gallery</a>
     <h4>Decisions log</h4>
