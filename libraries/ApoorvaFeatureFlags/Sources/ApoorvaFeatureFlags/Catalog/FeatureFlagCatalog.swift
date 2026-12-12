@@ -31,6 +31,7 @@ enum FeatureFlagCatalog {
         FeatureFlags.tax,
         FeatureFlags.payments,
         FeatureFlags.backup,
+        FeatureFlags.admin,
         FeatureFlags.inAppPurchases,
         FeatureFlags.minAppVersion,
         FeatureFlags.syncIntervalSec
