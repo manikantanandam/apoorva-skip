@@ -34,3 +34,9 @@
 - Shows cash in/out/net KPIs with % change, cumulative net line, in and out lines, cash vs UPI split, and category and sub-category breakdowns for both directions.
 - Momentum (accelerating / slowing / steady) = average of the recent half of buckets vs the earlier half, ±10% threshold. Applied to in, out, net and every category row. Note rising cash out reads as "accelerating", not good or bad.
 - Not yet built or run; no tests yet.
+
+## Monthly & yearly progress reports
+- More > Reports > "Monthly & yearly" (new Reports group after People; route still `SalesRoute.progressReports`), since it mixes sales and cashflow. Gated like Sales analytics (`insights.view` + `viewInsights`). `ProgressReportsView`/`ProgressReportsViewModel` in `Money/`.
+- Monthly starts at the last 12 months, yearly at the last 5 years; a "Show earlier" button pushes a new screen (`SalesRoute.progressReports(page:granularity:)`) with the previous 12 months / 5 years, titled with its range, while older data exists. Only page 0 has the Monthly/Yearly toggle; earlier pages keep the granularity they were opened with. Chosen over growing one list so each screen stays one page. Each row: sales, bill count, average bill, % sales change vs the period before, plus cash in/out/net. Bar charts for sales and net cashflow above the tables.
+- Sales are a separate section from cashflow (cashflow already contains sale takings), so sales are never added to cash totals. Cashflow section hidden when `cashflow.enabled` is off.
+- Loads all sales and cashflow entries and buckets in memory (no SQL aggregates yet). Not yet built or run; no tests yet.

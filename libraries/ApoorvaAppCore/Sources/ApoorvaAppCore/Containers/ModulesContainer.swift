@@ -358,6 +358,12 @@ public class ModulesContainer {
         CashflowAnalyticsViewModel(repository: repositoryContainer.cashflowRepository)
     }
 
+    public func makeProgressReportsViewModel(showsCashflow: Bool, page: Int, granularity: ProgressGranularity) -> ProgressReportsViewModel {
+        ProgressReportsViewModel(saleRepository: repositoryContainer.saleRepository,
+                                 cashflowRepository: repositoryContainer.cashflowRepository, showsCashflow: showsCashflow,
+                                 page: page, granularity: granularity)
+    }
+
     public func makeSalesAnalyticsViewModel() -> SalesAnalyticsViewModel {
         SalesAnalyticsViewModel(saleRepository: repositoryContainer.saleRepository, memberRepository: repositoryContainer.memberRepository)
     }

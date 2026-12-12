@@ -70,6 +70,7 @@ struct MoreCoordinatorView: View {
         case .bills: coordinator.push(.sales(.bills))
         case .salesReports: coordinator.push(.sales(.salesReports))
         case .salesAnalytics: coordinator.push(.sales(.salesAnalytics))
+        case .progressReports: coordinator.push(.sales(.progressReports(page: 0, granularity: .monthly)))
         case .staff: coordinator.push(.people(.staff))
         case .attendance: coordinator.push(.people(.attendance))
         case .salary: coordinator.push(.people(.salary))
@@ -452,6 +453,13 @@ struct MoreCoordinatorView: View {
         case .salesAnalytics:
             Retained(container.modulesContainer.makeSalesAnalyticsViewModel()) { viewModel in
                 SalesAnalyticsView(viewModel: viewModel)
+            }
+        case let .progressReports(page, granularity):
+            Retained(container.modulesContainer.makeProgressReportsViewModel(
+                showsCashflow: session.cashflowFlags.enabled, page: page, granularity: granularity)) { viewModel in
+                ProgressReportsView(viewModel: viewModel) { page, granularity in
+                    coordinator.push(.sales(.progressReports(page: page, granularity: granularity)))
+                }
             }
         }
     }
