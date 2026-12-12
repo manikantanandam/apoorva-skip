@@ -10,7 +10,7 @@ This site is the published form of the planning docs, designs and decision recor
   <a class="card" href="docs/03-architecture-hld.html"><strong>Architecture</strong><span>Layers, module graph, sync, ERD</span></a>
   <a class="card" href="docs/04-ui-design.html"><strong>UI design</strong><span>Themes, navigation, screen index</span></a>
   <a class="card" href="designs/"><strong>Screen gallery</strong><span>140 screens, light and dark</span></a>
-  <a class="card" href="docs/12-firestore-data-model.html"><strong>Data model</strong><span>Live Firestore schema</span></a>
+  <a class="card" href="docs/12-firestore-data-model.html"><strong>Firebase schema</strong><span>Firestore collections, documents, enums, sync queries</span></a>
   <a class="card" href="docs/09-roadmap-and-risks.html"><strong>Roadmap and risks</strong><span>Milestones and open questions</span></a>
   <a class="card" href="docs/decisions/"><strong>Decisions log</strong><span>Findings and decisions per topic</span></a>
 </div>
