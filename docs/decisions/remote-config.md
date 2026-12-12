@@ -521,6 +521,7 @@ decision's stated motivation.
 
 ## Update 2026-12-11: eight Settings-row object flags (default off)
 
+- `admin` `.object` flag `{"enabled": true}` (`AdminConfig`, `AppSession.adminFlags`) gates the Admin row in More (`MoreMenuView`); defaults on so existing owners keep access.
 - New `.object` flags, each `{"enabled": false}`: `signed_in_devices`, `language`, `sign_in_methods`, `receipts`, `tax`, `payments`, `backup`, `in_app_purchases` (`*Config` structs, wired like `notifications`, plus `AppSession.*Flags`).
 - Gates (`SettingsHubView`): Devices, Language, Sign-in methods, Receipts, Tax, Payments, Backup & data rows; `in_app_purchases` gates the Plan row (upgrade entry point). Deep routes (e.g. `HomeCoordinatorView` upgrade → `.settings(.plan)`) are not gated.
 - Console (`apoorva-debug-8f9eb`): full template redeployed, 23 parameters, all eight `{"enabled": false}`; verified via `firebase remoteconfig:get`. Production projects untouched.
