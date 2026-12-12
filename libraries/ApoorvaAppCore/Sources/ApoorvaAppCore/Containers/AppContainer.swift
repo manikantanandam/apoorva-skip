@@ -65,6 +65,11 @@ public class AppContainer {
         #endif
     }
 
+    /// Developer row in More: always on debug builds, super admins only on release builds.
+    public func showsDeveloperTools(for session: AppSession) -> Bool {
+        showsDeveloperTools || session.isSuperAdmin
+    }
+
     public var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
@@ -88,9 +93,8 @@ public class AppContainer {
         servicesContainer.analyticsService.setAnalyticsCollectionEnabled(environment == .production)
     }
 
-    /// Developer settings are only offered in debug builds.
+    /// Callers gate access: debug builds always, release builds for super admins only (`showsDeveloperTools(for:)`).
     public func makeDeveloperSettingsViewModel() -> DeveloperSettingsViewModel? {
-        #if DEBUG
         let database = offlineStorageContainer.skipSqlDatabase
         return DeveloperSettingsViewModel(
             authService: servicesContainer.authService,
@@ -106,24 +110,13 @@ public class AppContainer {
             },
             terminateApp: { exit(0) }
         )
-        #else
-        return nil
-        #endif
     }
 
     public func makeFlagOverridesView() -> AnyView? {
-        #if DEBUG
-        return featureFlagProvider.makeOverridesView(onChange: { [weak self] in self?.onConfigChanged?() })
-        #else
-        return nil
-        #endif
+        featureFlagProvider.makeOverridesView(onChange: { [weak self] in self?.onConfigChanged?() })
     }
 
     public func makeLogViewerViewModel() -> LogViewerViewModel? {
-        #if DEBUG
-        return LogViewerViewModel(logBuffer: logBuffer, fileLogSink: fileLogSink)
-        #else
-        return nil
-        #endif
+        LogViewerViewModel(logBuffer: logBuffer, fileLogSink: fileLogSink)
     }
 }
