@@ -11,7 +11,7 @@ import ApoorvaModels
 public enum MoreMenuItem: Hashable, Sendable {
     case orders, heldBills, warranty
     case inventory, suppliers, reorder
-    case bills, salesAnalytics, salesReports
+    case bills, salesAnalytics, salesReports, progressReports
     case cashflow, cashflowAnalytics, expenses, summary
     case staff, attendance, salary
     case account, appearance, admin, console, help, developer
@@ -142,6 +142,7 @@ public struct MoreMenuView: View {
         if session.insightsFlags.enabled && session.insightsFlags.view && session.can(.viewInsights) {
             items.append((.salesAnalytics, "Sales analytics", nil))
             items.append((.salesReports, "Sales reports", nil))
+            items.append((.progressReports, "Monthly & yearly", nil))
         }
         return items
     }

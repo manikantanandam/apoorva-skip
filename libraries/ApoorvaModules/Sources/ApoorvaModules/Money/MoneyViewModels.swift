@@ -141,9 +141,9 @@ public final class CashDayViewModel {
         // stays included for organizations whose accounts use it.
         let cashAccountIds = Set(allAccounts.filter { $0.type == .cash }.map(\.id))
             .union([CashflowTransaction.PaymentMode.cash.accountId])
-        day = CashDay(date: date, summaries: allSummaries,
-                      sales: (try? await saleRepository.getSales()) ?? [],
-                      transactions: (try? await cashflowRepository.getCashflowTransactions()) ?? [],
+        let daySales = (try? await saleRepository.getSales()) ?? []
+        let dayTransactions = (try? await cashflowRepository.getCashflowTransactions()) ?? []
+        day = CashDay(date: date, summaries: allSummaries, sales: daySales, transactions: dayTransactions,
                       cashAccountIds: cashAccountIds)
     }
 
