@@ -15,4 +15,5 @@ Publish `docs/` and `designs/` as a Jekyll site at https://manikantanandam.githu
 
 - Navigation is a top bar (Docs, Firebase schema, Designs, Decisions, GitHub), collapsing behind a menu button on mobile. There is no sidebar: Docs and Decisions link to their index pages, which list every entry, so new docs and decision files appear there automatically.
 - "Firebase schema" goes straight to `docs/12-firestore-data-model`. The home page card points there too.
+- Presentation layer is progressive enhancement in `site/assets/enhance.js` (docs stay plain Markdown): right-rail TOC with scrollspy, callouts from blockquotes, severity pills, filterable/sortable tables, risk table → likelihood × impact heatmap, roadmap table → timeline, designs table → searchable screenshot gallery with lightbox, docs index → cards, prev/next, dark-mode toggle, and ⌘K search over `site/search.json` (built by Jekyll from page content). The home page has a hero, live stat counters, a layer stack and an animated sync flow.
 - Not built locally (no Jekyll installed); verify via the workflow run.
