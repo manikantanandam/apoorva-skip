@@ -38,15 +38,17 @@ struct HomeTabsCoordinatorView: View {
                 .tag(HomeTabsCoordinator.Tab.insights)
             }
 
-            Group {
-                if coordinator.hasOrganization {
-                    CustomersCoordinatorView(tabs: coordinator, coordinator: coordinator.customersCoordinator, container: coordinator.container)
-                } else {
-                    NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
+            if coordinator.container.appSession.customerFlags.enabled {
+                Group {
+                    if coordinator.hasOrganization {
+                        CustomersCoordinatorView(tabs: coordinator, coordinator: coordinator.customersCoordinator, container: coordinator.container)
+                    } else {
+                        NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
+                    }
                 }
+                .tabItem { Label("Customers", systemImage: ManiSymbol.name("person.2")) }
+                .tag(HomeTabsCoordinator.Tab.customers)
             }
-            .tabItem { Label("Customers", systemImage: ManiSymbol.name("person.2")) }
-            .tag(HomeTabsCoordinator.Tab.customers)
 
             MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.moreCoordinator, container: coordinator.container)
                 .tabItem { Label("More", systemImage: "ellipsis") }

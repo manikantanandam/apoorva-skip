@@ -73,6 +73,7 @@ public final class FeatureFlagProvider {
         payments: PaymentsConfig = .defaultValue,
         backup: BackupConfig = .defaultValue,
         admin: AdminConfig = .defaultValue,
+        customer: CustomerConfig = .defaultValue,
         inAppPurchases: InAppPurchasesConfig = .defaultValue,
         minAppVersion: String = FeatureFlagProvider.defaultMinAppVersion,
         syncIntervalSec: Double = FeatureFlagProvider.defaultSyncIntervalSec
@@ -101,6 +102,7 @@ public final class FeatureFlagProvider {
             FeatureFlags.payments.key: .json(encoded(payments)),
             FeatureFlags.backup.key: .json(encoded(backup)),
             FeatureFlags.admin.key: .json(encoded(admin)),
+            FeatureFlags.customer.key: .json(encoded(customer)),
             FeatureFlags.inAppPurchases.key: .json(encoded(inAppPurchases)),
             FeatureFlags.minAppVersion.key: .string(minAppVersion),
             FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
@@ -140,6 +142,7 @@ public final class FeatureFlagProvider {
     public var paymentsConfig: PaymentsConfig { manager.object(FeatureFlags.payments) }
     public var backupConfig: BackupConfig { manager.object(FeatureFlags.backup) }
     public var adminConfig: AdminConfig { manager.object(FeatureFlags.admin) }
+    public var customerConfig: CustomerConfig { manager.object(FeatureFlags.customer) }
     public var inAppPurchasesConfig: InAppPurchasesConfig { manager.object(FeatureFlags.inAppPurchases) }
 
     public var minAppVersion: String { manager.minAppVersion }

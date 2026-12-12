@@ -32,6 +32,7 @@ enum FeatureFlags {
     static let payments = FeatureFlag<PaymentsConfig>(key: FeatureFlagKey.payments.rawValue, title: "Payments", kind: .object)
     static let backup = FeatureFlag<BackupConfig>(key: FeatureFlagKey.backup.rawValue, title: "Backup", kind: .object)
     static let admin = FeatureFlag<AdminConfig>(key: FeatureFlagKey.admin.rawValue, title: "Admin", kind: .object)
+    static let customer = FeatureFlag<CustomerConfig>(key: FeatureFlagKey.customer.rawValue, title: "Customer", kind: .object)
     static let inAppPurchases = FeatureFlag<InAppPurchasesConfig>(key: FeatureFlagKey.inAppPurchases.rawValue, title: "In-app Purchases", kind: .object)
     static let minAppVersion = FeatureFlag<String>(key: FeatureFlagKey.minAppVersion.rawValue, title: "Min App Version", kind: .string, defaultValue: "1.0.0")
     static let syncIntervalSec = FeatureFlag<Double>(key: FeatureFlagKey.syncIntervalSec.rawValue, title: "Sync Interval Sec", kind: .number, defaultValue: 30)
