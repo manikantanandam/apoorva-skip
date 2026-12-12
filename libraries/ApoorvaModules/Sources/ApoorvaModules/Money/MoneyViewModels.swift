@@ -756,7 +756,16 @@ public final class ExpenseFormViewModel {
 @MainActor
 @Observable
 public final class DailySummaryViewModel {
-    public let date: Date
+    public enum Preset: String, CaseIterable, Identifiable {
+        case today = "Today", yesterday = "Yesterday", last7 = "7 days", last30 = "30 days", custom = "Custom"
+        public var id: String { rawValue }
+    }
+
+    public var startDate: Date
+    public var endDate: Date
+    public private(set) var preset: Preset = .today
+    public var date: Date { startDate }
+    public var isSingleDay: Bool { Calendar.current.isDate(startDate, inSameDayAs: endDate) }
     public private(set) var sales: Double = 0
     public private(set) var bills = 0
     public private(set) var profit: Double = 0
@@ -777,7 +786,8 @@ public final class DailySummaryViewModel {
     public init(date: Date = Date(), saleRepository: SaleRepositoryProtocol, inventoryRepository: InventoryItemRepositoryProtocol,
                 ledger: any OrgCollectionRepositoryProtocol<CustomerLedgerEntry>, expenseRepository: any OrgCollectionRepositoryProtocol<Expense>,
                 dayCloses: any OrgCollectionRepositoryProtocol<DayClose>, shopName: String) {
-        self.date = date
+        self.startDate = date
+        self.endDate = date
         self.saleRepository = saleRepository
         self.inventoryRepository = inventoryRepository
         self.ledger = ledger
@@ -786,12 +796,36 @@ public final class DailySummaryViewModel {
         self.shopName = shopName
     }
 
+    public var rangeTitle: String {
+        let format = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        return isSingleDay ? startDate.formatted(format) : "\(startDate.formatted(format)) – \(endDate.formatted(format))"
+    }
+
+    public func select(_ preset: Preset) async {
+        let calendar = Calendar.current
+        let today = Date()
+        self.preset = preset
+        switch preset {
+        case .today: startDate = today; endDate = today
+        case .yesterday:
+            let day = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+            startDate = day; endDate = day
+        case .last7: startDate = calendar.date(byAdding: .day, value: -6, to: today) ?? today; endDate = today
+        case .last30: startDate = calendar.date(byAdding: .day, value: -29, to: today) ?? today; endDate = today
+        case .custom: break
+        }
+        await load()
+    }
+
     public func load() async {
         let calendar = Calendar.current
-        let daySales = ((try? await saleRepository.getSales()) ?? []).filter { !$0.isCancelled && calendar.isDate($0.timestamp, inSameDayAs: date) }
+        let from = calendar.startOfDay(for: startDate)
+        let to = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: endDate)) ?? endDate
+        func inRange(_ day: Date) -> Bool { day >= from && day < to }
+        let daySales = ((try? await saleRepository.getSales()) ?? []).filter { !$0.isCancelled && inRange($0.timestamp) }
         let items = (try? await inventoryRepository.getInventoryItems()) ?? []
-        let dayExpenses = ((try? await expenseRepository.all()) ?? []).filter { !$0.isDeleted && calendar.isDate($0.date, inSameDayAs: date) }
-        let entries = ((try? await ledger.all()) ?? []).filter { !$0.isDeleted && calendar.isDate($0.createdAt, inSameDayAs: date) }
+        let dayExpenses = ((try? await expenseRepository.all()) ?? []).filter { !$0.isDeleted && inRange($0.date) }
+        let entries = ((try? await ledger.all()) ?? []).filter { !$0.isDeleted && inRange($0.createdAt) }
         let metrics = ShopMetrics(sales: daySales, items: items, expenses: dayExpenses)
         sales = metrics.revenue
         bills = metrics.billCount
@@ -801,13 +835,14 @@ public final class DailySummaryViewModel {
         topItem = metrics.topItems.first?.name
         duesCollected = entries.filter { $0.kind == .payment }.reduce(0) { $0 - $1.amount }
         newCredit = entries.filter { $0.kind == .sale }.reduce(0) { $0 + $1.amount }
-        isClosed = (try? await dayCloses.get(id: date.dayKey))??.isDeleted == false
+        let close = (try? await dayCloses.get(id: startDate.dayKey)) ?? nil
+        isClosed = isSingleDay && close?.isDeleted == false
     }
 
     public var shareText: String {
-        var lines = ["*\(shopName)* · \(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))",
+        var lines = ["*\(shopName)* · \(rangeTitle)",
                      "Sales: \(Money.format(sales)) (\(bills) bills)",
-                     "Profit (est.): \(Money.format(profit))"]
+                     "Profit (est.): \(Money.format(profit  ))"]
         for mode in [PaymentMode.cash, .upi, .card] where (byMode[mode] ?? 0) != 0 {
             lines.append("\(mode.title): \(Money.format(byMode[mode] ?? 0))")
         }
