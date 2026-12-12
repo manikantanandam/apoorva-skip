@@ -11,7 +11,7 @@ import ApoorvaModels
 public enum MoreMenuItem: Hashable, Sendable {
     case orders, heldBills, warranty
     case inventory, suppliers, reorder
-    case bills, salesAnalytics, salesReports, progressReports
+    case bills, salesAnalytics, salesReports, progressReports, inventoryReports
     case cashflow, cashflowAnalytics, expenses, summary
     case staff, attendance, salary
     case account, appearance, admin, console, help, developer
@@ -150,7 +150,7 @@ public struct MoreMenuView: View {
     /// Cross-cutting reports that combine sales and cashflow.
     private var reportItems: [Item] {
         guard session.insightsFlags.enabled && session.insightsFlags.view && session.can(.viewInsights) else { return [] }
-        return [(.progressReports, "Monthly & yearly", nil)]
+        return [(.progressReports, "Monthly & yearly", nil), (.inventoryReports, "Inventory reports", nil)]
     }
 
     private var peopleItems: [Item] {

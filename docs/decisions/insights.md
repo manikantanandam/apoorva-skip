@@ -40,3 +40,9 @@
 - Monthly starts at the last 12 months, yearly at the last 5 years; a "Show earlier" button pushes a new screen (`SalesRoute.progressReports(page:granularity:)`) with the previous 12 months / 5 years, titled with its range, while older data exists. Only page 0 has the Monthly/Yearly toggle; earlier pages keep the granularity they were opened with. Chosen over growing one list so each screen stays one page. Each row: sales, bill count, average bill, % sales change vs the period before, plus cash in/out/net. Bar charts for sales and net cashflow above the tables.
 - Sales are a separate section from cashflow (cashflow already contains sale takings), so sales are never added to cash totals. Cashflow section hidden when `cashflow.enabled` is off.
 - Loads all sales and cashflow entries and buckets in memory (no SQL aggregates yet). Not yet built or run; no tests yet.
+
+## Inventory reports
+- More > Reports > "Inventory reports" (route `SalesRoute.inventoryReports`), same gating as Monthly & yearly. `InventoryReportsView`/`InventoryReportsViewModel` in `Money/`.
+- Item-wise tab: per item qty sold, revenue, profit (needs cost price; weight-sold lines have none) and stock left for an `InventoryReportPeriod` (Today, Week, Month, Last month, 3 months, This year, All time; a menu picker, own enum so `InsightsPeriod` is untouched), sortable by revenue/quantity/profit. Returns subtract; custom and package lines are skipped.
+- No Stock tab: the stock snapshot (value, low, out of stock) already has its own entry in More, so this screen only adds dead stock (in stock, nothing sold in the period) below the item list.
+- Loads all sales and items and filters in memory. Not yet built or run; no tests yet.
