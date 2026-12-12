@@ -36,7 +36,7 @@
 - Not yet built or run; no tests yet.
 
 ## Monthly & yearly progress reports
-- More > Sales > "Monthly & yearly" (`SalesRoute.progressReports`), gated like Sales analytics (`insights.view` + `viewInsights`). `ProgressReportsView`/`ProgressReportsViewModel` in `Money/`.
+- More > Reports > "Monthly & yearly" (new Reports group after People; route still `SalesRoute.progressReports`), since it mixes sales and cashflow. Gated like Sales analytics (`insights.view` + `viewInsights`). `ProgressReportsView`/`ProgressReportsViewModel` in `Money/`.
 - Monthly starts at the last 12 months, yearly at the last 5 years; a "Show earlier" button pushes a new screen (`SalesRoute.progressReports(page:granularity:)`) with the previous 12 months / 5 years, titled with its range, while older data exists. Only page 0 has the Monthly/Yearly toggle; earlier pages keep the granularity they were opened with. Chosen over growing one list so each screen stays one page. Each row: sales, bill count, average bill, % sales change vs the period before, plus cash in/out/net. Bar charts for sales and net cashflow above the tables.
 - Sales are a separate section from cashflow (cashflow already contains sale takings), so sales are never added to cash totals. Cashflow section hidden when `cashflow.enabled` is off.
 - Loads all sales and cashflow entries and buckets in memory (no SQL aggregates yet). Not yet built or run; no tests yet.

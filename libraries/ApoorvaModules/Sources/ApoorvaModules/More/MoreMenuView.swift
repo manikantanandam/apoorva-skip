@@ -67,6 +67,7 @@ public struct MoreMenuView: View {
                 group("Stock", items: stockItems)
                 group("Money", items: moneyItems)
                 group("People", items: peopleItems)
+                group("Reports", items: reportItems)
             }
 
             RowsCard {
@@ -142,9 +143,14 @@ public struct MoreMenuView: View {
         if session.insightsFlags.enabled && session.insightsFlags.view && session.can(.viewInsights) {
             items.append((.salesAnalytics, "Sales analytics", nil))
             items.append((.salesReports, "Sales reports", nil))
-            items.append((.progressReports, "Monthly & yearly", nil))
         }
         return items
+    }
+
+    /// Cross-cutting reports that combine sales and cashflow.
+    private var reportItems: [Item] {
+        guard session.insightsFlags.enabled && session.insightsFlags.view && session.can(.viewInsights) else { return [] }
+        return [(.progressReports, "Monthly & yearly", nil)]
     }
 
     private var peopleItems: [Item] {
