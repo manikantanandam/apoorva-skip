@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.url != '/' and page.title %}{{ page.title | strip_html }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+</head>
+<body>
+  {% assign all_docs = site.pages | where_exp: "p", "p.path contains 'docs/'" | sort: "path" %}
+  <header class="top">
+    <button class="menu" aria-label="Toggle navigation" onclick="document.body.classList.toggle('nav-open')">☰</button>
+    <a class="brand" href="{{ '/' | relative_url }}">Apoorva</a>
+    <a class="gh" href="https://github.com/manikantanandam/apoorva-skip">GitHub</a>
+  </header>
+
+  <nav class="side">
+    <a href="{{ '/' | relative_url }}">Home</a>
+    <h4>Docs</h4>
+    {% for p in all_docs %}
+      {% unless p.path contains 'decisions' or p.name == 'README.md' %}
+        <a href="{{ p.url | relative_url }}"{% if page.url == p.url %} class="active"{% endif %}>{{ p.title | strip_html }}</a>
+      {% endunless %}
+    {% endfor %}
+    <h4>Designs</h4>
+    <a href="{{ '/designs/' | relative_url }}"{% if page.url == '/designs/' %} class="active"{% endif %}>Screen gallery</a>
+    <h4>Decisions log</h4>
+    <a href="{{ '/docs/decisions/' | relative_url }}"{% if page.url == '/docs/decisions/' %} class="active"{% endif %}>All decisions</a>
+    {% for p in all_docs %}
+      {% if p.path contains 'decisions/' and p.name != 'README.md' %}
+        <a class="sub{% if page.url == p.url %} active{% endif %}" href="{{ p.url | relative_url }}">{{ p.title | strip_html }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  <main class="content">
+    {{ content }}
+  </main>
+
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    document.querySelectorAll("code.language-mermaid, .language-mermaid pre code").forEach((code) => {
+      const host = code.closest("div.language-mermaid") || code.closest("pre");
+      const el = document.createElement("pre");
+      el.className = "mermaid";
+      el.textContent = code.textContent;
+      host.replaceWith(el);
+    });
+    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await mermaid.run({ querySelector: "pre.mermaid" });
+  </script>
+</body>
+</html>

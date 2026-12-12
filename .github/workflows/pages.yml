@@ -1,0 +1,55 @@
+name: Docs site
+
+# Publishes docs/ and designs/ as a static site at
+# https://manikantanandam.github.io/apoorva-skip/ (Jekyll config + layout in site/).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'designs/**'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble site source
+        run: |
+          mkdir -p _site_src
+          cp -R site/. _site_src/
+          cp -R docs _site_src/docs
+          cp -R designs _site_src/designs
+          rm -rf _site_src/designs/_src
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: _site_src
+          destination: _site
+
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
