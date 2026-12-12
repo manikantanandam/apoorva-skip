@@ -18,23 +18,25 @@ struct HomeTabsCoordinatorView: View {
             .tabItem { Label("Home", systemImage: "house") }
             .tag(HomeTabsCoordinator.Tab.home)
 
-            Group {
-                if coordinator.hasOrganization {
-                    NavigationStack {
-                        Retained(coordinator.container.modulesContainer.makeInsightsViewModel(session: coordinator.container.appSession)) { viewModel in
-                            InsightsView(viewModel: viewModel, tab: .overview,
-                                         isServiceShop: coordinator.container.appSession.vertical.billingStyle == .services,
-                                         canExport: coordinator.container.appSession.can(.exportReports)
-                                            && coordinator.container.appSession.insightsFlags.export)
+            if coordinator.container.appSession.insightsFlags.enabled {
+                Group {
+                    if coordinator.hasOrganization {
+                        NavigationStack {
+                            Retained(coordinator.container.modulesContainer.makeInsightsViewModel(session: coordinator.container.appSession)) { viewModel in
+                                InsightsView(viewModel: viewModel, tab: .overview,
+                                             isServiceShop: coordinator.container.appSession.vertical.billingStyle == .services,
+                                             canExport: coordinator.container.appSession.can(.exportReports)
+                                                && coordinator.container.appSession.insightsFlags.export)
+                            }
+                            .trackScreen("insights")
                         }
-                        .trackScreen("insights")
+                    } else {
+                        NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
                     }
-                } else {
-                    NoOrganizationView(onCreate: coordinator.createOrganizationTapped)
                 }
+                .tabItem { Label("Insights", systemImage: ManiSymbol.name("chart.bar")) }
+                .tag(HomeTabsCoordinator.Tab.insights)
             }
-            .tabItem { Label("Insights", systemImage: ManiSymbol.name("chart.bar")) }
-            .tag(HomeTabsCoordinator.Tab.insights)
 
             Group {
                 if coordinator.hasOrganization {

@@ -40,6 +40,7 @@ Rules:
 | `printing.bluetooth` | bool | off | Per store with printer |
 | `billing.staff_commission` | bool | on | Service shops: optional "done by" staff on lines |
 | `inventory.edit` | bool | on | Off for cashier |
+| `insights.enabled` | bool | on | Master switch: Insights tab, Sales analytics/reports, Staff insights |
 | `insights.view` | bool | on | Owner/manager |
 | `insights.export` | bool | off | Rollout |
 | `loyalty` | bool | off | Not released (app locked) |

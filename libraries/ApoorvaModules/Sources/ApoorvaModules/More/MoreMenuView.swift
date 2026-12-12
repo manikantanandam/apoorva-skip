@@ -131,7 +131,7 @@ public struct MoreMenuView: View {
 
     private var salesItems: [Item] {
         var items: [Item] = [(.bills, "Bills", nil)]
-        if session.insightsFlags.view && session.can(.viewInsights) {
+        if session.insightsFlags.enabled && session.insightsFlags.view && session.can(.viewInsights) {
             items.append((.salesAnalytics, "Sales analytics", nil))
             items.append((.salesReports, "Sales reports", nil))
         }
@@ -140,7 +140,7 @@ public struct MoreMenuView: View {
 
     private var peopleItems: [Item] {
         var items: [Item] = []
-        if session.staffFlags.enabled && session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
+        if session.staffFlags.enabled && session.insightsFlags.enabled && session.can(.viewInsights) { items.append((.staff, "Staff", nil)) }
         if session.staffFlags.attendance { items.append((.attendance, "Attendance", nil)) }
         if session.staffFlags.salary && session.can(.paySalary) { items.append((.salary, "Salary", nil)) }
         return items
