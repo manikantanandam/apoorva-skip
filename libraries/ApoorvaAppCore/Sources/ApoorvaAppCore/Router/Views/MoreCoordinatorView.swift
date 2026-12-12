@@ -25,7 +25,7 @@ struct MoreCoordinatorView: View {
             MoreMenuView(
                 session: session,
                 counts: counts,
-                showsDeveloper: container.showsDeveloperTools,
+                showsDeveloper: container.showsDeveloperTools(for: session),
                 invitations: container.modulesContainer.invitationsViewModel,
                 onSelect: select
             )
