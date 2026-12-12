@@ -64,3 +64,8 @@
 - Writing only the changed fields on delete, and rebuilding accounts only when needed, limits what we rewrite on legacy documents (docs/12 §9).
 - Risk accepted: an edit rewrites the whole entry document via the existing `updateCashflowTransaction` (merge), so legacy docs get the model's encoding of every field. This is the same path the older edit screen already used.
 - Not built or run: needs a manual check on a legacy entry and on a closed day.
+
+## Summary date range (2026-12-12)
+- `DailySummaryView` (More → summary) only showed today. `DailySummaryViewModel` now holds `startDate`/`endDate` and a `Preset` (Today, Yesterday, 7 days, 30 days, Custom); sales, expenses and ledger entries are filtered by that range (start of start day to end of end day).
+- Custom shows From/To date pickers; "day closed" only shows for a single-day range. Share text uses the range title. Screen retitled "Sales summary".
+- Not built or run.

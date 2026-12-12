@@ -631,7 +631,25 @@ public struct DailySummaryView: View {
 
     public var body: some View {
         ScreenScroll {
-            ScreenSubtitle(text: "\(viewModel.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))\(viewModel.isClosed ? " · day closed" : "")")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(DailySummaryViewModel.Preset.allCases) { preset in
+                        Button(preset.rawValue) { Task { await viewModel.select(preset) } }
+                            .buttonStyle(.bordered)
+                            .tint(viewModel.preset == preset ? .accentColor : .gray)
+                    }
+                }
+            }
+            if viewModel.preset == .custom {
+                HStack {
+                    DatePicker("From", selection: $viewModel.startDate, in: ...viewModel.endDate, displayedComponents: .date)
+                    DatePicker("To", selection: $viewModel.endDate, in: viewModel.startDate...Date(), displayedComponents: .date)
+                }
+                .labelsHidden()
+                .onChange(of: viewModel.startDate) { Task { await viewModel.load() } }
+                .onChange(of: viewModel.endDate) { Task { await viewModel.load() } }
+            }
+            ScreenSubtitle(text: "\(viewModel.rangeTitle)\(viewModel.isClosed ? " · day closed" : "")")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: ManiSpacing.sm), GridItem(.flexible())], spacing: ManiSpacing.sm) {
                 ManiKPITile(title: "Sales · \(viewModel.bills) bills", value: Money.format(viewModel.sales), isHighlighted: true)
                 ManiKPITile(title: "Profit (est.)", value: Money.format(viewModel.profit))
@@ -650,7 +668,7 @@ public struct DailySummaryView: View {
             }
             .buttonStyle(.borderedProminent)
         }
-        .navigationTitle("Today's summary")
+        .navigationTitle("Sales summary")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
     }
