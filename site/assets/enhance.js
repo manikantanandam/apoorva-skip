@@ -98,11 +98,45 @@
   const embedded = (type) => { const m = type.match(/[A-Z]\w+/g); return m && m.find((n) => models.has(n)); };
 
   const tables = $$("table");
-  tables.forEach((t) => { // register document models before any view is built
-    if (!/^field\s*type/i.test($$("th", t).map((h) => h.textContent.trim()).join(" "))) return;
-    const h = headingOf(t);
-    if (h) models.set(modelName(h), parseFields($$("tbody tr", t)));
+
+  // Schema versions: a "Version | Name" table lists versions, a "Version | Change | Target" changelog
+  // says what each one adds/removes. Anything not mentioned exists since v1.
+  const ver = { list: [], meta: new Map(), targets: [], mode: "all", v: 1, a: 1, b: 1, compare: false, subs: [] };
+  const vnum = (s) => parseInt(String(s).replace(/\D/g, ""), 10) || 1;
+  const present = (t, v) => { const m = ver.meta.get(t); return !m || (m.since <= v && (!m.removed || m.removed > v)); };
+  // "same" | "added" | "removed" | "none" for one collection path or Model.field under the current selection
+  const status = (t) => {
+    if (ver.list.length < 2) return "same";
+    if (ver.compare) { const a = present(t, ver.a), b = present(t, ver.b); return a && b ? "same" : b ? "added" : a ? "removed" : "none"; }
+    return ver.mode === "all" || present(t, ver.v) ? "same" : "none";
+  };
+  const badge = (t) => {
+    const m = ver.meta.get(t); if (!m) return "";
+    if (ver.compare) return status(t) === "added" ? `<span class="vbadge add">+ new in v${ver.b}</span>` : status(t) === "removed" ? `<span class="vbadge rm">− gone in v${ver.b}</span>` : "";
+    return (m.since > 1 ? `<span class="vbadge">v${m.since}</span>` : "") + (m.removed ? `<span class="vbadge rm">removed v${m.removed}</span>` : "");
+  };
+  const notify = () => ver.subs.forEach((f) => f());
+
+  tables.forEach((t) => { // register document models and schema versions before any view is built
+    const hs = $$("th", t).map((h) => h.textContent.trim().toLowerCase());
+    const rows = $$("tbody tr", t);
+    if (hs[0] === "version" && hs[1] === "name") rows.forEach((r) => ver.list.push({ n: vnum(r.cells[0].textContent), name: r.cells[1].textContent.trim() }));
+    if (hs[0] === "version" && hs[1] === "change") rows.forEach((r) => {
+      const n = vnum(r.cells[0].textContent), add = /add/i.test(r.cells[1].textContent);
+      r.cells[2].textContent.split(",").map((x) => x.trim()).filter(Boolean).forEach((tg) => {
+        const m = ver.meta.get(tg) || { since: 1, removed: null };
+        if (add) m.since = n; else m.removed = n;
+        ver.meta.set(tg, m);
+      });
+    });
+    if (hs[0] === "path" && hs.length >= 3) rows.forEach((r) => ver.targets.push({ t: r.cells[0].textContent.trim(), coll: true }));
+    if (/^field\s*type/i.test(hs.join(" "))) {
+      const h = headingOf(t);
+      if (h) { const name = modelName(h), fs = parseFields(rows); models.set(name, fs); fs.forEach((f) => ver.targets.push({ t: `${name}.${f.key}`, coll: false })); }
+    }
   });
+  ver.list.sort((x, y) => x.n - y.n);
+  if (ver.list.length) { ver.b = ver.list[ver.list.length - 1].n; ver.v = ver.b; }
   tables.forEach((t) => {
     const heads = $$("th", t).map((h) => h.textContent.trim().toLowerCase());
     const wrap = el("div", "tbl-wrap"), scroll = el("div", "tbl-scroll");
@@ -112,7 +146,9 @@
       if (sev(x) && /^(low|medium|med|high|critical)$/i.test(x)) td.innerHTML = `<span class="pill ${sev(x)}">${esc(x)}</span>`;
       else if (/^(decided|done|shipped|yes|✅)$/i.test(x)) td.innerHTML = `<span class="pill done">${esc(x)}</span>`;
       else if (/^(planned|later|open|tbd|no)$/i.test(x)) td.innerHTML = `<span class="pill info">${esc(x)}</span>`;
-      else if (/^(N?FR|NFR|R|M)-?\d+[a-z]?$/i.test(x)) td.innerHTML = `<span class="chip">${esc(x)}</span>`;
+      else if (/^add$/i.test(x)) td.innerHTML = `<span class="pill done">${esc(x)}</span>`;
+      else if (/^remove$/i.test(x)) td.innerHTML = `<span class="pill high">${esc(x)}</span>`;
+      else if (/^(N?FR|NFR|R|M|v)-?\d+[a-z]?$/i.test(x)) td.innerHTML = `<span class="chip">${esc(x)}</span>`;
     });
     const rows = $$("tbody tr", t);
     if (rows.length > 8 && !heads.includes("screen")) {
@@ -172,6 +208,34 @@
     if (heads[0] === "#" && heads[1] === "doc") buildDocCards(wrap, rows);
   });
 
+  // sticky version bar: filter to one version, or compare two (adds / removals)
+  if (ver.list.length >= 2 && ver.subs.length && h1) {
+    const opts = (sel) => ver.list.map((v) => `<option value="${v.n}"${v.n === sel ? " selected" : ""}>v${v.n} · ${esc(v.name)}</option>`).join("");
+    const bar = el("div", "vtool", `
+      <label>Schema version <select id="v-sel"><option value="all">All versions</option>${opts(0)}</select></label>
+      <label class="vcmp"><input type="checkbox" id="v-cmp"> Compare</label>
+      <span id="v-pair" hidden><select id="v-a">${opts(ver.a)}</select><span class="arrow">→</span><select id="v-b">${opts(ver.b)}</select></span>
+      <span class="vsum" id="v-sum"></span>`);
+    ($(".meta") || h1).after(bar);
+    const sel = $("#v-sel", bar), cmp = $("#v-cmp", bar), pair = $("#v-pair", bar), sa = $("#v-a", bar), sb = $("#v-b", bar), sum = $("#v-sum", bar);
+    const summary = () => {
+      const cnt = (coll) => ver.targets.filter((x) => x.coll === coll);
+      const kinds = [["collections", cnt(true)], ["fields", cnt(false)]];
+      if (ver.compare) {
+        sum.innerHTML = kinds.map(([n, ts]) => `<b>${n}</b> <span class="vbadge add">+${ts.filter((x) => status(x.t) === "added").length}</span> <span class="vbadge rm">−${ts.filter((x) => status(x.t) === "removed").length}</span>`).join(" · ");
+      } else {
+        sum.innerHTML = kinds.map(([n, ts]) => `<b>${ts.filter((x) => status(x.t) !== "none").length}</b> ${n}`).join(" · ");
+      }
+    };
+    const sync = () => {
+      ver.compare = cmp.checked; pair.hidden = !cmp.checked; sel.disabled = cmp.checked;
+      ver.mode = sel.value === "all" ? "all" : "v"; ver.v = +sel.value || ver.v; ver.a = +sa.value; ver.b = +sb.value;
+      notify(); summary();
+    };
+    [sel, cmp, sa, sb].forEach((x) => x.addEventListener("change", sync));
+    ver.subs.push(summary); summary();
+  }
+
   // captioned bar with a view switch: collections tree, or Tree / JSON / Table for a document model
   function buildViews(wrap, rows, kind) {
     const isTree = kind === "tree", h = headingOf(wrap);
@@ -185,41 +249,58 @@
     ex.onclick = () => $$("details", view).forEach((d) => (d.open = true)); co.onclick = () => $$("details", view).forEach((d) => (d.open = false));
     tools.append(ex, co); bar.append(tools);
     wrap.before(bar, view);
-    const fields = isTree ? null : parseFields(rows);
+    const fields = isTree ? null : parseFields(rows), model = h ? modelName(h) : "";
+    const targets = rows.map((r) => (isTree ? [r.cells[0].textContent.trim()] : parseFields([r]).map((f) => `${model}.${f.key}`)));
+    let cur = isTree ? 0 : 1; // models open as JSON, collections as a tree
     const show = (i) => {
+      cur = i;
       const m = modes[i];
       btns.forEach((x, j) => x.classList.toggle("on", j === i));
       wrap.hidden = !m.includes("Table"); view.hidden = !wrap.hidden; tools.hidden = !m.includes("Tree");
-      view.replaceChildren(m.includes("Tree") ? (isTree ? treeView(rows) : fieldTree(fields, 0)) : m.includes("JSON") ? jsonView(fields) : el("span"));
+      view.replaceChildren(m.includes("Tree") ? (isTree ? treeView(rows) : fieldTree(fields, model, 0)) : m.includes("JSON") ? jsonView(fields, model) : el("span"));
+      // table view: hide / colour rows by version status
+      rows.forEach((r, k) => {
+        const sts = targets[k].map(status).filter((s) => s !== "none");
+        const s = sts[0] || "none";
+        r.classList.toggle("vhide", s === "none"); r.classList.toggle("added", s === "added"); r.classList.toggle("removed", s === "removed");
+      });
     };
     btns.forEach((x, i) => (x.onclick = () => show(i)));
-    show(isTree ? 0 : 1); // models open as JSON, collections as a tree
+    ver.subs.push(() => show(cur));
+    show(cur);
   }
 
-  function jsonView(fields) {
-    const pre = el("pre", "json");
-    const body = (fs, ind) => fs.map((f) => {
-      const sub = embedded(f.type), pad = "  ".repeat(ind);
-      const note = f.note ? ` <span class="jc">// ${esc(f.note)}</span>` : "";
+  function jsonView(fields, model) {
+    const pre = el("pre", "json"), out = [];
+    const walk = (fs, m, ind) => fs.forEach((f) => {
+      const t = `${m}.${f.key}`, s = status(t);
+      if (s === "none") return;
+      const sub = embedded(f.type), pad = "  ".repeat(ind), mark = ver.compare ? `<span class="jm">${s === "added" ? "+" : s === "removed" ? "−" : " "}</span>` : "";
+      const note = (f.note ? ` <span class="jc">// ${esc(f.note)}</span>` : "") + badge(t);
+      const ln = (html) => out.push(`<span class="ln ${s}">${mark}${html}</span>`);
       if (sub) {
-        const arr = /^\[|\[\]/.test(f.type), inner = body(models.get(sub), ind + (arr ? 2 : 1));
-        const o = arr ? "[ {" : "{", c = arr ? "} ]" : "}", ip = "  ".repeat(ind + (arr ? 1 : 0));
-        return `${pad}<span class="jk">"${esc(f.key)}"</span>: ${o} <span class="jt">${esc(f.type)}</span>${note}\n${inner}\n${ip}${c},`;
-      }
-      return `${pad}<span class="jk">"${esc(f.key)}"</span>: <span class="jt">${esc(f.type)}</span>,${note}`;
-    }).join("\n");
-    pre.innerHTML = "{\n" + body(fields, 1) + "\n}";
+        const arr = /^\[|\[\]/.test(f.type), ip = "  ".repeat(ind + (arr ? 1 : 0));
+        ln(`${pad}<span class="jk">"${esc(f.key)}"</span>: ${arr ? "[ {" : "{"} <span class="jt">${esc(f.type)}</span>${note}`);
+        walk(models.get(sub), sub, ind + (arr ? 2 : 1));
+        ln(`${ip}${arr ? "} ]" : "}"},`);
+      } else ln(`${pad}<span class="jk">"${esc(f.key)}"</span>: <span class="jt">${esc(f.type)}</span>,${note}`);
+    });
+    walk(fields, model, 1);
+    pre.innerHTML = `<span class="ln same">{</span>${out.join("")}<span class="ln same">}</span>`;
     return pre;
   }
 
-  function fieldTree(fields, depth) {
+  function fieldTree(fields, model, depth) {
     const box = el("div", depth ? "tkids" : "tree");
     fields.forEach((f) => {
+      const t = `${model}.${f.key}`, s = status(t);
+      if (s === "none") return;
       const sub = embedded(f.type);
-      const label = `<span class="tn doc"><code>${esc(f.key)}</code></span><span class="tid">${esc(f.type)}</span>`;
-      if (!sub || depth > 3) { box.append(el("div", "tleaf", label + (f.note ? `<span class="tnote">${esc(f.note)}</span>` : ""))); return; }
-      const d = el("details", "tnode", `<summary>${label}${f.note ? `<span class="tnote">${esc(f.note)}</span>` : ""}</summary>`);
-      d.open = depth < 1; d.append(fieldTree(models.get(sub), depth + 1)); box.append(d);
+      const label = `<span class="tn doc"><code>${esc(f.key)}</code></span><span class="tid">${esc(f.type)}</span>${badge(t)}`;
+      const note = f.note ? `<span class="tnote">${esc(f.note)}</span>` : "";
+      if (!sub || depth > 3) { box.append(el("div", `tleaf ${s}`, label + note)); return; }
+      const d = el("details", `tnode ${s}`, `<summary>${label}${note}</summary>`);
+      d.open = depth < 1; d.append(fieldTree(models.get(sub), sub, depth + 1)); box.append(d);
     });
     return box;
   }
@@ -236,20 +317,29 @@
       });
       n.id = r.cells[1].innerHTML; n.desc = r.cells[2].innerHTML; n.unused = unused; n.path = segs.join("/");
     });
+    // a node's own row decides its status; folders without a row follow their children
+    const resolve = (n) => {
+      n.kids.forEach(resolve);
+      const ks = [...n.kids.values()].map((k) => k.st).filter((s) => s !== "none");
+      const own = n.path ? status(n.path) : "none";
+      n.st = own !== "none" ? own : !ks.length ? "none" : ks.includes("same") ? "same" : ks.every((s) => s === ks[0]) ? ks[0] : "same";
+    };
     const render = (n, depth) => {
       const label = `<span class="tn ${n.coll ? "coll" : "doc"}">${n.coll ? "📁" : "📄"} <code>${esc(n.name)}</code></span>` +
-        (n.id ? `<span class="tid">${n.id}</span>` : "");
+        (n.id ? `<span class="tid">${n.id}</span>` : "") + (n.path ? badge(n.path) : "");
       const info = n.desc ? `<div class="tdesc">${n.desc}</div>` : "";
-      if (!n.kids.size) { const d = el("div", "tleaf" + (n.unused ? " unused" : ""), label + info); return d; }
-      const d = el("details", "tnode" + (n.unused ? " unused" : ""), `<summary>${label}</summary>${info}`);
+      const cls = `${n.unused ? " unused" : ""} ${n.st}`;
+      if (!n.kids.size) return el("div", "tleaf" + cls, label + info);
+      const d = el("details", "tnode" + cls, `<summary>${label}</summary>${info}`);
       d.open = depth < 2;
       const kids = el("div", "tkids");
-      n.kids.forEach((k) => kids.append(render(k, depth + 1)));
+      n.kids.forEach((k) => k.st !== "none" && kids.append(render(k, depth + 1)));
       d.append(kids);
       return d;
     };
     const box = el("div", "tree");
-    rootNode.kids.forEach((k) => box.append(render(k, 0)));
+    rootNode.kids.forEach(resolve);
+    rootNode.kids.forEach((k) => k.st !== "none" && box.append(render(k, 0)));
     return box;
   }
 
