@@ -2,6 +2,29 @@
 
 Baseline of the **live** Firestore structure as read by this app. Derived from code (`libraries/ApoorvaModels`, `libraries/ApoorvaServices`), not from the live database. Items marked **⚠ verify** must be confirmed against live data (read-only, Firebase console).
 
+## Schema versions
+
+The tables below document **every** version at once. Anything not listed in the changelog exists since v1. To ship a new version, add a row to the versions table and list what it adds or removes in the changelog (collections by path, fields as `Model.field`); the site's version dropdown and compare view read these two tables.
+
+| Version | Name | Source | Notes |
+|---|---|---|---|
+| v1 | Production | Legacy Dart/Flutter app | Live production data. Everything else must stay readable against it |
+| v2 | Apoorva Skip | This app (Swift + Skip) | Additive only on top of v1: new collections and optional fields |
+
+### Changelog
+
+| Version | Change | Target | Notes |
+|---|---|---|---|
+| v2 | add | `organizations/{orgId}/heldBills/{id}`, `organizations/{orgId}/customerLedger/{id}`, `organizations/{orgId}/stockMovements/{id}`, `organizations/{orgId}/auditEvents/{id}` | Hold-bill drafts, dues ledger, stock deltas, audit trail |
+| v2 | add | `organizations/{orgId}/settings/org`, `organizations/{orgId}/stores/{id}`, `organizations/{orgId}/members/{uid}`, `organizations/{orgId}/suppliers/{id}`, `organizations/{orgId}/categories/{id}` | Org setup, stores, suppliers (`members` is documented but not used) |
+| v2 | add | `organizations/{orgId}/servicePackages/{id}`, `organizations/{orgId}/customerPackages/{id}`, `organizations/{orgId}/orders/{id}`, `organizations/{orgId}/warrantyClaims/{id}` | Parlour packages, orders, warranty |
+| v2 | add | `organizations/{orgId}/purchases/{id}`, `organizations/{orgId}/supplierLedger/{id}`, `organizations/{orgId}/expenses/{id}`, `organizations/{orgId}/dayCloses/{dd-MM-yyyy}`, `organizations/{orgId}/attendance/{dd-MM-yyyy_memberId}`, `organizations/{orgId}/salaryPayments/{id}` | Purchasing, expenses, day close, staff |
+| v2 | add | `invites/{orgId}_{email}`, `platform/config` | Top-level invites and platform config |
+| v2 | add | `Sale.cancelReason`, `Sale.cancelledAt`, `Sale.cancelledBy`, `Sale.editReason`, `Sale.editedAt`, `Sale.storeId`, `Sale.billNumber`, `Sale.returnOfSaleId`, `Sale.serverUpdatedAt` | Cancel, edit and return bills. Optional |
+| v2 | add | `InventoryItem.barcode`, `InventoryItem.sellPrice`, `InventoryItem.costPrice`, `InventoryItem.wholesalePrice`, `InventoryItem.categoryId`, `InventoryItem.unit`, `InventoryItem.lowStockThreshold`, `InventoryItem.imageURLs`, `InventoryItem.designCode`, `InventoryItem.variantsJSON`, `InventoryItem.warrantyMonths` | Optional |
+| v2 | add | `Customer.creditLimit`, `Customer.birthday`, `Customer.priceTier`, `Customer.notes`, `Customer.whatsappReceipts` | Optional |
+| v2 | add | `SaleItem.doneByStaffId`, `SaleItem.doneByName`, `SaleItem.warrantyMonths`, `SaleItem.variant`, `SaleItem.weight`, `SaleItem.unit` | Optional, additive line fields |
+
 ## 1. Overview
 
 - Tenancy is by **path**: everything lives under `organizations/{orgId}`. No `orgId`/`shopId` field on documents.
@@ -120,6 +143,17 @@ Decoded with `try?`: a date stored as a string silently becomes nil.
 | isHotkey | bool | |
 | updatedAt | TS? | |
 | isDeleted | bool | |
+| barcode | string | optional. Type inferred, ⚠ verify |
+| sellPrice | num | optional. Type inferred, ⚠ verify |
+| costPrice | num | optional. Type inferred, ⚠ verify |
+| wholesalePrice | num | optional. Type inferred, ⚠ verify |
+| categoryId | string | optional |
+| unit | string | optional. Type inferred, ⚠ verify |
+| lowStockThreshold | int | optional. Type inferred, ⚠ verify |
+| imageURLs | [string] | optional. Type inferred, ⚠ verify |
+| designCode | string | optional. Type inferred, ⚠ verify |
+| variantsJSON | string | optional. Type inferred, ⚠ verify |
+| warrantyMonths | int | optional. Type inferred, ⚠ verify |
 
 ### customers (`Customer`)
 
@@ -135,6 +169,11 @@ No `id` key. Dates decode from Timestamp into epoch-seconds in the model; Encoda
 | totalAmountSpent | num | |
 | updatedAt | TS | |
 | isDeleted | bool | |
+| creditLimit | num | optional. Type inferred, ⚠ verify |
+| birthday | TS? | optional. Type inferred, ⚠ verify |
+| priceTier | string | optional. Type inferred, ⚠ verify |
+| notes | string | optional |
+| whatsappReceipts | bool | optional. Type inferred, ⚠ verify |
 
 ### sales (`Sale`)
 
@@ -156,6 +195,15 @@ No `id` key. Dates decode from Timestamp into epoch-seconds in the model; Encoda
 | whatsappStatus | string | default `unsent` |
 | updatedAt | TS? | |
 | isDeleted | bool | |
+| cancelReason | string | optional. Type inferred, ⚠ verify |
+| cancelledAt | TS? | optional. Type inferred, ⚠ verify |
+| cancelledBy | string | optional. Type inferred, ⚠ verify |
+| editReason | string | optional. Type inferred, ⚠ verify |
+| editedAt | TS? | optional. Type inferred, ⚠ verify |
+| storeId | string | optional |
+| billNumber | string | optional. Type inferred, ⚠ verify |
+| returnOfSaleId | string | optional, set on return bills |
+| serverUpdatedAt | TS | server-set on new and edited docs |
 
 #### SaleItem (embedded)
 
