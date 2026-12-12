@@ -450,6 +450,78 @@ struct StockCountViewModelTests {
         let model = makeModel(items: [])
         #expect(await model.finish() == nil)
     }
+
+    private func makeResumable(locked: Bool, adjustedAt: Date? = nil) -> (StockCountViewModel, StubOrgRepository<StockCountSession>, StockCountSession) {
+        let session = StockCountSession(number: 3, scope: .all,
+                                        lines: [StockCountLine(itemId: "a", itemName: "A", expectedQty: 10, countedQty: 7, adjustedAt: adjustedAt),
+                                                StockCountLine(itemId: "b", itemName: "B", expectedQty: 5)],
+                                        startedBy: "u1", completedAt: locked ? Date() : nil, completedBy: locked ? "u1" : nil, locked: locked)
+        let repo = StubOrgRepository<StockCountSession>([session])
+        let model = StockCountViewModel(inventoryRepository: RecordingInventoryRepository([]), categoryRepository: StubOrgRepository<ItemCategory>(),
+                                        stock: AdjustingStock(), sessions: repo, actorId: "u1")
+        return (model, repo, session)
+    }
+
+    @Test func resumingAPausedCountKeepsItsCountsAndGoesToCounting() async {
+        let (model, repo, session) = makeResumable(locked: false)
+        await model.resume(sessionId: session.id)
+        #expect(model.phase == .counting)
+        #expect(model.session?.id == session.id)
+        #expect(model.countedCount == 1)
+        #expect(model.currentIndex == 0)
+        #expect(repo.documents[session.id]?.locked == false)
+    }
+
+    @Test func resumingAFinishedCountUnlocksAndSavesIt() async {
+        let (model, repo, session) = makeResumable(locked: true)
+        await model.resume(sessionId: session.id)
+        #expect(model.phase == .counting)
+        #expect(model.session?.locked == false)
+        #expect(model.session?.completedAt == nil)
+        #expect(model.session?.completedBy == nil)
+        #expect(repo.documents[session.id]?.locked == false)
+        #expect(repo.documents[session.id]?.completedAt == nil)
+    }
+
+    @Test func resumingAnUnknownSessionSetsAnError() async {
+        let (model, _, _) = makeResumable(locked: false)
+        await model.resume(sessionId: "nope")
+        #expect(model.session == nil)
+        #expect(model.phase == .scope)
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test func editedCountCanBeFinishedAgain() async {
+        let (model, _, session) = makeResumable(locked: true)
+        await model.resume(sessionId: session.id)
+        model.setCount(9, for: "a")
+        #expect(model.session?.lines.first?.countedQty == 9)
+        #expect(await model.finish() == session.id)
+        #expect(model.session?.locked == true)
+    }
+
+    @Test func adjustedLinesCannotBeRecounted() async {
+        let (model, _, session) = makeResumable(locked: true, adjustedAt: Date())
+        await model.resume(sessionId: session.id)
+        model.setCount(1, for: "a")
+        model.setCount(nil, for: "a")
+        #expect(model.session?.lines.first?.countedQty == 7)
+        model.setCount(4, for: "b")
+        #expect(model.session?.lines.last?.countedQty == 4)
+    }
+}
+
+@MainActor
+struct StockCountHistoryViewModelTests {
+    @Test func loadListsNewestFirstAndKeepsPausedCountsUnlocked() async {
+        let old = StockCountSession(number: 1, scope: .all, lines: [], startedAt: Date(timeIntervalSince1970: 100), startedBy: "u1", locked: true)
+        let paused = StockCountSession(number: 2, scope: .all, lines: [], startedAt: Date(timeIntervalSince1970: 200), startedBy: "u1")
+        let deleted = StockCountSession(number: 3, scope: .all, lines: [], startedAt: Date(timeIntervalSince1970: 300), startedBy: "u1", isDeleted: true)
+        let model = StockCountHistoryViewModel(repository: StubOrgRepository<StockCountSession>([old, paused, deleted]))
+        await model.load()
+        #expect(model.sessions.map(\.number) == [2, 1])
+        #expect(model.sessions.first?.locked == false)
+    }
 }
 
 @MainActor
