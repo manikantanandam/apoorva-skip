@@ -22,3 +22,8 @@
 - New More > Sales group: Bills, Sales analytics, Sales reports (routes in `SalesRoute`, `MoreRoute.sales`). Bills list/detail/cancel/edit/receipt and the filters sheet now live in `MoreCoordinatorView`; `BillsCoordinator`, `BillsRoute` and `BillsCoordinatorView` were deleted.
 - `showBill`/`showBills` (Home, Customers) now jump to More > Sales > Bills. Bills is always shown; Sales analytics/reports stay gated by `insights.view` + `viewInsights`.
 - Not yet built or run.
+
+## `insights.enabled` master flag
+- `InsightsConfig.enabled` (default `true`) hides the Insights tab (`HomeTabsCoordinatorView`), Sales analytics/reports and Staff in More (`MoreMenuView`). `view`/`export` still apply on top.
+- Console: `insights` JSON parameter in `apoorva-debug-8f9eb` now includes `"enabled": true` (full template redeployed). Production projects untouched; compiled default applies there.
+- Not yet built or run.
