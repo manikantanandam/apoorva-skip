@@ -166,6 +166,7 @@ public final class AppSession {
     public var taxFlags: TaxConfig { config.taxConfig }
     public var paymentsFlags: PaymentsConfig { config.paymentsConfig }
     public var backupFlags: BackupConfig { config.backupConfig }
+    public var adminFlags: AdminConfig { config.adminConfig }
     public var inAppPurchasesFlags: InAppPurchasesConfig { config.inAppPurchasesConfig }
 
     /// Max discount % this role may give without a manager PIN.

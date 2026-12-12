@@ -81,7 +81,7 @@ public struct MoreMenuView: View {
                 NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
                 Divider()
                 NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
-                if hasOrganization && session.can(.admin) {
+                if hasOrganization && session.adminFlags.enabled && session.can(.admin) {
                     Divider()
                     NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
                 }
