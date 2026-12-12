@@ -63,6 +63,18 @@ jobs:
           key: swiftpm-${{ runner.os }}-v1-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}
           restore-keys: swiftpm-${{ runner.os }}-v1-
 
+      # Build output (compiled SwiftPM products + generated skipstone/Gradle project) for incremental `skip export`.
+      # Separate entries per config: PRs build debug, main/manual build release (#253). A fresh entry per commit,
+      # seeded from the latest one via restore-keys; bump v1 to discard a suspect cache.
+      - name: Cache build output
+        uses: actions/cache@v4
+        with:
+          path: app/.build
+          key: skip-build-${{ runner.os }}-v1-${{ github.event_name == 'pull_request' && 'debug' || 'release' }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            skip-build-${{ runner.os }}-v1-${{ github.event_name == 'pull_request' && 'debug' || 'release' }}-${{ hashFiles('app/Package.resolved', 'libraries/**/Package.resolved') }}-
+            skip-build-${{ runner.os }}-v1-${{ github.event_name == 'pull_request' && 'debug' || 'release' }}-
+
       - name: Install Skip and Android SDK
         run: |
           brew install skiptools/skip/skip
