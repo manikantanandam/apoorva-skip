@@ -149,6 +149,25 @@ pre.mermaid:not(.rendered) { color: transparent; min-height: 120px; background: 
 .tnode.unused, .tleaf.unused { opacity: .55; text-decoration: line-through; }
 .tnode.unused .tdesc, .tleaf.unused .tdesc { text-decoration: none; }
 
+/* schema versions */
+.vtool { position: sticky; top: 64px; z-index: 8; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 6px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); box-shadow: var(--shadow); font-size: 13.5px; }
+.vtool label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.vtool select { padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font: 500 13px Inter, sans-serif; }
+.vtool select:disabled { opacity: .45; }
+.vtool .arrow { margin: 0 8px; color: var(--muted); }
+.vsum { margin-left: auto; color: var(--muted); }
+.vbadge { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 99px; font: 700 11px var(--mono); color: var(--info); background: var(--info-bg); white-space: nowrap; }
+.vbadge.add { color: var(--good); background: var(--good-bg); }
+.vbadge.rm { color: var(--bad); background: var(--bad-bg); }
+.vhide { display: none !important; }
+tr.added td, .tleaf.added, .tnode.added > summary { background: var(--good-bg); }
+tr.removed td, .tleaf.removed, .tnode.removed > summary { background: var(--bad-bg); }
+tr.removed td, .tleaf.removed .tn, .tnode.removed > summary .tn { text-decoration: line-through; }
+.ln { display: block; }
+.ln.added { background: var(--good-bg); } .ln.removed { background: var(--bad-bg); text-decoration: line-through; }
+.jm { display: inline-block; width: 1.4em; font-weight: 700; }
+.ln.added .jm { color: var(--good); } .ln.removed .jm { color: var(--bad); }
+
 /* callouts */
 .callout { margin: 1.2rem 0; padding: 12px 16px 12px 16px; border-radius: 12px; border: 1px solid var(--border); border-left-width: 4px; background: var(--bg-soft); color: var(--fg); }
 .callout > :first-child { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }

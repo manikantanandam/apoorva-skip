@@ -33,7 +33,7 @@ enum FeatureFlags {
     static let backup = FeatureFlag<BackupConfig>(key: FeatureFlagKey.backup.rawValue, title: "Backup", kind: .object)
     static let admin = FeatureFlag<AdminConfig>(key: FeatureFlagKey.admin.rawValue, title: "Admin", kind: .object)
     static let customer = FeatureFlag<CustomerConfig>(key: FeatureFlagKey.customer.rawValue, title: "Customer", kind: .object)
-    static let cashflow = FeatureFlag<CashflowConfig>(key: FeatureFlagKey.cashflow.rawValue, title: "Cashflow", kind: .object)
+    static let cashflow =FeatureFlag<CashflowConfig>(key: FeatureFlagKey.cashflow.rawValue, title: "Cashflow", kind: .object)
     static let invitations = FeatureFlag<InvitationsConfig>(key: FeatureFlagKey.invitations.rawValue, title: "Invitations", kind: .object)
     static let help = FeatureFlag<HelpConfig>(key: FeatureFlagKey.help.rawValue, title: "Help", kind: .object)
     static let design = FeatureFlag<DesignConfig>(key: FeatureFlagKey.design.rawValue, title: "Design", kind: .object)
