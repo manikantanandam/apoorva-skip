@@ -61,9 +61,9 @@ public struct HomeView: View {
                 SectionHeader(title: "Quick actions")
                 FlowLayout {
                     ManiChip("Collect due", icon: .cashIn) { onAction(.collectDue) }
-                    ManiChip("Cash entry", icon: .wallet) { onAction(.cashEntry) }
+                    if session.cashflowFlags.enabled { ManiChip("Cash entry", icon: .wallet) { onAction(.cashEntry) } }
                     if session.can(.editInventory) { ManiChip("Add item", icon: .plus) { onAction(.addItem) } }
-                    if session.can(.dayClose) { ManiChip("Day close", icon: .lock) { onAction(.dayClose) } }
+                    if session.cashflowFlags.enabled && session.can(.dayClose) { ManiChip("Day close", icon: .lock) { onAction(.dayClose) } }
                 }
                 verticalSection
                 SectionHeader(title: "Recent bills", actionTitle: "See all") { onAction(.seeAllBills) }

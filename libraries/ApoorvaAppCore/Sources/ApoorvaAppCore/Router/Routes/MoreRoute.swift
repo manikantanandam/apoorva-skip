@@ -45,6 +45,7 @@ enum InventoryRoute: Hashable {
     case categories
     case bulkImport
     case stockCount
+    case stockCountResume(sessionId: String)
     case stockCountHistory
     case stockCountReport(sessionId: String)
     case initialStock
@@ -60,6 +61,7 @@ enum MoneyRoute: Hashable {
     case expenses
     case expenseAdd(expenseId: String?)
     case dailySummary
+    case cashflowAnalytics
 }
 
 enum SalesRoute: Hashable {

@@ -70,6 +70,24 @@ public final class StockCountViewModel {
         try? await sessions.save(session)
     }
 
+    /// Continues a paused count, or reopens a finished one for editing. Counts are saved as they're entered, so nothing else is needed to pause.
+    public func resume(sessionId: String) async {
+        guard var loaded = try? await sessions.get(id: sessionId) else {
+            errorMessage = "Couldn't open this stock count."
+            return
+        }
+        if loaded.locked {
+            loaded.locked = false
+            loaded.completedAt = nil
+            loaded.completedBy = nil
+            loaded.updatedAt = Date()
+            try? await sessions.save(loaded)
+        }
+        session = loaded
+        currentIndex = 0
+        phase = .counting
+    }
+
     public var visibleLines: [StockCountLine] {
         guard let session else { return [] }
         let query = searchText.trimmingCharacters(in: .whitespaces).lowercased()
@@ -79,7 +97,8 @@ public final class StockCountViewModel {
 
     /// nil clears the count, so an item stays "not counted" until the user enters a number.
     public func setCount(_ qty: Int?, for itemId: String) {
-        guard var session, let index = session.lines.firstIndex(where: { $0.itemId == itemId }) else { return }
+        guard var session, let index = session.lines.firstIndex(where: { $0.itemId == itemId }),
+              !session.lines[index].isAdjusted else { return }  // Already applied to stock; its count is final.
         session.lines[index].countedQty = qty.map { max(0, $0) }
         self.session = session
         Task { try? await sessions.save(session) }

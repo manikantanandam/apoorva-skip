@@ -168,6 +168,10 @@ public final class AppSession {
     public var backupFlags: BackupConfig { config.backupConfig }
     public var adminFlags: AdminConfig { config.adminConfig }
     public var customerFlags: CustomerConfig { config.customerConfig }
+    public var cashflowFlags: CashflowConfig { config.cashflowConfig }
+    public var invitationsFlags: InvitationsConfig { config.invitationsConfig }
+    public var helpFlags: HelpConfig { config.helpConfig }
+    public var designFlags: DesignConfig { config.designConfig }
     public var inAppPurchasesFlags: InAppPurchasesConfig { config.inAppPurchasesConfig }
 
     /// Max discount % this role may give without a manager PIN.

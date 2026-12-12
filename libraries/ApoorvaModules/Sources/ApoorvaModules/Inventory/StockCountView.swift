@@ -15,10 +15,15 @@ public struct StockCountView: View {
     @State var selectedCategoryId: String?
     @State var scopeSearchText = ""
     @State var heroText = ""
+    private let resumeSessionId: String?
     private let onFinished: (String) -> Void
+    private let onPause: () -> Void
 
-    public init(viewModel: StockCountViewModel, onFinished: @escaping (String) -> Void) {
+    public init(viewModel: StockCountViewModel, resumeSessionId: String? = nil, onPause: @escaping () -> Void = {},
+                onFinished: @escaping (String) -> Void) {
         self.viewModel = viewModel
+        self.resumeSessionId = resumeSessionId
+        self.onPause = onPause
         self.onFinished = onFinished
     }
 
@@ -32,7 +37,10 @@ public struct StockCountView: View {
         }
         .navigationTitle("Stock count")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await viewModel.loadCategories() }
+        .task {
+            await viewModel.loadCategories()
+            if let resumeSessionId, viewModel.session == nil { await viewModel.resume(sessionId: resumeSessionId) }
+        }
         .onChange(of: viewModel.currentIndex) { _, _ in resetHeroText() }
         .onChange(of: viewModel.phase) { _, phase in if phase == .counting { resetHeroText() } }
     }
@@ -81,7 +89,13 @@ public struct StockCountView: View {
             case .hero: heroEntry
             }
         } bottom: {
-            ManiButton("Review", isEnabled: viewModel.countedCount > 0) { viewModel.proceedToReview() }
+            VStack(spacing: ManiSpacing.sm) {
+                ManiButton("Review", isEnabled: viewModel.countedCount > 0) { viewModel.proceedToReview() }
+                ManiButton("Save & pause", kind: .outline) {
+                    commitHero()
+                    onPause()
+                }
+            }
         }
     }
 
@@ -95,13 +109,15 @@ public struct StockCountView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(line.itemName).font(theme.typography.body.weight(.medium))
-                            Text("System: \(line.expectedQty)").font(theme.typography.secondary).foregroundStyle(theme.base.textSecondary)
+                            Text(line.isAdjusted ? "System: \(line.expectedQty) · Adjusted" : "System: \(line.expectedQty)")
+                                .font(theme.typography.secondary).foregroundStyle(theme.base.textSecondary)
                         }
                         Spacer()
                         ManiInputField(label: "", text: Binding(get: { line.countedQty.map { String($0) } ?? "" },
                                                                  set: { viewModel.setCount(Int($0.filter(\.isNumber).prefix(6)), for: line.itemId) }),
                                        placeholder: "Count", keyboard: .number)
                             .frame(width: 110)
+                            .disabled(line.isAdjusted)
                     }
                 }
             }
@@ -165,10 +181,12 @@ public struct StockCountView: View {
 public struct StockCountReportView: View {
     @Bindable var viewModel: StockCountReportViewModel
     private let canAdjust: Bool
+    private let onEdit: (String) -> Void
 
-    public init(viewModel: StockCountReportViewModel, canAdjust: Bool = true) {
+    public init(viewModel: StockCountReportViewModel, canAdjust: Bool = true, onEdit: @escaping (String) -> Void = { _ in }) {
         self.viewModel = viewModel
         self.canAdjust = canAdjust
+        self.onEdit = onEdit
     }
 
     public var body: some View {
@@ -201,9 +219,14 @@ public struct StockCountReportView: View {
                 if let error = viewModel.errorMessage { ManiNote(error, kind: .error) }
             }
         } bottom: {
-            if canAdjust, let session = viewModel.session, session.locked, !session.pendingAdjustments.isEmpty {
-                ManiButton("Adjust all (\(session.pendingAdjustments.count))", isLoading: viewModel.isSaving) {
-                    Task { await viewModel.adjustAll() }
+            if let session = viewModel.session, session.locked {
+                VStack(spacing: ManiSpacing.sm) {
+                    if canAdjust, !session.pendingAdjustments.isEmpty {
+                        ManiButton("Adjust all (\(session.pendingAdjustments.count))", isLoading: viewModel.isSaving) {
+                            Task { await viewModel.adjustAll() }
+                        }
+                    }
+                    ManiButton("Edit count", kind: .outline) { onEdit(session.id) }
                 }
             }
         }
@@ -215,9 +238,9 @@ public struct StockCountReportView: View {
 
 public struct StockCountHistoryView: View {
     @Bindable var viewModel: StockCountHistoryViewModel
-    private let onSelect: (String) -> Void
+    private let onSelect: (String, Bool) -> Void  // session id, whether it's finished
 
-    public init(viewModel: StockCountHistoryViewModel, onSelect: @escaping (String) -> Void = { _ in }) {
+    public init(viewModel: StockCountHistoryViewModel, onSelect: @escaping (String, Bool) -> Void = { _, _ in }) {
         self.viewModel = viewModel
         self.onSelect = onSelect
     }
@@ -232,9 +255,9 @@ public struct StockCountHistoryView: View {
                         ManiListRow(title: "Count #\(session.number) · \(session.scope.title)",
                                     subtitle: session.startedAt.formatted(date: .abbreviated, time: .shortened),
                                     value: "\(session.variance.count) mismatched",
-                                    status: session.locked ? ("Done", .success) : ("In progress", .warning))
+                                    status: session.locked ? ("Done", .success) : ("Paused · tap to continue", .warning))
                             .contentShape(Rectangle())
-                            .onTapGesture { onSelect(session.id) }
+                            .onTapGesture { onSelect(session.id, session.locked) }
                     }
                 }
             }

@@ -64,6 +64,7 @@ struct MoreCoordinatorView: View {
         case .suppliers: coordinator.push(.stock(.suppliers))
         case .reorder: coordinator.push(.stock(.reorder))
         case .cashflow: coordinator.push(.money(.cashflowDay(date: Date())))
+        case .cashflowAnalytics: coordinator.push(.money(.cashflowAnalytics))
         case .expenses: coordinator.push(.money(.expenses))
         case .summary: coordinator.push(.money(.dailySummary))
         case .bills: coordinator.push(.sales(.bills))
@@ -286,19 +287,27 @@ struct MoreCoordinatorView: View {
             }
         case .stockCount:
             Retained(container.modulesContainer.makeStockCountViewModel(actorId: session.actorId)) { viewModel in
-                StockCountView(viewModel: viewModel) { sessionId in
+                StockCountView(viewModel: viewModel, onPause: { coordinator.pop() }) { sessionId in
+                    coordinator.path = [.stock(.inventory(.list)), .stock(.inventory(.stockCountReport(sessionId: sessionId)))]
+                }
+            }
+        case .stockCountResume(let sessionId):
+            Retained(container.modulesContainer.makeStockCountViewModel(actorId: session.actorId)) { viewModel in
+                StockCountView(viewModel: viewModel, resumeSessionId: sessionId, onPause: { coordinator.pop() }) { sessionId in
                     coordinator.path = [.stock(.inventory(.list)), .stock(.inventory(.stockCountReport(sessionId: sessionId)))]
                 }
             }
         case .stockCountHistory:
             Retained(container.modulesContainer.makeStockCountHistoryViewModel()) { viewModel in
-                StockCountHistoryView(viewModel: viewModel) { sessionId in
-                    coordinator.push(.stock(.inventory(.stockCountReport(sessionId: sessionId))))
+                StockCountHistoryView(viewModel: viewModel) { sessionId, isFinished in
+                    coordinator.push(.stock(.inventory(isFinished ? .stockCountReport(sessionId: sessionId) : .stockCountResume(sessionId: sessionId))))
                 }
             }
         case .stockCountReport(let sessionId):
             Retained(container.modulesContainer.makeStockCountReportViewModel(sessionId: sessionId, actorId: session.actorId)) { viewModel in
-                StockCountReportView(viewModel: viewModel)
+                StockCountReportView(viewModel: viewModel) { sessionId in
+                    coordinator.push(.stock(.inventory(.stockCountResume(sessionId: sessionId))))
+                }
             }
         case .initialStock:
             InitialStockView(viewModel: container.modulesContainer.makeInitialStockViewModel(),
@@ -392,6 +401,10 @@ struct MoreCoordinatorView: View {
         case .dailySummary:
             Retained(container.modulesContainer.makeDailySummaryViewModel(session: session)) { viewModel in
                 DailySummaryView(viewModel: viewModel)
+            }
+        case .cashflowAnalytics:
+            Retained(container.modulesContainer.makeCashflowAnalyticsViewModel()) { viewModel in
+                CashflowAnalyticsView(viewModel: viewModel)
             }
         }
     }

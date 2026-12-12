@@ -28,8 +28,10 @@ public struct SettingsHubView: View {
             SectionHeader(title: "You")
             RowsCard {
                 NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
-                Divider()
-                NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
+                if session.designFlags.enabled {
+                    Divider()
+                    NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
+                }
                 Divider()
                 if session.languageFlags.enabled {
                     Divider()

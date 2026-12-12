@@ -63,6 +63,10 @@ Rules:
 | `notifications.enabled` | bool | off | Shows the Home bell icon and allows the Notifications route |
 | `admin.enabled` | bool | on | Gates the Admin row in More |
 | `customer.enabled` | bool | on | Gates the Customers tab |
+| `cashflow.enabled` | bool | on | Gates the Cashflow chip in More and the Home "Cash entry"/"Day close" quick actions |
+| `invitations.enabled` | bool | on | Gates the Invitations row in More |
+| `help.enabled` | bool | on | Gates the Help & feedback row in More |
+| `design.enabled` | bool | on | Gates the Appearance row in More and Settings |
 | `signed_in_devices` / `language` / `sign_in_methods` / `receipts` / `tax` / `payments` / `backup` / `in_app_purchases` `.enabled` | bool | off | Each gates its Settings hub row (`in_app_purchases` gates Plan) |
 | `staff.attendance` | bool | on | Plan Pro (needs staff accounts) |
 | `offers.messages` | bool | on | Owner/manager only |
