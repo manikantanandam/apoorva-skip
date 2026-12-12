@@ -10,7 +10,7 @@ import Foundation
 /// it's consumed.
 enum FeatureFlagKey: String {
     case auth, billing, printing, inventory, insights, staff, offers, summary, plan, kill, orders, suppliers, expenses, notifications
-    case language, receipts, tax, payments, backup, admin, customer
+    case language, receipts, tax, payments, backup, admin, customer, cashflow, invitations, help, design
     case signedInDevices = "signed_in_devices"
     case signInMethods = "sign_in_methods"
     case inAppPurchases = "in_app_purchases"

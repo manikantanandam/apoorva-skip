@@ -74,6 +74,10 @@ public final class FeatureFlagProvider {
         backup: BackupConfig = .defaultValue,
         admin: AdminConfig = .defaultValue,
         customer: CustomerConfig = .defaultValue,
+        cashflow: CashflowConfig = .defaultValue,
+        invitations: InvitationsConfig = .defaultValue,
+        help: HelpConfig = .defaultValue,
+        design: DesignConfig = .defaultValue,
         inAppPurchases: InAppPurchasesConfig = .defaultValue,
         minAppVersion: String = FeatureFlagProvider.defaultMinAppVersion,
         syncIntervalSec: Double = FeatureFlagProvider.defaultSyncIntervalSec
@@ -103,6 +107,10 @@ public final class FeatureFlagProvider {
             FeatureFlags.backup.key: .json(encoded(backup)),
             FeatureFlags.admin.key: .json(encoded(admin)),
             FeatureFlags.customer.key: .json(encoded(customer)),
+            FeatureFlags.cashflow.key: .json(encoded(cashflow)),
+            FeatureFlags.invitations.key: .json(encoded(invitations)),
+            FeatureFlags.help.key: .json(encoded(help)),
+            FeatureFlags.design.key: .json(encoded(design)),
             FeatureFlags.inAppPurchases.key: .json(encoded(inAppPurchases)),
             FeatureFlags.minAppVersion.key: .string(minAppVersion),
             FeatureFlags.syncIntervalSec.key: .number(syncIntervalSec)
@@ -143,6 +151,10 @@ public final class FeatureFlagProvider {
     public var backupConfig: BackupConfig { manager.object(FeatureFlags.backup) }
     public var adminConfig: AdminConfig { manager.object(FeatureFlags.admin) }
     public var customerConfig: CustomerConfig { manager.object(FeatureFlags.customer) }
+    public var cashflowConfig: CashflowConfig { manager.object(FeatureFlags.cashflow) }
+    public var invitationsConfig: InvitationsConfig { manager.object(FeatureFlags.invitations) }
+    public var helpConfig: HelpConfig { manager.object(FeatureFlags.help) }
+    public var designConfig: DesignConfig { manager.object(FeatureFlags.design) }
     public var inAppPurchasesConfig: InAppPurchasesConfig { manager.object(FeatureFlags.inAppPurchases) }
 
     public var minAppVersion: String { manager.minAppVersion }

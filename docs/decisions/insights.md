@@ -27,3 +27,10 @@
 - `InsightsConfig.enabled` (default `true`) hides the Insights tab (`HomeTabsCoordinatorView`), Sales analytics/reports and Staff in More (`MoreMenuView`). `view`/`export` still apply on top.
 - Console: `insights` JSON parameter in `apoorva-debug-8f9eb` now includes `"enabled": true` (full template redeployed). Production projects untouched; compiled default applies there.
 - Not yet built or run.
+
+## Cashflow analytics (standalone)
+- More > Money > Cashflow analytics (`MoneyRoute.cashflowAnalytics`), shown with the Cashflow row under `cashflow.enabled`. `CashflowAnalyticsView`/`CashflowAnalyticsViewModel` in `Money/`, loaded from `CashflowTransactionRepositoryProtocol.getCashflowTransactions()` and filtered in memory.
+- Ranges: 30 days (daily), 3 months (weekly), 6/12 months (monthly), each compared with the equal-length range before it. Deleted entries and internal transfers are excluded.
+- Shows cash in/out/net KPIs with % change, cumulative net line, in and out lines, cash vs UPI split, and category and sub-category breakdowns for both directions.
+- Momentum (accelerating / slowing / steady) = average of the recent half of buckets vs the earlier half, ±10% threshold. Applied to in, out, net and every category row. Note rising cash out reads as "accelerating", not good or bad.
+- Not yet built or run; no tests yet.

@@ -64,6 +64,7 @@ struct MoreCoordinatorView: View {
         case .suppliers: coordinator.push(.stock(.suppliers))
         case .reorder: coordinator.push(.stock(.reorder))
         case .cashflow: coordinator.push(.money(.cashflowDay(date: Date())))
+        case .cashflowAnalytics: coordinator.push(.money(.cashflowAnalytics))
         case .expenses: coordinator.push(.money(.expenses))
         case .summary: coordinator.push(.money(.dailySummary))
         case .bills: coordinator.push(.sales(.bills))
@@ -400,6 +401,10 @@ struct MoreCoordinatorView: View {
         case .dailySummary:
             Retained(container.modulesContainer.makeDailySummaryViewModel(session: session)) { viewModel in
                 DailySummaryView(viewModel: viewModel)
+            }
+        case .cashflowAnalytics:
+            Retained(container.modulesContainer.makeCashflowAnalyticsViewModel()) { viewModel in
+                CashflowAnalyticsView(viewModel: viewModel)
             }
         }
     }

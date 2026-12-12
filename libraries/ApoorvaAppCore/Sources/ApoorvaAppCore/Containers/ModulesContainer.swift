@@ -354,6 +354,10 @@ public class ModulesContainer {
                           taxIsOn: session.settings.tax.mode != .off)
     }
 
+    public func makeCashflowAnalyticsViewModel() -> CashflowAnalyticsViewModel {
+        CashflowAnalyticsViewModel(repository: repositoryContainer.cashflowRepository)
+    }
+
     public func makeSalesAnalyticsViewModel() -> SalesAnalyticsViewModel {
         SalesAnalyticsViewModel(saleRepository: repositoryContainer.saleRepository, memberRepository: repositoryContainer.memberRepository)
     }

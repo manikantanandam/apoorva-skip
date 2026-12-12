@@ -12,7 +12,7 @@ public enum MoreMenuItem: Hashable, Sendable {
     case orders, heldBills, warranty
     case inventory, suppliers, reorder
     case bills, salesAnalytics, salesReports
-    case cashflow, expenses, summary
+    case cashflow, cashflowAnalytics, expenses, summary
     case staff, attendance, salary
     case account, appearance, admin, console, help, developer
 }
@@ -70,7 +70,7 @@ public struct MoreMenuView: View {
             }
 
             RowsCard {
-                if let invitations {
+                if session.invitationsFlags.enabled, let invitations {
                     NavRow(icon: .people,
                            title: invitations.count > 0 ? "Invitations (\(invitations.count))" : "Invitations",
                            subtitle: invitations.count > 0 ? "Shops that invited you to join" : "No pending invitations") {
@@ -79,8 +79,10 @@ public struct MoreMenuView: View {
                     Divider()
                 }
                 NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
-                Divider()
-                NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
+                if session.designFlags.enabled {
+                    Divider()
+                    NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
+                }
                 if hasOrganization && session.adminFlags.enabled && session.can(.admin) {
                     Divider()
                     NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
@@ -89,8 +91,10 @@ public struct MoreMenuView: View {
                     Divider()
                     NavRow(icon: .globe, title: "Apoorva Console", subtitle: "Organisations, flags, support") { onSelect(.console) }
                 }
-                Divider()
-                NavRow(icon: .help, title: "Help & feedback", subtitle: "Guides, WhatsApp support") { onSelect(.help) }
+                if session.helpFlags.enabled {
+                    Divider()
+                    NavRow(icon: .help, title: "Help & feedback", subtitle: "Guides, WhatsApp support") { onSelect(.help) }
+                }
                 if showsDeveloper {
                     Divider()
                     NavRow(icon: .key, title: "Developer", subtitle: "Environment, flags, logs") { onSelect(.developer) }
@@ -123,7 +127,11 @@ public struct MoreMenuView: View {
     }
 
     private var moneyItems: [Item] {
-        var items: [Item] = [(.cashflow, "Cashflow", nil)]
+        var items: [Item] = []
+        if session.cashflowFlags.enabled {
+            items.append((.cashflow, "Cashflow", nil))
+            items.append((.cashflowAnalytics, "Cashflow analytics", nil))
+        }
         if session.expensesFlags.enabled && session.can(.expenses) { items.append((.expenses, "Expenses", nil)) }
         items.append((.summary, "Summary", nil))
         return items
