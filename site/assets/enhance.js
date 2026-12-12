@@ -84,7 +84,25 @@
 
   // tables: wrap, pills, chips, filter, sort
   const sev = (s) => ({ low: "low", medium: "med", med: "med", high: "high", critical: "high" }[s.toLowerCase()]);
+  // Document models: parse "Field | Type | Notes" tables into a registry so embedded
+  // models (e.g. [SaleItem]) can be expanded inline in the JSON and tree views.
+  const models = new Map();
+  const modelName = (h) => { const t = h.textContent.replace(/^#/, "").trim(); const m = t.match(/\(([A-Z]\w+)/); return m ? m[1] : t.split(/\s/)[0]; };
+  const headingOf = (node) => { let h = node.previousElementSibling; while (h && !/^H[1-4]$/.test(h.tagName)) h = h.previousElementSibling; return h; };
+  const parseFields = (rows) => rows.flatMap((r) => {
+    const keys = r.cells[0].textContent.split(",").map((k) => k.trim()).filter(Boolean);
+    const types = r.cells[1].textContent.split(",").map((k) => k.trim());
+    const note = r.cells[2] ? r.cells[2].textContent.trim() : "";
+    return keys.map((k, i) => ({ key: k, type: (types.length === keys.length ? types[i] : r.cells[1].textContent.trim()), note: i === keys.length - 1 ? note : "" }));
+  });
+  const embedded = (type) => { const m = type.match(/[A-Z]\w+/g); return m && m.find((n) => models.has(n)); };
+
   const tables = $$("table");
+  tables.forEach((t) => { // register document models before any view is built
+    if (!/^field\s*type/i.test($$("th", t).map((h) => h.textContent.trim()).join(" "))) return;
+    const h = headingOf(t);
+    if (h) models.set(modelName(h), parseFields($$("tbody tr", t)));
+  });
   tables.forEach((t) => {
     const heads = $$("th", t).map((h) => h.textContent.trim().toLowerCase());
     const wrap = el("div", "tbl-wrap"), scroll = el("div", "tbl-scroll");
@@ -144,11 +162,96 @@
       wrap.before(tl); wrap.replaceWith(d); d.append(wrap);
     }
 
+    // Firestore collections → tree view; document field tables → JSON view
+    if (heads[0] === "path" && heads.length >= 3) buildViews(wrap, rows, "tree");
+    if (heads[0] === "field" && heads.includes("type")) buildViews(wrap, rows, "fields");
+
     // designs index → screenshot gallery
     if (heads[0] === "#" && heads.includes("screen") && path.includes("/designs")) buildGallery(wrap, t, rows);
     // docs index → cards
     if (heads[0] === "#" && heads[1] === "doc") buildDocCards(wrap, rows);
   });
+
+  // captioned bar with a view switch: collections tree, or Tree / JSON / Table for a document model
+  function buildViews(wrap, rows, kind) {
+    const isTree = kind === "tree", h = headingOf(wrap);
+    const title = h ? h.textContent.replace(/^#/, "").trim() : "";
+    const bar = el("div", "viewbar", `<div><span class="vb-kind ${kind}">${isTree ? "Collection list" : "Document model"}</span><b>${esc(isTree ? "All Firestore collections" : title)}</b><small>${rows.length} ${isTree ? "paths" : "fields"}</small></div>`);
+    const view = el("div", "view"), sw = el("div", "seg");
+    const modes = isTree ? ["🌳 Tree", "▦ Table"] : ["🌳 Tree", "{ } JSON", "▦ Table"];
+    const btns = modes.map((m) => el("button", "", m));
+    sw.append(...btns); bar.append(sw);
+    const tools = el("div", "seg"), ex = el("button", "", "Expand all"), co = el("button", "", "Collapse all");
+    ex.onclick = () => $$("details", view).forEach((d) => (d.open = true)); co.onclick = () => $$("details", view).forEach((d) => (d.open = false));
+    tools.append(ex, co); bar.append(tools);
+    wrap.before(bar, view);
+    const fields = isTree ? null : parseFields(rows);
+    const show = (i) => {
+      const m = modes[i];
+      btns.forEach((x, j) => x.classList.toggle("on", j === i));
+      wrap.hidden = !m.includes("Table"); view.hidden = !wrap.hidden; tools.hidden = !m.includes("Tree");
+      view.replaceChildren(m.includes("Tree") ? (isTree ? treeView(rows) : fieldTree(fields, 0)) : m.includes("JSON") ? jsonView(fields) : el("span"));
+    };
+    btns.forEach((x, i) => (x.onclick = () => show(i)));
+    show(isTree ? 0 : 1); // models open as JSON, collections as a tree
+  }
+
+  function jsonView(fields) {
+    const pre = el("pre", "json");
+    const body = (fs, ind) => fs.map((f) => {
+      const sub = embedded(f.type), pad = "  ".repeat(ind);
+      const note = f.note ? ` <span class="jc">// ${esc(f.note)}</span>` : "";
+      if (sub) {
+        const arr = /^\[|\[\]/.test(f.type), inner = body(models.get(sub), ind + (arr ? 2 : 1));
+        const o = arr ? "[ {" : "{", c = arr ? "} ]" : "}", ip = "  ".repeat(ind + (arr ? 1 : 0));
+        return `${pad}<span class="jk">"${esc(f.key)}"</span>: ${o} <span class="jt">${esc(f.type)}</span>${note}\n${inner}\n${ip}${c},`;
+      }
+      return `${pad}<span class="jk">"${esc(f.key)}"</span>: <span class="jt">${esc(f.type)}</span>,${note}`;
+    }).join("\n");
+    pre.innerHTML = "{\n" + body(fields, 1) + "\n}";
+    return pre;
+  }
+
+  function fieldTree(fields, depth) {
+    const box = el("div", depth ? "tkids" : "tree");
+    fields.forEach((f) => {
+      const sub = embedded(f.type);
+      const label = `<span class="tn doc"><code>${esc(f.key)}</code></span><span class="tid">${esc(f.type)}</span>`;
+      if (!sub || depth > 3) { box.append(el("div", "tleaf", label + (f.note ? `<span class="tnote">${esc(f.note)}</span>` : ""))); return; }
+      const d = el("details", "tnode", `<summary>${label}${f.note ? `<span class="tnote">${esc(f.note)}</span>` : ""}</summary>`);
+      d.open = depth < 1; d.append(fieldTree(models.get(sub), depth + 1)); box.append(d);
+    });
+    return box;
+  }
+
+  function treeView(rows) {
+    const rootNode = { kids: new Map() };
+    rows.forEach((r) => {
+      const unused = !!r.cells[0].querySelector("del");
+      const segs = r.cells[0].textContent.trim().split("/");
+      let n = rootNode;
+      segs.forEach((s, i) => {
+        if (!n.kids.has(s)) n.kids.set(s, { name: s, coll: i % 2 === 0, kids: new Map() });
+        n = n.kids.get(s);
+      });
+      n.id = r.cells[1].innerHTML; n.desc = r.cells[2].innerHTML; n.unused = unused; n.path = segs.join("/");
+    });
+    const render = (n, depth) => {
+      const label = `<span class="tn ${n.coll ? "coll" : "doc"}">${n.coll ? "📁" : "📄"} <code>${esc(n.name)}</code></span>` +
+        (n.id ? `<span class="tid">${n.id}</span>` : "");
+      const info = n.desc ? `<div class="tdesc">${n.desc}</div>` : "";
+      if (!n.kids.size) { const d = el("div", "tleaf" + (n.unused ? " unused" : ""), label + info); return d; }
+      const d = el("details", "tnode" + (n.unused ? " unused" : ""), `<summary>${label}</summary>${info}`);
+      d.open = depth < 2;
+      const kids = el("div", "tkids");
+      n.kids.forEach((k) => kids.append(render(k, depth + 1)));
+      d.append(kids);
+      return d;
+    };
+    const box = el("div", "tree");
+    rootNode.kids.forEach((k) => box.append(render(k, 0)));
+    return box;
+  }
 
   function buildDocCards(wrap, rows) {
     const icons = ["🧭", "📋", "🏗️", "🎨", "🚩", "📈", "🚀", "🔐", "🗺️", "🏢", "🎯", "🗄️"];

@@ -25,7 +25,6 @@ Baseline of the **live** Firestore structure as read by this app. Derived from c
 | `organizations/{orgId}/customerLedger/{id}` | UUID string | `OrgCollectionService<CustomerLedgerEntry>` (new; signed dues entries: sale, payment, opening, advance, reversal) |
 | `organizations/{orgId}/stockMovements/{id}` | UUID string | `OrgCollectionService<StockMovement>` (new; signed stock deltas with a reason) |
 | `organizations/{orgId}/auditEvents/{id}` | UUID string | `OrgCollectionService<AuditEvent>` (new; append-only by convention — not enforced until rules exist) |
-
 | `organizations/{orgId}/settings/org` | fixed id `org` | `OrgSettings`: profile (shop name, vertical, bill prefix, setup progress), tax, receipt, payments, theme (accent, Clean/Bold, font, lock), flags (org/store/role), permission matrix, plan. **Missing on legacy orgs** — the app treats that as "already set up" with defaults |
 | `organizations/{orgId}/stores/{id}` | UUID string (`default` for the implicit single store) | `Store`: name, vertical, address, prefix, accent |
 | ~~`organizations/{orgId}/members/{uid}`~~ | **Not used.** Members are read from `users` (`assignedOrgIds` contains the org) by `UsersMemberRepository`. Per-org role (owner/manager/cashier/accountant), store access, phone, salary and active flag live in the optional additive map `users/{uid}.orgMembership.{orgId}` (`OrgMembership`). Without an entry the role is derived from legacy `users.role`, which is never rewritten; empty store access means all stores |
@@ -59,6 +58,7 @@ Accounts are **embedded** in the org document (no subcollection). `InternalTrans
 Type column: TS = Firestore Timestamp, num = number.
 
 ### users/{uid} (`AppUser`)
+
 | Field | Type | Notes |
 |---|---|---|
 | id | string | falls back to random UUID if missing |
@@ -71,33 +71,146 @@ Type column: TS = Firestore Timestamp, num = number.
 | updatedTimestamp | num (epoch s) | written by app |
 | isDeleted | bool | |
 
-`OrganizationSnapshot`: `orgId`, `name`, `accentColor` (default `#FF5733`).
+#### OrganizationSnapshot (embedded)
+
+| Field | Type | Notes |
+|---|---|---|
+| orgId | string | |
+| name | string | |
+| accentColor | string | default `#FF5733` |
 
 ### organizations/{orgId} (`Organization`)
-`id` string · `name` string (required) · `status` string (`Active`) · `createdAt` TS (required) · `minVersion` (`1.0.0`) · `currentTheme` (`Default`) · `accentColor` (`#FF5733`) · `accounts` [Account] · `establishedAtInMs` num · `updatedAt` TS · `isDeleted` bool.
 
-`Account` (embedded): `id` string, `name`, `type` (`cash`|`bank`|`upi`), `currentBalance` num, `updatedAt` TS, `isDeleted` bool.
+| Field | Type | Notes |
+|---|---|---|
+| id | string | |
+| name | string | required |
+| status | string | default `Active` |
+| createdAt | TS | required |
+| minVersion | string | default `1.0.0` |
+| currentTheme | string | default `Default` |
+| accentColor | string | default `#FF5733` |
+| accounts | [Account] | embedded, no subcollection |
+| establishedAtInMs | num | |
+| updatedAt | TS | |
+| isDeleted | bool | |
+
+#### Account (embedded)
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | |
+| name | string | |
+| type | string | `cash`, `bank`, `upi` |
+| currentBalance | num | |
+| updatedAt | TS | |
+| isDeleted | bool | |
 
 ### inventory (`InventoryItem`, aliased `Category`)
-`id`, `name` (default `Unknown Category`), `currentStock` int, `billMachineNumber` int, `lastSoldDate` TS?, `isHotkey` bool, `updatedAt` TS?, `isDeleted` bool. Decoded with `try?`: a date stored as a string silently becomes nil.
+
+Decoded with `try?`: a date stored as a string silently becomes nil.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | |
+| name | string | default `Unknown Category` |
+| currentStock | int | |
+| billMachineNumber | int | |
+| lastSoldDate | TS? | |
+| isHotkey | bool | |
+| updatedAt | TS? | |
+| isDeleted | bool | |
 
 ### customers (`Customer`)
-Keys: `name`, `phone`, `createdAt`, `lastPurchaseDate`, `totalSales` int, `totalAmountSpent` num, `updatedAt`, `isDeleted`. No `id` key. Dates decode from Timestamp into epoch-seconds in the model; Encodable is **not** symmetric.
+
+No `id` key. Dates decode from Timestamp into epoch-seconds in the model; Encodable is **not** symmetric.
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | |
+| phone | string | doc ID is the phone number |
+| createdAt | TS | |
+| lastPurchaseDate | TS | |
+| totalSales | int | |
+| totalAmountSpent | num | |
+| updatedAt | TS | |
+| isDeleted | bool | |
 
 ### sales (`Sale`)
-`staffId` (`Unknown`), `customerPhone`, `customerName` (`Walk-in`), `items` [SaleItem], `subtotal`, `overallDiscountPercent`, `overallDiscountAmount`, `roundOff`, `netPayable` (num), `payments` map PaymentMode→num, `timestamp` TS, `source` (`Unknown`), `status` (`Completed`), `whatsappStatus` (`unsent`), `updatedAt` TS?, `isDeleted`.
 
-`SaleItem`: `cat_id` (→ categoryId), `categoryName`, `qty`, `stickerPrice`, `finalPrice`, `discountType` (`percentage`|`amount`|`finalPrice`). Optional, additive: `doneByStaffId`/`doneByName` (parlour commission), `warrantyMonths`, `variant` ("2.4 · Ruby"), `weight` + `unit` (loose items: `qty` is 1 and `stickerPrice`/`finalPrice` hold the whole line amount, so legacy readers still total correctly). `cat_id` prefixes `custom-` (quick item, not stocked) and `package:` (parlour package) never match an inventory doc.
+| Field | Type | Notes |
+|---|---|---|
+| staffId | string | default `Unknown` |
+| customerPhone | string | |
+| customerName | string | default `Walk-in` |
+| items | [SaleItem] | embedded lines |
+| subtotal | num | |
+| overallDiscountPercent | num | |
+| overallDiscountAmount | num | |
+| roundOff | num | |
+| netPayable | num | |
+| payments | map PaymentMode → num | |
+| timestamp | TS | |
+| source | string | default `Unknown` |
+| status | string | default `Completed` |
+| whatsappStatus | string | default `unsent` |
+| updatedAt | TS? | |
+| isDeleted | bool | |
+
+#### SaleItem (embedded)
+
+| Field | Type | Notes |
+|---|---|---|
+| cat_id | string | maps to categoryId. Prefixes `custom-` (quick item, not stocked) and `package:` (parlour package) never match an inventory doc |
+| categoryName | string | |
+| qty | num | |
+| stickerPrice | num | |
+| finalPrice | num | |
+| discountType | string | `percentage`, `amount`, `finalPrice` |
+| doneByStaffId, doneByName | string | optional, additive: parlour commission |
+| warrantyMonths | int | optional, additive |
+| variant | string | optional, additive: e.g. "2.4 · Ruby" |
+| weight, unit | num, string | optional, additive: loose items. `qty` is 1 and `stickerPrice`/`finalPrice` hold the whole line amount, so legacy readers still total correctly |
 
 Return bills (`source: "Return"`) carry `returnOfSaleId`, positive `qty`/amounts, and the refund in `payments` (`cash`, or `credit` = store credit, which lowers the customer's due). Totals subtract them. Exchanges are ordinary bills with negative-`qty` lines for the items taken back.
 `PaymentMode`: `cash`, `upi`, `card`, `credit`.
 
 ### cashflow (`CashflowTransaction`)
-Required: `id`, `timestamp` TS, `particulars`, `amount` num, `transactionType` (`credit`|`debit`|`unknown`), `paymentMode` (`cash`|`upi`|`unknown`), `category`, `isDeleted`, `updatedAt` TS.
-Optional/defaulted: `subCategory`, `fromAccountId`, `toAccountId` (`""`), `person`, `timestampInMs`, `updatedAtInMs` (num, default 0).
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | required |
+| timestamp | TS | required |
+| particulars | string | required |
+| amount | num | required |
+| transactionType | string | required: `credit`, `debit`, `unknown` |
+| paymentMode | string | required: `cash`, `upi`, `unknown` |
+| category | string | required |
+| isDeleted | bool | required |
+| updatedAt | TS | required |
+| subCategory | string | optional |
+| fromAccountId, toAccountId | string | optional, default `""` |
+| person | string | optional |
+| timestampInMs, updatedAtInMs | num | optional, default 0 |
 
 ### dailyCashflowSummaries (`DailyCashflowSummary`)
-`id` (`dd-MM-yyyy`), `date` TS, `openingBalances` [AccountBalance] (required), `closingBalances` (default `[]`), `updatedAt` **num** (not TS), `locked` bool. `AccountBalance`: `id`, `name`, `balance`.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | `dd-MM-yyyy` |
+| date | TS | |
+| openingBalances | [AccountBalance] | required |
+| closingBalances | [AccountBalance] | default `[]` |
+| updatedAt | num | **num, not TS** |
+| locked | bool | |
+
+#### AccountBalance (embedded)
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | |
+| name | string | |
+| balance | num | |
 
 ## 4. Enum raw values
 
