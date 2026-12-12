@@ -74,9 +74,8 @@ public struct QuickGridPOSView: View {
                 .accessibilityIdentifier(AccessibilityID.Pos.heldBills)
             }
             Menu {
-                Button("Scan barcode") { onAction(.scan) }
-                Button("Quick item") { onAction(.customItem) }
-                Button("Bill discount") { onAction(.discount) }
+                if config.allowsScan { Button("Scan barcode") { onAction(.scan) } }
+                if config.allowsQuickItem { Button("Quick item") { onAction(.customItem) } }
                 if !viewModel.cart.items.isEmpty { Button("Clear bill", role: .destructive) { viewModel.clearCart() } }
             } label: {
                 ManiSwiftUIComponents.IconView(.more, size: 18, color: theme.base.text)
@@ -91,8 +90,8 @@ public struct QuickGridPOSView: View {
     @ViewBuilder private var quickItems: some View {
         SectionHeader(title: "Quick items")
         if viewModel.items.isEmpty {
-            ManiEmptyState(icon: .box, title: "No items yet", message: "Bill it anyway as a quick item.",
-                           actionTitle: "Quick item") { onAction(.customItem) }
+            ManiEmptyState(icon: .box, title: "No items yet", message: config.allowsQuickItem ? "Bill it anyway as a quick item." : nil,
+                           actionTitle: config.allowsQuickItem ? "Quick item" : nil) { onAction(.customItem) }
         } else {
             // Plain rows instead of LazyVGrid: a lazy grid inside a height-fixed HStack sizes to its
             // content and leaves the tiles too narrow.
@@ -245,11 +244,14 @@ struct QuickItemTile: View {
 public struct FindItemsSheet: View {
     private let viewModel: POSViewModel
     private let onSelect: (InventoryItem) -> Void
+    private let allowsQuickItem: Bool
     private let onCustomItem: () -> Void
     @State var query = ""
 
-    public init(viewModel: POSViewModel, onSelect: @escaping (InventoryItem) -> Void, onCustomItem: @escaping () -> Void) {
+    public init(viewModel: POSViewModel, allowsQuickItem: Bool = true, onSelect: @escaping (InventoryItem) -> Void,
+                onCustomItem: @escaping () -> Void) {
         self.viewModel = viewModel
+        self.allowsQuickItem = allowsQuickItem
         self.onSelect = onSelect
         self.onCustomItem = onCustomItem
     }
@@ -260,7 +262,9 @@ public struct FindItemsSheet: View {
             ManiSearchField(text: $query, placeholder: "Search items…")
             if results.isEmpty {
                 ManiEmptyState(icon: .box, title: query.isEmpty ? "No items yet" : "No match",
-                               message: "Bill it anyway as a quick item.", actionTitle: "Quick item", action: onCustomItem)
+                               message: allowsQuickItem ? "Bill it anyway as a quick item." : nil,
+                               actionTitle: allowsQuickItem ? "Quick item" : nil,
+                               action: allowsQuickItem ? onCustomItem : nil)
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: ManiSpacing.sm), count: 3),
                           spacing: ManiSpacing.sm) {

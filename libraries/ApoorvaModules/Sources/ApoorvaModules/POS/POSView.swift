@@ -45,9 +45,12 @@ public struct POSConfig: Sendable {
     public var tracksCommission: Bool
     public var sellsPackages: Bool
     public var allowsHold: Bool
+    public var allowsScan: Bool
+    public var allowsQuickItem: Bool
 
     public init(layout: POSLayout = .standard, style: BillingStyle, allowsCalculator: Bool = false, allowsWholesale: Bool = false,
-                tracksCommission: Bool = false, sellsPackages: Bool = false, allowsHold: Bool = true) {
+                tracksCommission: Bool = false, sellsPackages: Bool = false, allowsHold: Bool = true,
+                allowsScan: Bool = true, allowsQuickItem: Bool = true) {
         self.layout = layout
         self.style = style
         self.allowsCalculator = allowsCalculator
@@ -55,6 +58,8 @@ public struct POSConfig: Sendable {
         self.tracksCommission = tracksCommission
         self.sellsPackages = sellsPackages
         self.allowsHold = allowsHold
+        self.allowsScan = allowsScan
+        self.allowsQuickItem = allowsQuickItem
     }
 }
 
@@ -124,9 +129,8 @@ public struct POSView: View {
                 .accessibilityLabel(Text(viewModel.isCalculatorMode ? "Item list" : "Quick bill"))
             }
             Menu {
-                Button("Scan barcode") { onAction(.scan) }
-                Button("Quick item") { onAction(.customItem) }
-                Button("Bill discount") { onAction(.discount) }
+                if config.allowsScan { Button("Scan barcode") { onAction(.scan) } }
+                if config.allowsQuickItem { Button("Quick item") { onAction(.customItem) } }
                 if config.style == .catalog { Button("Share catalog") { onAction(.catalogShare) } }
                 Button("Bill date & time") { isShowingDatePicker = true }
                 if config.allowsHold { Button("Held bills (\(viewModel.heldBillsCount))") { onAction(.openHeld) } }
@@ -175,7 +179,8 @@ public struct POSView: View {
         }
         if viewModel.visibleItems.isEmpty {
             ManiEmptyState(icon: .box, title: viewModel.searchText.isEmpty ? "No items yet" : "No match",
-                           message: "Bill it anyway as a quick item.", actionTitle: "Quick item") { onAction(.customItem) }
+                           message: config.allowsQuickItem ? "Bill it anyway as a quick item." : nil,
+                           actionTitle: config.allowsQuickItem ? "Quick item" : nil) { onAction(.customItem) }
         } else {
             switch config.style {
             case .searchList: itemRows

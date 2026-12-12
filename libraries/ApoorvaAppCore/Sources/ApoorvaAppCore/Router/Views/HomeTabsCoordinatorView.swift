@@ -52,7 +52,8 @@ struct HomeTabsCoordinatorView: View {
         }
         .tint(theme.accent.accent)
         .overlay(alignment: .bottom) {
-            if coordinator.hasOrganization && coordinator.container.appSession.can(.createBill) && showsNewBillButton {
+            if coordinator.hasOrganization && coordinator.container.appSession.can(.createBill)
+                && coordinator.canCreateBill && showsNewBillButton {
                 newBillButton
                     .offset(y: -18)
             }

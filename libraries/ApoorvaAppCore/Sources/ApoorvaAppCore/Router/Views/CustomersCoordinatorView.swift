@@ -46,6 +46,7 @@ struct CustomersCoordinatorView: View {
                 CustomerDetailView(
                     viewModel: viewModel,
                     canCollect: true,
+                    canCreateBill: session.billingFlags.create,
                     onCollect: { coordinator.push(.collect(phone: phone)) },
                     onReminder: { coordinator.push(.reminder(phone: phone)) },
                     onStatement: { coordinator.push(.statement(phone: phone)) },

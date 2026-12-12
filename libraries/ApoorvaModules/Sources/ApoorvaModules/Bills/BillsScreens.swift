@@ -163,7 +163,9 @@ public struct BillDetailView: View {
             if let sale = viewModel.sale, !sale.isCancelled {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button("Edit bill") { guarded(.editSavedBill) { onEdit(sale) } }
+                        if session.billingFlags.edit {
+                            Button("Edit bill") { guarded(.editSavedBill) { onEdit(sale) } }
+                        }
                         if session.billingFlags.returns && !sale.isReturn {
                             Button("Return / exchange") { guarded(.returns) { onReturn(sale) } }
                         }

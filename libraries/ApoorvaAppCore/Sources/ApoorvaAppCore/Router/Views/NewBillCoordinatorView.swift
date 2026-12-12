@@ -43,7 +43,9 @@ struct NewBillCoordinatorView: View {
                   allowsWholesale: session.billingFlags.wholesalePrice,
                   tracksCommission: session.billingFlags.staffCommission,
                   sellsPackages: session.planFlags.packages,
-                  allowsHold: session.billingFlags.holdBills)
+                  allowsHold: session.billingFlags.holdBills,
+                  allowsScan: session.billingFlags.scanBarcode,
+                  allowsQuickItem: session.billingFlags.quickItem)
     }
 
     var body: some View {
@@ -367,6 +369,7 @@ struct NewBillCoordinatorView: View {
             }
         case .find:
             FindItemsSheet(viewModel: posViewModel,
+                           allowsQuickItem: session.billingFlags.quickItem,
                            onSelect: { item in
                                if let next = posViewModel.quickAction(for: item).quickGridSheet {
                                    coordinator.present(next)

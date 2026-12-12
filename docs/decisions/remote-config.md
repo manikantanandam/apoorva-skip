@@ -526,3 +526,9 @@ decision's stated motivation.
 - Gates (`SettingsHubView`): Devices, Language, Sign-in methods, Receipts, Tax, Payments, Backup & data rows; `in_app_purchases` gates the Plan row (upgrade entry point). Deep routes (e.g. `HomeCoordinatorView` upgrade → `.settings(.plan)`) are not gated.
 - Console (`apoorva-debug-8f9eb`): full template redeployed, 23 parameters, all eight `{"enabled": false}`; verified via `firebase remoteconfig:get`. Production projects untouched.
 - **Not yet built/tested.**
+
+## Follow-up: billing `create` / `edit` properties
+- Added `create` and `edit` (default on) to `BillingConfig`. `create` gates New Bill: the FAB (`HomeTabsCoordinatorView`), a guard in `HomeTabsCoordinator.newBillTapped/startBill` (covers Home buttons), and the customer-detail "New bill" button. `edit` hides "Edit bill" in the `BillDetailView` menu.
+- Return/exchange opens through `newBillTapped`, so it is also blocked when `create` is off. Not yet built/tested; the Remote Config console parameter still needs the two keys.
+- Console (`apoorva-debug-8f9eb`): `billing` redeployed with `create`/`edit` (full-template replace; other 22 parameters unchanged).
+- Added `scan_barcode` and `quick_item` (default on) to `BillingConfig`, passed via `POSConfig.allowsScan/allowsQuickItem` (`NewBillCoordinatorView.config`). They hide the New Bill More-menu items and the "Quick item" empty-state action (`POSView`, `QuickGridPOSView`, `FindItemsSheet`). Also removed "Bill discount" from the More menu (sheet/action left in place; iOS UI tests `POSUITests` that open it via the menu need updating).

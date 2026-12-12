@@ -28,6 +28,10 @@ Rules:
 
 | Key | Type | App default | Typical org/role use |
 |-----|------|-------------|----------------------|
+| `billing.create` | bool | on | Off hides New Bill entry points |
+| `billing.edit` | bool | on | Off hides "Edit bill" on saved bills |
+| `billing.scan_barcode` | bool | on | Off hides "Scan barcode" in New Bill menu |
+| `billing.quick_item` | bool | on | Off hides "Quick item" (menu + empty states) |
 | `billing.credit_sales` | bool | on | Off for cashier role |
 | `billing.returns` | bool | on | Managers only |
 | `billing.discount_max_pct` | int | 100 | Cashier 10, manager 30 |

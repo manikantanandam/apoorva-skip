@@ -20,6 +20,7 @@ public struct CustomerDetailView: View {
     @Environment(\.openURL) var openURL
     @Bindable var viewModel: CustomerDetailViewModel
     private let canCollect: Bool
+    private let canCreateBill: Bool
     private let onCollect: () -> Void
     private let onReminder: () -> Void
     private let onStatement: () -> Void
@@ -27,11 +28,13 @@ public struct CustomerDetailView: View {
     private let onNewBill: (Customer) -> Void
     private let onBill: (String) -> Void
 
-    public init(viewModel: CustomerDetailViewModel, canCollect: Bool, onCollect: @escaping () -> Void,
+    public init(viewModel: CustomerDetailViewModel, canCollect: Bool, canCreateBill: Bool = true,
+                onCollect: @escaping () -> Void,
                 onReminder: @escaping () -> Void, onStatement: @escaping () -> Void, onEdit: @escaping () -> Void,
                 onNewBill: @escaping (Customer) -> Void, onBill: @escaping (String) -> Void) {
         self.viewModel = viewModel
         self.canCollect = canCollect
+        self.canCreateBill = canCreateBill
         self.onCollect = onCollect
         self.onReminder = onReminder
         self.onStatement = onStatement
@@ -76,7 +79,9 @@ public struct CustomerDetailView: View {
             if let customer = viewModel.customer {
                 VStack(spacing: ManiSpacing.sm) {
                     if due > 0 && canCollect { ManiButton("Collect due", icon: .cashIn, action: onCollect) }
-                    ManiButton("New bill", icon: .plus, kind: due > 0 && canCollect ? .outline : .primary) { onNewBill(customer) }
+                    if canCreateBill {
+                        ManiButton("New bill", icon: .plus, kind: due > 0 && canCollect ? .outline : .primary) { onNewBill(customer) }
+                    }
                 }
             }
         }
