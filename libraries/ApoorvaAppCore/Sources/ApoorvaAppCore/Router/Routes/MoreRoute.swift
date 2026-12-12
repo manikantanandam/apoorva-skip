@@ -74,6 +74,7 @@ enum SalesRoute: Hashable {
     case salesAnalytics
     case salesReports
     case progressReports(page: Int, granularity: ProgressGranularity)
+    case inventoryReports
 }
 
 enum PeopleRoute: Hashable {
