@@ -204,6 +204,7 @@ public final class CustomerFormViewModel {
             analyticsService.log(.customerSaved(isNew: !isEditing, allowsCredit: allowsCredit))
             return customer
         } catch {
+            reportFailure("customers.save", error)
             errorMessage = "Couldn't save. Try again."
             return nil
         }
@@ -254,6 +255,7 @@ public final class CollectDueViewModel {
             analyticsService.log(.dueCollected(value: amount, mode: mode.rawValue))
             return true
         } catch {
+            reportFailure("customers.collectDue", error)
             errorMessage = "Couldn't record the payment. Try again."
             return false
         }

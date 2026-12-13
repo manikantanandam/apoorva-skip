@@ -70,6 +70,7 @@ public class UserListViewModel {
             users = try await userRepository.listUsers(orgId: orgId)
             await loadInvites()
         } catch {
+            reportFailure("team.loadMembers", error)
             errorMessage = "Unable to load team members."
         }
     }
@@ -81,6 +82,7 @@ public class UserListViewModel {
             pendingInvites = try await inviteService.pendingInvites(orgId: organizationId)
             invitesLoadFailed = false
         } catch {
+            reportFailure("team.loadInvites", error)
             invitesLoadFailed = true
         }
     }
@@ -90,6 +92,7 @@ public class UserListViewModel {
             try await inviteService?.revoke(invite)
             pendingInvites.removeAll { $0.id == invite.id }
         } catch {
+            reportFailure("team.revokeInvite", error)
             errorMessage = "Unable to revoke the invite."
         }
     }
@@ -108,6 +111,7 @@ public class UserListViewModel {
                 users[index] = user.copyWith(role: role, orgMembership: membership)
             }
         } catch {
+            reportFailure("team.updateRole", error)
             errorMessage = "Unable to update role."
         }
     }

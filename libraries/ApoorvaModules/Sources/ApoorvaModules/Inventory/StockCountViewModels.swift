@@ -135,6 +135,7 @@ public final class StockCountViewModel {
                                                      varianceCount: counted.filter { ($0.delta ?? 0) != 0 }.count))
             return finished.id
         } catch {
+            reportFailure("stockCount.save", error)
             errorMessage = "Couldn't save the stock count. Try again."
             return nil
         }
@@ -179,6 +180,7 @@ public final class StockCountReportViewModel {
             analyticsService.log(.stockAdjusted(scope: itemIds == nil ? "all" : "item", lineCount: itemIds?.count ?? session.lines.count))
             errorMessage = nil
         } catch {
+            reportFailure("stockCount.adjust", error)
             errorMessage = "Couldn't adjust stock. Try again."
         }
     }

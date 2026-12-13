@@ -153,6 +153,7 @@ public final class OrderFormViewModel {
             analyticsService.log(.orderCreated(value: total, advance: advance))
             return order
         } catch {
+            reportFailure("orders.save", error)
             errorMessage = "Couldn't save the order. Try again."
             return nil
         }
@@ -221,6 +222,7 @@ public final class OrderDetailViewModel {
             self.order = order
             await audit?.log(.bills, action: action, summary: "\(action.split(separator: ".").last ?? "") \(order.number)", targetId: order.id)
         } catch {
+            reportFailure("orders.update", error)
             errorMessage = "Couldn't update the order. Try again."
         }
     }
@@ -330,6 +332,7 @@ public final class WarrantyViewModel {
             note = ""
             return true
         } catch {
+            reportFailure("warranty.saveClaim", error)
             errorMessage = "Couldn't save the claim. Try again."
             return false
         }

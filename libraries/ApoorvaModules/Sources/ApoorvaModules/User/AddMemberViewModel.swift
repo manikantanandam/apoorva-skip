@@ -72,6 +72,7 @@ public final class AddMemberViewModel {
             try inviteService.send(invite)
             return true
         } catch {
+            reportFailure("team.sendInvite", error)
             errorMessage = "Couldn't send the invite. Check your connection and try again."
             return false
         }

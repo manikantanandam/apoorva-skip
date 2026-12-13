@@ -311,6 +311,7 @@ public final class CashEntryViewModel {
             analyticsService.log(.cashEntryAdded(kind: kind.rawValue, category: category.rawValue, value: amount))
             return true
         } catch {
+            reportFailure("money.saveEntry", error)
             errorMessage = "Couldn't save the entry."
             return false
         }
@@ -497,6 +498,7 @@ public final class CashEntryEditViewModel {
             analyticsService.log(.cashEntryEdited(category: edited.category.rawValue))
             return true
         } catch {
+            reportFailure("money.editEntry", error)
             errorMessage = "Couldn't save the changes."
             return false
         }
@@ -511,6 +513,7 @@ public final class CashEntryEditViewModel {
             analyticsService.log(.cashEntryDeleted(category: original.category.rawValue))
             return true
         } catch {
+            reportFailure("money.deleteEntry", error)
             errorMessage = "Couldn't delete the entry."
             return false
         }
@@ -575,6 +578,7 @@ public final class DayCloseViewModel {
             analyticsService.log(.dayClosed(expected: expected, counted: counted, carryForward: carryForward))
             return true
         } catch {
+            reportFailure("money.closeDay", error)
             errorMessage = "Couldn't close the day. Try again."
             return false
         }
@@ -745,6 +749,7 @@ public final class ExpenseFormViewModel {
             analyticsService.log(.expenseAdded(category: category.rawValue, value: amount, isNew: original == nil))
             return true
         } catch {
+            reportFailure("money.saveExpense", error)
             errorMessage = "Couldn't save the expense."
             return false
         }

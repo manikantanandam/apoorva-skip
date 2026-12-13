@@ -195,6 +195,7 @@ public final class SalesReportsViewModel {
             }
             return url
         } catch {
+            reportFailure("reports.exportPDF", error)
             return nil
         }
         #else

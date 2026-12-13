@@ -65,6 +65,7 @@ public final class AttendanceViewModel {
             records.append(record)
             analyticsService.log(.attendanceMarked(status: record.status.rawValue))
         } catch {
+            reportFailure("people.attendance", error)
             errorMessage = "Couldn't save attendance."
         }
     }
@@ -204,6 +205,7 @@ public final class SalaryViewModel {
             await load()
             return true
         } catch {
+            reportFailure("people.salaryPayment", error)
             errorMessage = "Couldn't record the payment."
             return false
         }

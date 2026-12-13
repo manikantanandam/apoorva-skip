@@ -129,6 +129,7 @@ public final class OpeningBalancesViewModel {
                                                        hasCash: (Double(cashInDrawer) ?? 0) > 0))
             return true
         } catch {
+            reportFailure("onboarding.openingBalances", error)
             errorMessage = "Couldn't save balances. Try again."
             return false
         }
