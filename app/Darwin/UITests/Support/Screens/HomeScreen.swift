@@ -43,10 +43,14 @@ struct HomeScreen {
         XCTAssertTrue(seededBill.waitForExistence(timeout: timeout), "Sample data was not seeded")
     }
 
-    func openCustomersTab() {
-        let tab = app.tabBars.buttons["Customers"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "Customers tab missing")
+    /// Customers lives in the More tab's "Customers" group; tapping the selected More tab first pops back to its menu.
+    func openCustomers() {
+        let tab = app.tabBars.buttons["More"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "More tab missing")
         tab.tap()
+        let chip = app.buttons["Customers"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "Customers chip missing from More")
+        chip.tap()
     }
 
     func openNewBill() {

@@ -7,7 +7,7 @@ import ApoorvaModels
 @Observable
 final class HomeTabsCoordinator {
     enum Tab: Hashable {
-        case home, insights, customers, more
+        case home, insights, more
     }
 
     let container: AppContainer
@@ -19,7 +19,6 @@ final class HomeTabsCoordinator {
     var createOrganizationCoordinator: OnboardingCoordinator?
 
     let homeCoordinator = HomeCoordinator()
-    let customersCoordinator = CustomersCoordinator()
     let moreCoordinator = MoreCoordinator()
     let newBillCoordinator = NewBillCoordinator()
 
@@ -33,7 +32,6 @@ final class HomeTabsCoordinator {
         switch selectedTab {
         case .home: homeCoordinator.path.isEmpty
         case .insights: true
-        case .customers: customersCoordinator.path.isEmpty
         case .more: moreCoordinator.path.isEmpty
         }
     }
@@ -84,9 +82,8 @@ final class HomeTabsCoordinator {
     }
 
     func showCustomers(_ route: CustomersRoute? = nil) {
-        selectedTab = .customers
-        customersCoordinator.popToRoot()
-        if let route { customersCoordinator.push(route) }
+        showMore(.customers(.list))
+        if let route, route != .list { moreCoordinator.push(.customers(route)) }
     }
 
     func showBill(_ saleId: String) {
