@@ -6,25 +6,30 @@ struct MoreCoordinatorView: View {
     let tabs: HomeTabsCoordinator
     @Bindable var coordinator: MoreCoordinator
     let container: AppContainer
+    /// Store and Settings tabs share these destinations; only the root menu differs.
+    let mode: MoreMenuMode
     @State var counts = MoreMenuCounts()
     @State var memberCount = 0
     @State var lastSync: Date?
     @State var billsViewModel: BillsViewModel
     @State var customerListViewModel: CustomerListViewModel
 
-    init(tabs: HomeTabsCoordinator, coordinator: MoreCoordinator, container: AppContainer) {
+    init(tabs: HomeTabsCoordinator, coordinator: MoreCoordinator, container: AppContainer, mode: MoreMenuMode = .store) {
         self.tabs = tabs
         self.coordinator = coordinator
         self.container = container
+        self.mode = mode
         _billsViewModel = State(initialValue: container.modulesContainer.makeBillsViewModel())
         _customerListViewModel = State(initialValue: container.modulesContainer.makeCustomerListViewModel())
     }
 
     private var session: AppSession { container.appSession }
+    private var screenName: String { mode == .store ? "store" : "settings" }
 
     var body: some View {
         NavigationStack(path: $coordinator.path) {
             MoreMenuView(
+                mode: mode,
                 session: session,
                 counts: counts,
                 showsDeveloper: container.showsDeveloperTools(for: session),
@@ -32,17 +37,17 @@ struct MoreCoordinatorView: View {
                 onSelect: select
             )
             .toolbar(.hidden, for: .navigationBar)
-            .trackScreen("more")
+            .trackScreen(screenName)
             .navigationDestination(for: MoreRoute.self) { route in
                 destination(for: route)
-                    .trackScreen(route, in: "more")
+                    .trackScreen(route, in: screenName)
             }
-            .task { await loadCounts() }
+            .task { if mode == .store { await loadCounts() } }
         }
         .sheet(item: $coordinator.presentedSheet) { route in
             NavigationStack {
                 destination(for: route)
-                    .trackScreen(route, in: "more")
+                    .trackScreen(route, in: screenName)
             }
         }
         .sheet(isPresented: $coordinator.isPresentingBillFilters) {

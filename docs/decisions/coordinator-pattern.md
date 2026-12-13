@@ -16,3 +16,9 @@
 - The route-state design fits SwiftUI's declarative/value-type model better than a factory-style Coordinator that owns and returns Views.
 - It avoids the classic VM→Coordinator back-reference problem entirely.
 - It avoids the Coordinator becoming a god-object that owns the whole screen's object graph, which a factory-style Coordinator tends toward.
+
+## Tabs: Home · Insights · Store · Settings
+- The "More" tab was split. Tabs are now Home, Insights (still gated by `insightsFlags.enabled`), Store (business groups, incl. Reports) and Settings (Invitations, Account, Appearance, Admin, Console, Help, Developer).
+- Both new tabs reuse `MoreCoordinatorView`/`MoreRoute` with a `MoreMenuMode` (`.store`/`.settings`); each has its own `MoreCoordinator` (`moreCoordinator` = Store, `settingsCoordinator`). `Tab.more` is the Store tab (name kept to limit churn).
+- `HomeTabsCoordinator.showMore` sends `.settings/.admin/.console/.developer` routes to the Settings tab, everything else to Store. Screen analytics names are now `store`/`settings` (was `more`).
+- iOS `HomeScreen.openCustomers` taps the "Store" tab. Not built/tested yet; unit tests that assume `.more` for non-settings routes still hold.

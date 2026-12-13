@@ -39,8 +39,13 @@ struct HomeTabsCoordinatorView: View {
             }
 
             MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.moreCoordinator, container: coordinator.container)
-                .tabItem { Label("More", systemImage: "ellipsis") }
+                .tabItem { Label("Store", systemImage: "storefront") }
                 .tag(HomeTabsCoordinator.Tab.more)
+
+            MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.settingsCoordinator,
+                                container: coordinator.container, mode: .settings)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(HomeTabsCoordinator.Tab.settings)
         }
         .tint(theme.accent.accent)
         .overlay(alignment: .bottom) {
