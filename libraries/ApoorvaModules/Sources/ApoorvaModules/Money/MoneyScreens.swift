@@ -642,8 +642,8 @@ public struct DailySummaryView: View {
             }
             if viewModel.preset == .custom {
                 HStack {
-                    DatePicker("From", selection: $viewModel.startDate, in: ...viewModel.endDate, displayedComponents: .date)
-                    DatePicker("To", selection: $viewModel.endDate, in: viewModel.startDate...Date(), displayedComponents: .date)
+                    DatePicker("From", selection: $viewModel.startDate, displayedComponents: .date)
+                    DatePicker("To", selection: $viewModel.endDate, displayedComponents: .date)
                 }
                 .labelsHidden()
                 .onChange(of: viewModel.startDate) { Task { await viewModel.load() } }
