@@ -53,7 +53,7 @@ public struct HomeView: View {
             } else if viewModel.showsFirstRunGuide {
                 FirstRunGuideView(shopName: session.displayShopName, steps: viewModel.firstRunSteps,
                                   onStep: { onAction(.firstRunStep($0.id)) },
-                                  onCreateBill: { onAction(.createFirstBill) },
+                                  onCreateBill: session.billingFlags.create ? { onAction(.createFirstBill) } : nil,
                                   onImport: session.inventoryFlags.importFromCsv ? { onAction(.importItems) } : nil)
             } else {
                 if viewModel.showsUsageBanner { usageBanner }
@@ -176,7 +176,8 @@ public struct HomeView: View {
                 }
             }
         case .jewellery:
-            if !viewModel.trending.isEmpty {
+            // The tiles open the catalog through New Bill, so they need `create`.
+            if session.billingFlags.create && !viewModel.trending.isEmpty {
                 SectionHeader(title: "Trending designs", actionTitle: "Catalog") { onAction(.catalog) }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: ManiSpacing.sm) {
                     ForEach(viewModel.trending) { item in

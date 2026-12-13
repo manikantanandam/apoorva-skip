@@ -18,6 +18,11 @@ public enum MoreMenuItem: Hashable, Sendable {
     case account, appearance, admin, console, help, developer
 }
 
+/// Which tab a `MoreMenuView` is the root of: the business groups or the account / settings rows.
+public enum MoreMenuMode: Sendable {
+    case store, settings
+}
+
 /// Counts shown next to menu chips ("Orders · 4"). Nil hides the count.
 public struct MoreMenuCounts: Sendable, Equatable {
     public var openOrders: Int?
@@ -33,10 +38,11 @@ public struct MoreMenuCounts: Sendable, Equatable {
     }
 }
 
-/// Design 96: groups as chip rows (Sell · Sales · Stock · Money · People), then Settings / Admin / Help.
-/// Items the member can't use are hidden (docs/10: UI hides, view models guard).
+/// Design 96: groups as chip rows (Sell · Sales · Stock · Money · People) on the Store tab; Settings / Admin / Help
+/// rows on the Settings tab. Items the member can't use are hidden (docs/10: UI hides, view models guard).
 public struct MoreMenuView: View {
     @Environment(\.maniTheme) var theme
+    private let mode: MoreMenuMode
     private let session: AppSession
     private let counts: MoreMenuCounts
     private let showsDeveloper: Bool
@@ -44,8 +50,9 @@ public struct MoreMenuView: View {
     private let invitations: InvitationsViewModel?
     @State var showsInvitations = false
 
-    public init(session: AppSession, counts: MoreMenuCounts, showsDeveloper: Bool, invitations: InvitationsViewModel? = nil,
-                onSelect: @escaping (MoreMenuItem) -> Void) {
+    public init(mode: MoreMenuMode = .store, session: AppSession, counts: MoreMenuCounts, showsDeveloper: Bool,
+                invitations: InvitationsViewModel? = nil, onSelect: @escaping (MoreMenuItem) -> Void) {
+        self.mode = mode
         self.session = session
         self.counts = counts
         self.showsDeveloper = showsDeveloper
@@ -55,14 +62,14 @@ public struct MoreMenuView: View {
 
     public var body: some View {
         ScreenScroll {
-            ManiAppBar(title: "More") {
+            ManiAppBar(title: mode == .store ? "Store" : "Settings") {
                 EmptyView()
             } trailing: {
                 EmptyView()
             }
             ScreenSubtitle(text: hasOrganization ? "\(session.displayShopName) · \(session.role.title)" : "No organization")
 
-            if hasOrganization {
+            if mode == .store && hasOrganization {
                 group("Sell", items: sellItems)
                 group("Customers", items: customerItems)
                 group("Offers", items: offerItems)
@@ -73,41 +80,47 @@ public struct MoreMenuView: View {
                 group("Reports", items: reportItems)
             }
 
-            RowsCard {
-                if session.invitationsFlags.enabled, let invitations {
-                    NavRow(icon: .people,
-                           title: invitations.count > 0 ? "Invitations (\(invitations.count))" : "Invitations",
-                           subtitle: invitations.count > 0 ? "Shops that invited you to join" : "No pending invitations") {
-                        showsInvitations = true
-                    }
-                    Divider()
-                }
-                NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
-                if session.designFlags.enabled {
-                    Divider()
-                    NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
-                }
-                if hasOrganization && session.adminFlags.enabled && session.can(.admin) {
-                    Divider()
-                    NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
-                }
-                if session.isSuperAdmin {
-                    Divider()
-                    NavRow(icon: .globe, title: "Apoorva Console", subtitle: "Organisations, flags, support") { onSelect(.console) }
-                }
-                if session.helpFlags.enabled {
-                    Divider()
-                    NavRow(icon: .help, title: "Help & feedback", subtitle: "Guides, WhatsApp support") { onSelect(.help) }
-                }
-                if showsDeveloper {
-                    Divider()
-                    NavRow(icon: .key, title: "Developer", subtitle: "Environment, flags, logs") { onSelect(.developer) }
-                }
+            if mode == .settings {
+                settingsRows
             }
         }
-        .task { await invitations?.refresh() }
+        .task { if mode == .settings { await invitations?.refresh() } }
         .sheet(isPresented: $showsInvitations) {
             if let invitations { InvitationsView(viewModel: invitations) }
+        }
+    }
+
+    private var settingsRows: some View {
+        RowsCard {
+            if session.invitationsFlags.enabled, let invitations {
+                NavRow(icon: .people,
+                       title: invitations.count > 0 ? "Invitations (\(invitations.count))" : "Invitations",
+                       subtitle: invitations.count > 0 ? "Shops that invited you to join" : "No pending invitations") {
+                    showsInvitations = true
+                }
+                Divider()
+            }
+            NavRow(icon: .customer, title: "Account", subtitle: "Profile, security, sign out") { onSelect(.account) }
+            if session.designFlags.enabled {
+                Divider()
+                NavRow(icon: .palette, title: "Appearance", subtitle: "Light / dark, accent colour") { onSelect(.appearance) }
+            }
+            if hasOrganization && session.adminFlags.enabled && session.can(.admin) {
+                Divider()
+                NavRow(icon: .shield, title: "Admin", subtitle: "Stores, staff & roles, theme") { onSelect(.admin) }
+            }
+            if session.isSuperAdmin {
+                Divider()
+                NavRow(icon: .globe, title: "Apoorva Console", subtitle: "Organisations, flags, support") { onSelect(.console) }
+            }
+            if session.helpFlags.enabled {
+                Divider()
+                NavRow(icon: .help, title: "Help & feedback", subtitle: "Guides, WhatsApp support") { onSelect(.help) }
+            }
+            if showsDeveloper {
+                Divider()
+                NavRow(icon: .key, title: "Developer", subtitle: "Environment, flags, logs") { onSelect(.developer) }
+            }
         }
     }
 
@@ -118,7 +131,8 @@ public struct MoreMenuView: View {
     private var sellItems: [Item] {
         var items: [Item] = []
         if session.ordersFlags.enabled { items.append((.orders, "Orders", counts.openOrders)) }
-        if session.billingFlags.holdBills { items.append((.heldBills, "Held bills", counts.heldBills)) }
+        // Resuming a held bill opens New Bill, so it needs `create` too.
+        if session.billingFlags.holdBills && session.billingFlags.create { items.append((.heldBills, "Held bills", counts.heldBills)) }
         if session.billingFlags.warranty { items.append((.warranty, "Warranty", nil)) }
         return items
     }

@@ -138,9 +138,12 @@ public struct OrderDetailView: View {
     @Environment(\.openURL) var openURL
     @Bindable var viewModel: OrderDetailViewModel
     private let onDeliver: (PosCart) -> Void
+    /// Delivering starts a bill, so it follows billing's `create` flag.
+    private let canDeliver: Bool
 
-    public init(viewModel: OrderDetailViewModel, onDeliver: @escaping (PosCart) -> Void) {
+    public init(viewModel: OrderDetailViewModel, canDeliver: Bool = true, onDeliver: @escaping (PosCart) -> Void) {
         self.viewModel = viewModel
+        self.canDeliver = canDeliver
         self.onDeliver = onDeliver
     }
 
@@ -169,8 +172,10 @@ public struct OrderDetailView: View {
         } bottom: {
             if let order = viewModel.order, order.status == .open || order.status == .ready {
                 VStack(spacing: ManiSpacing.sm) {
-                    ManiButton(order.balance > 0 ? "Deliver & collect \(Money.format(order.balance))" : "Deliver") {
-                        if let cart = viewModel.deliveryCart() { onDeliver(cart) }
+                    if canDeliver {
+                        ManiButton(order.balance > 0 ? "Deliver & collect \(Money.format(order.balance))" : "Deliver") {
+                            if let cart = viewModel.deliveryCart() { onDeliver(cart) }
+                        }
                     }
                     ManiButton("Send ready message", icon: .message, kind: .outline) {
                         Task {

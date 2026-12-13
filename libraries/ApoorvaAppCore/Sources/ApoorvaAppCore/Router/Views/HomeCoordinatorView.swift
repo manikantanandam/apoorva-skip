@@ -104,7 +104,7 @@ struct HomeCoordinatorView: View {
             ScreenFallback(title: "Welcome") {
                 FirstRunGuideView(shopName: session.displayShopName, steps: viewModel.firstRunSteps,
                                   onStep: { handle(.firstRunStep($0.id)) },
-                                  onCreateBill: { tabs.newBillTapped() },
+                                  onCreateBill: tabs.canCreateBill ? { tabs.newBillTapped() } : nil,
                                   onImport: { handle(.importItems) })
             }
         case .planUsage:

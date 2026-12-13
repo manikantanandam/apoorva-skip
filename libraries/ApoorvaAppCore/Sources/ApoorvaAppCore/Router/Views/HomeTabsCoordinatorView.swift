@@ -39,15 +39,22 @@ struct HomeTabsCoordinatorView: View {
             }
 
             MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.moreCoordinator, container: coordinator.container)
-                .tabItem { Label("More", systemImage: "ellipsis") }
+                .tabItem { Label("Store", systemImage: "storefront") }
                 .tag(HomeTabsCoordinator.Tab.more)
+
+            MoreCoordinatorView(tabs: coordinator, coordinator: coordinator.settingsCoordinator,
+                                container: coordinator.container, mode: .settings)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(HomeTabsCoordinator.Tab.settings)
         }
         .tint(theme.accent.accent)
-        .overlay(alignment: .bottom) {
-            if coordinator.hasOrganization && coordinator.container.appSession.can(.createBill)
+        .overlay(alignment: .bottomTrailing) {
+            if coordinator.selectedTab == .home && coordinator.hasOrganization
+                && coordinator.container.appSession.can(.createBill)
                 && coordinator.canCreateBill && showsNewBillButton {
                 newBillButton
-                    .offset(y: -18)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 64)
             }
         }
         .fullScreenCover(isPresented: $coordinator.isPresentingNewBill) {
@@ -75,18 +82,24 @@ struct HomeTabsCoordinatorView: View {
         #endif
     }
 
-    /// Raised 52pt "New bill" button: a circle in Clean, an accent square in Bold (docs/04).
+    /// Floating "+ New bill" pill above the tab bar's trailing edge: fully rounded in Clean, a rounded square in Bold
+    /// (docs/04). Sits clear of the tabs so it never covers a tab icon.
     private var newBillButton: some View {
         Button(action: coordinator.newBillTapped) {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(theme.accent.on)
-                .frame(width: 52, height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: theme.style == .bold ? 14 : 26, style: .continuous)
-                        .fill(theme.accent.accent)
-                )
-                .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.title3.weight(.semibold))
+                Text("New bill")
+                    .font(.headline)
+            }
+            .foregroundStyle(theme.accent.on)
+            .padding(.horizontal, 18)
+            .frame(height: 52)
+            .background(
+                RoundedRectangle(cornerRadius: theme.style == .bold ? 14 : 26, style: .continuous)
+                    .fill(theme.accent.accent)
+            )
+            .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         }
         .accessibilityLabel("New bill")
     }

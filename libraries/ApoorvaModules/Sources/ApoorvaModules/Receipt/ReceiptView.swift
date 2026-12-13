@@ -17,6 +17,8 @@ public struct ReceiptView: View {
     /// `true` when reached straight from checkout (fresh sale, no back/swipe — "Done"
     /// closes the whole New Bill flow); `false` when viewed from sale history (normal back).
     private let cameFromCheckout: Bool
+    /// Billing's `edit` flag: hides "Edit bill" when off.
+    private let canEdit: Bool
     private let onEditSale: (Sale) -> Void
     private let onDone: () -> Void
     private let onNewBill: (() -> Void)?
@@ -25,6 +27,7 @@ public struct ReceiptView: View {
     public init(
         viewModel: ReceiptViewModel,
         cameFromCheckout: Bool,
+        canEdit: Bool = true,
         onEditSale: @escaping (Sale) -> Void,
         onDone: @escaping () -> Void,
         onNewBill: (() -> Void)? = nil,
@@ -32,6 +35,7 @@ public struct ReceiptView: View {
     ) {
         self.viewModel = viewModel
         self.cameFromCheckout = cameFromCheckout
+        self.canEdit = canEdit
         self.onEditSale = onEditSale
         self.onDone = onDone
         self.onNewBill = onNewBill
@@ -104,7 +108,7 @@ public struct ReceiptView: View {
                                 value: Money.format(item.totalAmount))
                 }
             }
-            if !cameFromCheckout && !sale.isCancelled {
+            if canEdit && !cameFromCheckout && !sale.isCancelled {
                 ManiButton("Edit bill", icon: .edit, kind: .outline) { onEditSale(sale) }
                     .accessibilityIdentifier(AccessibilityID.Receipt.editBill)
             }

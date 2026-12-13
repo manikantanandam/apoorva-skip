@@ -138,12 +138,16 @@ public final class HomeViewModel {
     }
 
     public var firstRunSteps: [FirstRunStep] {
-        [
+        var steps = [
             FirstRunStep(id: "items", title: "Add your items", subtitle: "Or import them from Excel/CSV", isDone: hasItems),
             FirstRunStep(id: "balances", title: "Opening balances", subtitle: "Dues and cash from before Apoorva",
-                         isDone: session.settings.profile.openingBalancesSavedAt != nil),
-            FirstRunStep(id: "bill", title: "Create your first bill", subtitle: "Tap + at the bottom", isDone: hasAnySales)
+                         isDone: session.settings.profile.openingBalancesSavedAt != nil)
         ]
+        // No bill step when billing's `create` flag is off: it would open nothing.
+        if session.billingFlags.create {
+            steps.append(FirstRunStep(id: "bill", title: "Create your first bill", subtitle: "Tap + at the bottom", isDone: hasAnySales))
+        }
+        return steps
     }
 
     /// True from the first sign-in until the first sync finishes: the local cache is empty then, but the shop may

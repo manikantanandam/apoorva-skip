@@ -7,7 +7,8 @@ import ApoorvaModels
 @Observable
 final class HomeTabsCoordinator {
     enum Tab: Hashable {
-        case home, insights, more
+        /// `more` is the Store tab (name kept for the many `showMore` call sites).
+        case home, insights, more, settings
     }
 
     let container: AppContainer
@@ -20,6 +21,7 @@ final class HomeTabsCoordinator {
 
     let homeCoordinator = HomeCoordinator()
     let moreCoordinator = MoreCoordinator()
+    let settingsCoordinator = MoreCoordinator()
     let newBillCoordinator = NewBillCoordinator()
 
     init(container: AppContainer, appCoordinator: AppCoordinator? = nil) {
@@ -33,6 +35,7 @@ final class HomeTabsCoordinator {
         case .home: homeCoordinator.path.isEmpty
         case .insights: true
         case .more: moreCoordinator.path.isEmpty
+        case .settings: settingsCoordinator.path.isEmpty
         }
     }
 
@@ -75,10 +78,17 @@ final class HomeTabsCoordinator {
 
     // MARK: - Cross-tab navigation
 
+    /// Opens `route` on the Store tab, or on the Settings tab for settings / admin / console / developer routes.
     func showMore(_ route: MoreRoute) {
-        selectedTab = .more
-        moreCoordinator.popToRoot()
-        moreCoordinator.push(route)
+        let isSettingsRoute: Bool
+        switch route {
+        case .settings, .admin, .console, .developer: isSettingsRoute = true
+        default: isSettingsRoute = false
+        }
+        let target = isSettingsRoute ? settingsCoordinator : moreCoordinator
+        selectedTab = isSettingsRoute ? .settings : .more
+        target.popToRoot()
+        target.push(route)
     }
 
     func showCustomers(_ route: CustomersRoute? = nil) {
