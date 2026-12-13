@@ -502,8 +502,7 @@ struct MoreCoordinatorView: View {
                 viewModel: customerListViewModel,
                 onSelectCustomer: { customer in coordinator.push(.customers(.detail(phone: customer.phone))) },
                 onAddCustomer: { coordinator.push(.customers(.add)) },
-                onImport: { coordinator.push(.customers(.importContacts)) },
-                onOffers: session.offersFlags.messages ? { coordinator.push(.customers(.offers)) } : nil
+                onImport: { coordinator.push(.customers(.importContacts)) }
             )
             .navigationTitle("Customers")
             .task { await customerListViewModel.prepareDate() }
