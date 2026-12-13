@@ -107,7 +107,7 @@ struct RouteHashableTests {
     @Test func moreRouteNestedEqualityIsByCase() {
         #expect(MoreRoute.admin(.members) == .admin(.members))
         #expect(MoreRoute.admin(.members) != .admin(.stores))
-        #expect(MoreRoute.money(.insights(.profit)) != .money(.insights(.items)))
+        #expect(MoreRoute.money(.transactions) != .money(.expenses))
     }
 
     @Test func globalBlockedRouteIsRecognised() {
