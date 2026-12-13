@@ -23,18 +23,15 @@ public struct CustomerListView: View {
     private let onSelectCustomer: (Customer) -> Void
     private let onAddCustomer: () -> Void
     private let onImport: (() -> Void)?
-    private let onOffers: (() -> Void)?
 
     public init(viewModel: CustomerListViewModel,
                 onSelectCustomer: @escaping (Customer) -> Void,
                 onAddCustomer: @escaping () -> Void,
-                onImport: (() -> Void)? = nil,
-                onOffers: (() -> Void)? = nil) {
+                onImport: (() -> Void)? = nil) {
         self.viewModel = viewModel
         self.onSelectCustomer = onSelectCustomer
         self.onAddCustomer = onAddCustomer
         self.onImport = onImport
-        self.onOffers = onOffers
     }
 
     public var body: some View {
@@ -86,7 +83,6 @@ public struct CustomerListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if let onImport { Button("Import from contacts", action: onImport) }
-                    if let onOffers { Button("Wishes & offers", action: onOffers) }
                     Picker("Sort by", selection: $viewModel.sort) {
                         ForEach(CustomerSort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }

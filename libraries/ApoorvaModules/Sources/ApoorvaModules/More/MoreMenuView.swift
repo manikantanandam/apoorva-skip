@@ -65,6 +65,7 @@ public struct MoreMenuView: View {
             if hasOrganization {
                 group("Sell", items: sellItems)
                 group("Customers", items: customerItems)
+                group("Offers", items: offerItems)
                 group("Sales", items: salesItems)
                 group("Stock", items: stockItems)
                 group("Money", items: moneyItems)
@@ -124,9 +125,12 @@ public struct MoreMenuView: View {
 
     private var customerItems: [Item] {
         guard session.customerFlags.enabled else { return [] }
-        var items: [Item] = [(.customers, "Customers", nil)]
-        if session.offersFlags.messages { items.append((.customerOffers, "Offers", nil)) }
-        return items
+        return [(.customers, "Customers", nil)]
+    }
+
+    private var offerItems: [Item] {
+        guard session.offersFlags.enabled, session.offersFlags.messages else { return [] }
+        return [(.customerOffers, "Offers", nil)]
     }
 
     private var stockItems: [Item] {
