@@ -30,6 +30,11 @@
 - **Not covered:** writes queued offline can't report their own failure (`setData` is fire-and-forget; only the Android task path logs), and Auth and Remote Config network calls aren't instrumented.
 - **Console:** register `operation`, `collection`, `calls`, `docs_read`, `errors` as custom dimensions/metrics, then chart `docs_read` by `collection` in BigQuery.
 
+## Follow-up: iOS dSYM upload for fatal crashes (2026-12-13)
+- **Exploration:** Crashlytics captures fatal crashes automatically on both platforms, and Android already applies the Gradle plugin. iOS had no dSYM upload, so fatals would arrive unsymbolicated.
+- **Decision:** `app/Darwin/Apoorva.xcodeproj` has an "Upload Crashlytics dSYMs" run-script phase (last in the "Apoorva App" target) that calls the `firebase-ios-sdk` `Crashlytics/run` script. It runs for Release builds only and warns instead of failing if the script isn't found.
+- **Not covered:** Crashlytics doesn't track hangs/ANRs.
+
 ## Deferred
 `search_used` (the search fields filter on every keystroke; needs a debounce or a commit action first), receipt share/print (`ShareLink` gives no completion callback and there is no printer driver) and `subscribed` (no purchase flow).
 
