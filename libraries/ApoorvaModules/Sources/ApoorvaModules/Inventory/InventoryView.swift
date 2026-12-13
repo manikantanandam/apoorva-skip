@@ -65,7 +65,7 @@ public struct InventoryView: View {
                     ForEach(viewModel.visible) { item in
                         let status = viewModel.status(of: item)
                         ManiListRow(title: item.name,
-                                    subtitle: [item.designCode ?? item.barcode.map { "SKU \($0)" }, viewModel.categoryName(item.categoryId)]
+                                    subtitle: [item.designCode ?? item.barcode.map { "SKU \($0)" }, viewModel.categoryName(item.categoryId), LastSoldText.text(for: item)]
                                         .compactMap { $0 }.joined(separator: " · "),
                                     value: item.currentStock > 0 ? "\(item.currentStock) left" : "0",
                                     status: status.map { ($0.text, $0.isOut ? .error : .warning) }) { onSelect(item) }
@@ -80,6 +80,15 @@ public struct InventoryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onAdd) { ManiSwiftUIComponents.IconView(.plus, size: 18, color: theme.base.text) }
                         .accessibilityLabel("Add item")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort by", selection: $viewModel.sort) {
+                        ForEach(InventorySort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                } label: {
+                    Text("Sort")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -137,6 +146,7 @@ public struct InventoryItemView: View {
                     ManiKeyValue("Price", item.sellPrice.map(Money.format) ?? "Not set"),
                     ManiKeyValue("Cost", item.costPrice.map(Money.format) ?? "Not set"),
                     ManiKeyValue("Stock", "\(item.currentStock)\(item.lowStockThreshold.map { " (low at \($0))" } ?? "")"),
+                    ManiKeyValue("Last sold", LastSoldText.text(for: item).replacingOccurrences(of: "Sold ", with: "")),
                     ManiKeyValue("Barcode", item.barcode ?? "—")
                 ], emphasizeLast: false)
                 ManiBarChartCard(title: "Sold last 7 days", bars: viewModel.soldByDay.map { ManiChartDatum($0.label, $0.quantity) })
