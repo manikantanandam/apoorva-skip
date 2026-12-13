@@ -17,6 +17,15 @@ public enum InventoryFilter: Hashable, Sendable {
     case category(String)
 }
 
+public enum InventorySort: String, CaseIterable, Sendable {
+    case standard = "Default"
+    case nameAZ = "Name (A–Z)"
+    case stockLow = "Stock (low to high)"
+    case stockHigh = "Stock (high to low)"
+    case recentlySold = "Recently sold"
+    case longestUnsold = "Longest unsold"
+}
+
 // MARK: - List (73)
 
 @MainActor
@@ -26,6 +35,7 @@ public class InventoryViewModel {
     public private(set) var categories: [ItemCategory] = []
     public var searchText = ""
     public var filter: InventoryFilter = .all
+    public var sort: InventorySort = .standard
 
     private let inventoryRepository: InventoryItemRepositoryProtocol
     private let categoryRepository: (any OrgCollectionRepositoryProtocol<ItemCategory>)?
@@ -73,9 +83,23 @@ public class InventoryViewModel {
         case .category(let id): list = items.filter { $0.categoryId == id }
         }
         let query = searchText.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !query.isEmpty else { return list }
-        return list.filter {
-            $0.name.lowercased().contains(query) || ($0.barcode ?? "").contains(query) || ($0.designCode ?? "").lowercased().contains(query)
+        if !query.isEmpty {
+            list = list.filter {
+                $0.name.lowercased().contains(query) || ($0.barcode ?? "").contains(query) || ($0.designCode ?? "").lowercased().contains(query)
+            }
+        }
+        return sorted(list)
+    }
+
+    private func sorted(_ list: [InventoryItem]) -> [InventoryItem] {
+        switch sort {
+        case .standard: return list
+        case .nameAZ: return list.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        case .stockLow: return list.sorted { $0.currentStock < $1.currentStock }
+        case .stockHigh: return list.sorted { $0.currentStock > $1.currentStock }
+        case .recentlySold: return list.sorted { ($0.lastSoldDate ?? .distantPast) > ($1.lastSoldDate ?? .distantPast) }
+        // Never-sold items come first: they have gone the longest without a sale.
+        case .longestUnsold: return list.sorted { ($0.lastSoldDate ?? .distantPast) < ($1.lastSoldDate ?? .distantPast) }
         }
     }
 
