@@ -33,7 +33,14 @@
 ## Follow-up: iOS dSYM upload for fatal crashes (2026-12-13)
 - **Exploration:** Crashlytics captures fatal crashes automatically on both platforms, and Android already applies the Gradle plugin. iOS had no dSYM upload, so fatals would arrive unsymbolicated.
 - **Decision:** `app/Darwin/Apoorva.xcodeproj` has an "Upload Crashlytics dSYMs" run-script phase (last in the "Apoorva App" target) that calls the `firebase-ios-sdk` `Crashlytics/run` script. It runs for Release builds only and warns instead of failing if the script isn't found.
-- **Not covered:** Crashlytics doesn't track hangs/ANRs.
+- **Not covered:** Crashlytics doesn't track hangs; see the hang and ANR follow-up below.
+
+## Follow-up: hang and ANR detection (2026-12-13)
+- **Exploration:** Crashlytics reports crashes only. On Android 11+ it also reports ANRs (from `ApplicationExitInfo`), so Android needs nothing new. iOS has no equivalent: a frozen UI that the user force-quits leaves no record.
+- **Decision:** `AppHangMonitor` (`ApoorvaServices/Observability`) runs a background thread that pings the main queue and checks after 2 s whether it answered. A hang records a non-fatal (`AppHangError`, context `hang`) as soon as it is detected, since the app may be killed before it recovers, and logs `app_hang` (`duration_ms`) once the main thread responds. Started in `AppContainer.init`.
+- **Scope:** compiled out on Android, skipped on Debug builds (a paused debugger looks like a hang) and in UI tests.
+- **Limits:** the non-fatal's stack is the watchdog's, not the main thread's, so use `lastErrorContext = hang` and the breadcrumbs/log lines before it to find the screen. A suspended app can wake the watchdog first; a 0.2 s re-check absorbs most of that, but a stray false positive is possible.
+- **Console:** register `duration_ms` as a custom metric.
 
 ## Follow-up: non-fatal coverage for user actions (2026-12-13)
 - **Exploration:** only sync, Firestore, auth and `UserService` recorded non-fatals. About 50 view-model `catch` blocks only set `errorMessage`, so failed saves (bill confirm, stock, cashflow, payments) never reached Crashlytics.

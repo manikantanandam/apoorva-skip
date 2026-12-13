@@ -255,6 +255,11 @@ public extension AnalyticsEvent {
     static func syncTimedOut(collection: String, afterSeconds: Int) -> AnalyticsEvent {
         AnalyticsEvent(name: "sync_timed_out", parameters: ["collection": .string(collection), "after_seconds": .int(afterSeconds)])
     }
+
+    /// The main thread was unresponsive; `durationMs` is how long until it responded again (iOS only, see `AppHangMonitor`).
+    static func appHang(durationMs: Int) -> AnalyticsEvent {
+        AnalyticsEvent(name: "app_hang", parameters: ["duration_ms": .int(durationMs)])
+    }
 }
 
 /// Provider-agnostic event tracking: swap the conformer, not the call sites.
