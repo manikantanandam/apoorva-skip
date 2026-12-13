@@ -49,7 +49,8 @@ struct HomeTabsCoordinatorView: View {
         }
         .tint(theme.accent.accent)
         .overlay(alignment: .bottomTrailing) {
-            if coordinator.hasOrganization && coordinator.container.appSession.can(.createBill)
+            if coordinator.selectedTab == .home && coordinator.hasOrganization
+                && coordinator.container.appSession.can(.createBill)
                 && coordinator.canCreateBill && showsNewBillButton {
                 newBillButton
                     .padding(.trailing, 16)
