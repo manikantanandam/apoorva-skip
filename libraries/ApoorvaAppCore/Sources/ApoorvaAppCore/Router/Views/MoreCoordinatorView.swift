@@ -151,7 +151,7 @@ struct MoreCoordinatorView: View {
             }
         case .orderDetail(let orderId):
             Retained(container.modulesContainer.makeOrderDetailViewModel(orderId: orderId, session: session)) { viewModel in
-                OrderDetailView(viewModel: viewModel) { cart in tabs.startBill(with: cart) }
+                OrderDetailView(viewModel: viewModel, canDeliver: tabs.canCreateBill) { cart in tabs.startBill(with: cart) }
             }
         case .heldBills:
             HeldBillsView(viewModel: container.modulesContainer.makeHeldBillsViewModel()) { bill in
@@ -450,8 +450,12 @@ struct MoreCoordinatorView: View {
                 CancelBillView(viewModel: viewModel) { coordinator.pop() }
             }
         case .billEdit(let billId):
-            Retained(container.modulesContainer.makeBillEditViewModel(saleId: billId, actorId: session.actorId)) { viewModel in
-                BillEditView(viewModel: viewModel) { coordinator.pop() }
+            if session.billingFlags.edit {
+                Retained(container.modulesContainer.makeBillEditViewModel(saleId: billId, actorId: session.actorId)) { viewModel in
+                    BillEditView(viewModel: viewModel) { coordinator.pop() }
+                }
+            } else {
+                ManiMissingView(title: "Editing bills is turned off")
             }
         case .billReceipt(let billId):
             Retained(container.modulesContainer.makeReceiptViewModel(saleId: billId, session: session)) { viewModel in

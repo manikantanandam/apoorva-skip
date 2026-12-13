@@ -166,7 +166,8 @@ public struct BillDetailView: View {
                         if session.billingFlags.edit {
                             Button("Edit bill") { guarded(.editSavedBill) { onEdit(sale) } }
                         }
-                        if session.billingFlags.returns && !sale.isReturn {
+                        // A return/exchange opens New Bill, so it needs `create` too.
+                        if session.billingFlags.returns && session.billingFlags.create && !sale.isReturn {
                             Button("Return / exchange") { guarded(.returns) { onReturn(sale) } }
                         }
                         Button("Cancel bill", role: .destructive) { guarded(.cancelBill) { onCancel(sale) } }

@@ -265,6 +265,7 @@ struct NewBillCoordinatorView: View {
                 ReceiptView(
                     viewModel: viewModel,
                     cameFromCheckout: true,
+                    canEdit: session.billingFlags.edit,
                     onEditSale: { sale in
                         posViewModel.load(from: sale)
                         coordinator.popToRoot()

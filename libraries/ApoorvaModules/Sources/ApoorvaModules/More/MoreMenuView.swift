@@ -131,7 +131,8 @@ public struct MoreMenuView: View {
     private var sellItems: [Item] {
         var items: [Item] = []
         if session.ordersFlags.enabled { items.append((.orders, "Orders", counts.openOrders)) }
-        if session.billingFlags.holdBills { items.append((.heldBills, "Held bills", counts.heldBills)) }
+        // Resuming a held bill opens New Bill, so it needs `create` too.
+        if session.billingFlags.holdBills && session.billingFlags.create { items.append((.heldBills, "Held bills", counts.heldBills)) }
         if session.billingFlags.warranty { items.append((.warranty, "Warranty", nil)) }
         return items
     }
