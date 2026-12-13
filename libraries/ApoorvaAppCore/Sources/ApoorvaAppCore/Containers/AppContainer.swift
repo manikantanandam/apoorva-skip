@@ -9,6 +9,7 @@ import Foundation
 import SwiftUI
 import ApoorvaModels
 import ApoorvaModules
+import ApoorvaServices
 import ApoorvaUtilities
 import ApoorvaEnvironment
 import ApoorvaFeatureFlags
@@ -51,6 +52,11 @@ public class AppContainer {
 
     public let themeStore = ThemeStore()
 
+    #if !os(Android)
+    /// Kept alive for the app's lifetime; Crashlytics reports ANRs itself on Android, so this is iOS only.
+    private var hangMonitor: AppHangMonitor?
+    #endif
+
     /// The single read path for app-level config. Local overrides persist regardless of build
     /// config — the Developer Settings screen that can set them is itself gated to debug builds
     /// (`makeFlagOverridesView()`).
@@ -91,6 +97,15 @@ public class AppContainer {
         logger.info("App launched: environment=\(environment) version=\(appVersion) session=\(LogSinks.shared.sessionId)")
         servicesContainer.crashReportingService.setLaunchContext(appVersion: appVersion, buildFlavor: environment.rawValue)
         servicesContainer.analyticsService.setAnalyticsCollectionEnabled(environment == .production)
+        #if !os(Android) && !DEBUG
+        // Debug builds are excluded: a paused debugger looks like a hang.
+        if !UITestingConfig.isEnabled {
+            let monitor = AppHangMonitor(crashReporting: servicesContainer.crashReportingService,
+                                         analytics: servicesContainer.analyticsService)
+            monitor.start()
+            hangMonitor = monitor
+        }
+        #endif
     }
 
     /// Callers gate access: debug builds always, release builds for super admins only (`showsDeveloperTools(for:)`).
