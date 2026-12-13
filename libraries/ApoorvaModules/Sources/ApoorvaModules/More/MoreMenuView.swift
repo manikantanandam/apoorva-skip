@@ -14,6 +14,7 @@ public enum MoreMenuItem: Hashable, Sendable {
     case bills, salesAnalytics, salesReports, progressReports, inventoryReports
     case cashflow, cashflowAnalytics, expenses, summary
     case staff, attendance, salary
+    case customers, customerOffers
     case account, appearance, admin, console, help, developer
 }
 
@@ -63,6 +64,7 @@ public struct MoreMenuView: View {
 
             if hasOrganization {
                 group("Sell", items: sellItems)
+                group("Customers", items: customerItems)
                 group("Sales", items: salesItems)
                 group("Stock", items: stockItems)
                 group("Money", items: moneyItems)
@@ -117,6 +119,13 @@ public struct MoreMenuView: View {
         if session.ordersFlags.enabled { items.append((.orders, "Orders", counts.openOrders)) }
         if session.billingFlags.holdBills { items.append((.heldBills, "Held bills", counts.heldBills)) }
         if session.billingFlags.warranty { items.append((.warranty, "Warranty", nil)) }
+        return items
+    }
+
+    private var customerItems: [Item] {
+        guard session.customerFlags.enabled else { return [] }
+        var items: [Item] = [(.customers, "Customers", nil)]
+        if session.offersFlags.messages { items.append((.customerOffers, "Offers", nil)) }
         return items
     }
 

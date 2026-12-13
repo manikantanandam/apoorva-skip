@@ -192,9 +192,8 @@ final class CustomerListUITests: XCTestCase {
         let home = HomeScreen(app: app)
         let homeTab = app.tabBars.buttons["Home"]
         if homeTab.waitForExistence(timeout: 10) { homeTab.tap() }
-        home.openCustomersTab()
-        // Tapping the selected tab pops a pushed detail/form back to the list.
-        app.tabBars.buttons["Customers"].tap()
+        // Tapping the selected More tab pops any pushed detail/form back to the menu, then the chip reopens the list.
+        home.openCustomers()
         list.waitForScreen()
         if let text = list.searchField.value as? String, !text.isEmpty, text != "Name or phone" {
             clearSearch(count: text.count)

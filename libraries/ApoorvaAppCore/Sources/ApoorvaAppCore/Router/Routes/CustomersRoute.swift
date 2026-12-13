@@ -2,6 +2,7 @@ import Foundation
 
 /// Customers are keyed by phone number (the SQLite primary key and Firestore doc ID).
 enum CustomersRoute: Hashable, Identifiable {
+    case list
     case detail(phone: String)
     case add
     case edit(phone: String)

@@ -11,6 +11,7 @@ enum MoreRoute: Hashable, Identifiable {
     case stock(StockRoute)
     case money(MoneyRoute)
     case people(PeopleRoute)
+    case customers(CustomersRoute)
     case settings(SettingsRoute)
     case admin(AdminRoute)
     case console(ConsoleRoute)

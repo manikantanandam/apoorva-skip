@@ -10,12 +10,14 @@ struct MoreCoordinatorView: View {
     @State var memberCount = 0
     @State var lastSync: Date?
     @State var billsViewModel: BillsViewModel
+    @State var customerListViewModel: CustomerListViewModel
 
     init(tabs: HomeTabsCoordinator, coordinator: MoreCoordinator, container: AppContainer) {
         self.tabs = tabs
         self.coordinator = coordinator
         self.container = container
         _billsViewModel = State(initialValue: container.modulesContainer.makeBillsViewModel())
+        _customerListViewModel = State(initialValue: container.modulesContainer.makeCustomerListViewModel())
     }
 
     private var session: AppSession { container.appSession }
@@ -72,6 +74,8 @@ struct MoreCoordinatorView: View {
         case .salesAnalytics: coordinator.push(.sales(.salesAnalytics))
         case .progressReports: coordinator.push(.sales(.progressReports(page: 0, granularity: .monthly)))
         case .inventoryReports: coordinator.push(.sales(.inventoryReports))
+        case .customers: coordinator.push(.customers(.list))
+        case .customerOffers: coordinator.push(.customers(.offers))
         case .staff: coordinator.push(.people(.staff))
         case .attendance: coordinator.push(.people(.attendance))
         case .salary: coordinator.push(.people(.salary))
@@ -117,6 +121,8 @@ struct MoreCoordinatorView: View {
             moneyDestination(for: moneyRoute)
         case .people(let peopleRoute):
             peopleDestination(for: peopleRoute)
+        case .customers(let customersRoute):
+            customersDestination(for: customersRoute)
         default:
             NotBuiltView(PlaceholderScreen(title(for: route)))
         }
@@ -488,6 +494,71 @@ struct MoreCoordinatorView: View {
         }
     }
 
+    @ViewBuilder
+    private func customersDestination(for route: CustomersRoute) -> some View {
+        switch route {
+        case .list:
+            CustomerListView(
+                viewModel: customerListViewModel,
+                onSelectCustomer: { customer in coordinator.push(.customers(.detail(phone: customer.phone))) },
+                onAddCustomer: { coordinator.push(.customers(.add)) },
+                onImport: { coordinator.push(.customers(.importContacts)) },
+                onOffers: session.offersFlags.messages ? { coordinator.push(.customers(.offers)) } : nil
+            )
+            .navigationTitle("Customers")
+            .task { await customerListViewModel.prepareDate() }
+        case .detail(let phone):
+            Retained(container.modulesContainer.makeCustomerDetailViewModel(phone: phone)) { viewModel in
+                CustomerDetailView(
+                    viewModel: viewModel,
+                    canCollect: true,
+                    canCreateBill: session.billingFlags.create,
+                    onCollect: { coordinator.push(.customers(.collect(phone: phone))) },
+                    onReminder: { coordinator.push(.customers(.reminder(phone: phone))) },
+                    onStatement: { coordinator.push(.customers(.statement(phone: phone))) },
+                    onEdit: { coordinator.push(.customers(.edit(phone: phone))) },
+                    onNewBill: { customer in
+                        tabs.startBill(with: PosCart(customerPhone: customer.phone, customerName: customer.name,
+                                                     priceTier: customer.priceTier))
+                    },
+                    onBill: { saleId in tabs.showBill(saleId) }
+                )
+            }
+        case .add:
+            Retained(container.modulesContainer.makeCustomerFormViewModel(phone: nil)) { viewModel in
+                CustomerFormView(viewModel: viewModel, showsCredit: session.billingFlags.creditSales,
+                                 showsWholesale: session.billingFlags.wholesalePrice) { customer in
+                    coordinator.path = [.customers(.list), .customers(.detail(phone: customer.phone))]
+                }
+            }
+        case .edit(let phone):
+            Retained(container.modulesContainer.makeCustomerFormViewModel(phone: phone)) { viewModel in
+                CustomerFormView(viewModel: viewModel, showsCredit: session.billingFlags.creditSales,
+                                 showsWholesale: session.billingFlags.wholesalePrice) { _ in coordinator.pop() }
+            }
+        case .collect(let phone):
+            Retained(container.modulesContainer.makeCollectDueViewModel(phone: phone, actorId: session.actorId)) { viewModel in
+                CollectDueView(viewModel: viewModel) { coordinator.pop() }
+            }
+        case .reminder(let phone):
+            Retained(container.modulesContainer.makeDueReminderViewModel(phone: phone, session: session)) { viewModel in
+                DueReminderView(viewModel: viewModel) { coordinator.pop() }
+            }
+        case .statement(let phone):
+            Retained(container.modulesContainer.makeStatementViewModel(phone: phone, session: session)) { viewModel in
+                StatementView(viewModel: viewModel)
+            }
+        case .importContacts:
+            Retained(container.modulesContainer.makeImportContactsViewModel()) { viewModel in
+                ImportContactsView(viewModel: viewModel) { _ in coordinator.pop() }
+            }
+        case .offers:
+            Retained(container.modulesContainer.makeOffersViewModel(session: session)) { viewModel in
+                OffersView(viewModel: viewModel)
+            }
+        }
+    }
+
     private func title(for route: MoreRoute) -> String {
         switch route {
         case .sell(let r): return "\(r)".capitalized
@@ -495,6 +566,7 @@ struct MoreCoordinatorView: View {
         case .stock(let r): return "\(r)".capitalized
         case .money(let r): return "\(r)".capitalized
         case .people(let r): return "\(r)".capitalized
+        case .customers(let r): return "\(r)".capitalized
         case .settings(let r): return "\(r)".capitalized
         case .admin(let r): return "\(r)".capitalized
         case .console(let r): return "\(r)".capitalized

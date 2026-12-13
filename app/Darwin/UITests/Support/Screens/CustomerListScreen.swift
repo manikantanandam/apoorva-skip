@@ -2,7 +2,7 @@
 //  CustomerListScreen.swift
 //  ApoorvaUITests
 //
-//  Page object for the Customers tab (list, search, filter chips, add).
+//  Page object for the Customers screen in More (list, search, filter chips, add).
 //
 
 import XCTest

@@ -156,8 +156,8 @@ struct OnboardingAndTabsCoordinatorTests {
 
     @Test func tabsSelectAndPresentWithoutAppCoordinator() {
         let tabs = HomeTabsCoordinator(container: AppContainer())
-        tabs.select(.customers)
-        #expect(tabs.selectedTab == .customers)
+        tabs.select(.insights)
+        #expect(tabs.selectedTab == .insights)
         tabs.present(.search) // no app coordinator attached: must not crash
     }
 }
