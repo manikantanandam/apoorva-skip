@@ -228,6 +228,7 @@ public final class CancelBillViewModel {
             analyticsService.log(.refund(transactionId: saleId, value: nil, reason: reason))
             return true
         } catch {
+            reportFailure("bills.action", error)
             errorMessage = error.localizedDescription
             return false
         }
@@ -312,6 +313,7 @@ public final class BillEditViewModel {
             try await lifecycle.edit(edited, reason: reason.trimmingCharacters(in: .whitespaces), by: actorId)
             return true
         } catch {
+            reportFailure("bills.action", error)
             errorMessage = error.localizedDescription
             return false
         }

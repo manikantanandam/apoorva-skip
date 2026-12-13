@@ -78,6 +78,7 @@ public final class InvitationsViewModel {
             remove(invite)
             errorMessage = "This invitation is no longer available."
         } catch {
+            reportFailure("team.joinShop", error)
             errorMessage = "Couldn't join the shop. Check your connection and try again."
         }
     }
@@ -90,6 +91,7 @@ public final class InvitationsViewModel {
             try await inviteService.decline(invite)
             remove(invite)
         } catch {
+            reportFailure("team.declineInvite", error)
             errorMessage = "Couldn't decline the invite. Try again."
         }
     }
@@ -102,6 +104,7 @@ public final class InvitationsViewModel {
             let user = try await userRepository.getCurrentUser()
             try await userRepository.updateSelectedOrganization(for: user, organization: organization)
         } catch {
+            reportFailure("team.switchOrganization", error)
             errorMessage = "Unable to switch organization."
         }
     }

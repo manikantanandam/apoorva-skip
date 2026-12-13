@@ -32,6 +32,7 @@ public class OrganizationListViewModel {
             organizations = user.assignedOrgs
             selectedOrgId = user.selectedOrganization?.orgId
         } catch {
+            reportFailure("organization.load", error)
             errorMessage = "Unable to load organizations."
         }
     }
@@ -43,6 +44,7 @@ public class OrganizationListViewModel {
             selectedOrgId = organization.orgId
             return true
         } catch {
+            reportFailure("organization.switch", error)
             errorMessage = "Unable to switch organization."
             return false
         }

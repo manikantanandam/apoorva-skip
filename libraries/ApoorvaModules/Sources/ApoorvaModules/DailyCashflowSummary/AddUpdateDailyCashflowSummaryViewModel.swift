@@ -172,6 +172,7 @@ public class AddUpdateDailyCashflowSummaryViewModel {
             }
             return true
         } catch {
+            reportFailure("dailySummary.save", error)
             self.errorMessage = error.localizedDescription
             return false
         }

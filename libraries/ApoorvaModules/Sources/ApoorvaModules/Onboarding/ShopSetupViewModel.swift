@@ -82,6 +82,7 @@ public final class ShopSetupViewModel {
             analyticsService.log(.trialStarted(days: platformTrialDays()))
             return true
         } catch {
+            reportFailure("onboarding.createShop", error)
             errorMessage = "Couldn't create your shop. Check your connection and try again."
             return false
         }

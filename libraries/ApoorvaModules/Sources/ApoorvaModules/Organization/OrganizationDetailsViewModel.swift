@@ -54,6 +54,7 @@ public final class OrganizationDetailsViewModel {
         do {
             organization = try await organizationRepository.getOrganization(orgId: orgId)
         } catch {
+            reportFailure("organization.loadDetails", error)
             errorMessage = "Unable to load organization details."
         }
         members = (try? await memberRepository.all()) ?? []

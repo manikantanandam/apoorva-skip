@@ -81,6 +81,7 @@ public final class SupplierFormViewModel {
             try await repository.save(supplier)
             return supplier
         } catch {
+            reportFailure("suppliers.save", error)
             errorMessage = "Couldn't save the supplier."
             return nil
         }
@@ -146,6 +147,7 @@ public final class SupplierDetailViewModel {
             await load()
             return true
         } catch {
+            reportFailure("suppliers.payment", error)
             errorMessage = "Couldn't record the payment."
             return false
         }
@@ -262,6 +264,7 @@ public final class PurchaseFormViewModel {
             analyticsService.log(.purchaseRecorded(value: total, lineCount: purchase.lines.count, isReturn: purchase.isReturn))
             return purchase
         } catch {
+            reportFailure("suppliers.savePurchase", error)
             errorMessage = "Couldn't save the purchase. Try again."
             return nil
         }

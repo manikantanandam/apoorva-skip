@@ -239,6 +239,7 @@ public final class StockAdjustViewModel {
             item = try await stock.adjust(itemId: itemId, adjustment, reason: reason.movementReason, note: nil, by: actorId)
             return true
         } catch {
+            reportFailure("inventory.adjustStock", error)
             errorMessage = "Couldn't save. Try again."
             return false
         }
@@ -396,6 +397,7 @@ public final class ItemFormViewModel {
             analyticsService.log(.itemSaved(isNew: original == nil, hasVariants: item.variantsJSON != nil, hasBarcode: item.barcode != nil))
             return item
         } catch {
+            reportFailure("inventory.saveItem", error)
             errorMessage = "Couldn't save the item. Try again."
             return nil
         }
@@ -408,6 +410,7 @@ public final class ItemFormViewModel {
             await audit?.log(.stock, action: "item.delete", summary: original.name, targetId: original.id)
             return true
         } catch {
+            reportFailure("inventory.deleteItem", error)
             errorMessage = "Couldn't delete the item."
             return false
         }

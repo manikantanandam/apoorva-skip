@@ -67,6 +67,7 @@ public final class PackagesViewModel {
             await load()
             return true
         } catch {
+            reportFailure("pos.recordSession", error)
             errorMessage = "Couldn't record the session. Try again."
             return false
         }
@@ -186,6 +187,7 @@ public final class ReturnViewModel {
             try? await lifecycle.recordEffects(of: returnSale, by: actor)
             return returnSale
         } catch {
+            reportFailure("pos.saveReturn", error)
             errorMessage = "Couldn't save the return. Try again."
             return nil
         }

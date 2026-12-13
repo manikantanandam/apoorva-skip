@@ -35,6 +35,13 @@
 - **Decision:** `app/Darwin/Apoorva.xcodeproj` has an "Upload Crashlytics dSYMs" run-script phase (last in the "Apoorva App" target) that calls the `firebase-ios-sdk` `Crashlytics/run` script. It runs for Release builds only and warns instead of failing if the script isn't found.
 - **Not covered:** Crashlytics doesn't track hangs/ANRs.
 
+## Follow-up: non-fatal coverage for user actions (2026-12-13)
+- **Exploration:** only sync, Firestore, auth and `UserService` recorded non-fatals. About 50 view-model `catch` blocks only set `errorMessage`, so failed saves (bill confirm, stock, cashflow, payments) never reached Crashlytics.
+- **Decision:** `reportFailure(_:_:)` (`ApoorvaModules/Session/FailureReporting.swift`) logs `<area.action> failed: <ErrorType>` at error level. `CrashReportingLogSink` records error-level entries from the `ui`, `storage`, `app` and `home` categories as non-fatals (`LoggedError`). Sync/network/auth are excluded because their call sites already record the real error, so nothing is reported twice.
+- **Covered:** checkout, POS hold/return/session, inventory, stock count, suppliers, money, cashflow, customers, people, orders, warranty, daily summary, onboarding, team.
+- **Also covered:** organization, team invites/roles and the sales-report PDF export. Catches that already call `logger.error` (Profile, Receipt, Home, Cashflow list, Customers list, daily cashflow list) reach Crashlytics through the sink as long as their logger category is `ui`, `storage`, `app` or `home`. Grouping in Crashlytics is by call stack, so filter by the `lastErrorContext` key.
+- **Idea:** an `action_failed` analytics event (area, action, error type) would give a failure rate per feature in GA4.
+
 ## Deferred
 `search_used` (the search fields filter on every keystroke; needs a debounce or a commit action first), receipt share/print (`ShareLink` gives no completion callback and there is no printer driver) and `subscribed` (no purchase flow).
 

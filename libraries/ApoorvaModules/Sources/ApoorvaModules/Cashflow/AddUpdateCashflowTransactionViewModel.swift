@@ -125,6 +125,7 @@ public class AddUpdateCashflowTransactionViewModel {
             }
             return true
         } catch {
+            reportFailure("cashflow.saveTransaction", error)
             self.errorMessage = error.localizedDescription
             return false
         }

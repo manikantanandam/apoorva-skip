@@ -430,6 +430,7 @@ public class POSViewModel {
             clearCart()
             await refreshHeldBillsCount()
         } catch {
+            reportFailure("pos.holdBill", error)
             errorMessage = "Couldn't hold this bill. Please try again."
         }
     }

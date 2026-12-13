@@ -231,6 +231,7 @@ public class CheckoutViewModel {
             }
             return sale
         } catch {
+            reportFailure("checkout.confirm", error)
             errorMessage = "Couldn't confirm this sale. Please try again."
             return nil
         }
