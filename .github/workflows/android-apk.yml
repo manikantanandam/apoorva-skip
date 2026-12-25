@@ -99,14 +99,27 @@ jobs:
           sed -i '' '/^SKIP_NO_ANDROID/d' app/Skip.env
           sed -i '' "s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = ${GITHUB_RUN_NUMBER}/" app/Skip.env
 
-      # The release build falls back to the debug signing config, which expects this keystore;
-      # a fresh runner doesn't have one (Android Studio normally creates it).
-      - name: Create debug keystore
+      # The release build falls back to the debug signing config, which expects this keystore.
+      # It must be the same on every run: Android refuses to update an app signed with a different key.
+      # So published builds restore it from a secret; only PR builds (never published) may generate one.
+      - name: Set up debug keystore
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore \
-            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            keytool -genkeypair -keystore "$KEYSTORE" \
+              -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          else
+            echo "::error::ANDROID_DEBUG_KEYSTORE_B64 not set; a generated key would make this APK unable to update earlier installs"
+            exit 1
+          fi
+          # Fail now, not after the hour-long build, if the keystore, alias or password is wrong.
+          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey | grep 'SHA256:'
 
       # Pull requests build debug (no R8, line-table debug info) to catch Android compile errors faster;
       # pushes to main and manual runs build the full release APK.
