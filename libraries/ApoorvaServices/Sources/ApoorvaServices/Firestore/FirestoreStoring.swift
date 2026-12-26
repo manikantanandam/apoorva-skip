@@ -189,6 +189,22 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
     public init() {}
 
     public func getDocuments(collection path: String, query: StoreQuery) async throws -> [StoreDocument] {
+        // Firestore adds an implicit orderBy for every inequality field in an OR query, so a document that lacks any
+        // one of those fields is dropped even when it matches another branch. Legacy (v1) docs lack the v2 sync
+        // fields (`updatedAt`, `serverUpdatedAt`), so a combined OR returned nothing for them. Run each branch on
+        // its own and union by document id instead.
+        if query.matchAny, query.conditions.count > 1 {
+            var merged: [String: StoreDocument] = [:]
+            for condition in query.conditions {
+                var branch = query
+                branch.conditions = [condition]
+                branch.matchAny = false
+                for document in try await getDocuments(collection: path, query: branch) { merged[document.id] = document }
+            }
+            logger.info("firestore getDocuments path=\(path) union of \(query.conditions.count) branches -> \(merged.count) unique docs")
+            return merged.values.sorted { $0.id < $1.id }
+        }
+
         let collection = try database().collection(path)
         var firestoreQuery: Query = collection
 
@@ -205,6 +221,13 @@ public final class FirebaseFirestoreStore: FirestoreStoring, @unchecked Sendable
         #endif
 
         let snapshot = try await firestoreQuery.getDocuments()
+        // Info level on purpose: production drops debug logs, and this is the only place that sees the raw server answer.
+        // `fromCache == true` means the SDK answered from its local cache without reaching the server.
+        #if !os(Android)
+        logger.info("firestore getDocuments path=\(path) matchAny=\(query.matchAny) conditions=\(query.conditions.count) raw=\(snapshot.documents.count) fromCache=\(snapshot.metadata.isFromCache)")
+        #else
+        logger.info("firestore getDocuments path=\(path) matchAny=\(query.matchAny) conditions=\(query.conditions.count) raw=\(snapshot.documents.count)")
+        #endif
         return snapshot.documents.map { StoreDocument(id: $0.documentID, data: $0.data()) }
     }
 
