@@ -19,6 +19,8 @@ let package = Package(
         .package(path: "../ApoorvaModels"),
         .package(url: "https://github.com/manikantanandam/ManiLogger.git", exact: "1.2.1"),
         .package(url: "https://source.skip.tools/skip-firebase.git", "0.21.0"..<"2.0.0"),
+        // iOS only: native Google account sheet. Android uses Firebase's own Google OAuth provider.
+        .package(url: "https://github.com/google/GoogleSignIn-iOS.git", "8.0.0"..<"10.0.0"),
         // Tests only: the app target reaches Firebase through skip-firebase (which re-exports it on Apple platforms).
         .package(url: "https://github.com/firebase/firebase-ios-sdk.git", exact: "12.19.2")
     ],
@@ -35,7 +37,8 @@ let package = Package(
                 .product(name: "SkipFirebaseAuth", package: "skip-firebase"),
                 .product(name: "SkipFirebaseAnalytics", package: "skip-firebase"),
                 .product(name: "SkipFirebaseCrashlytics", package: "skip-firebase"),
-                .product(name: "SkipFirebasePerformance", package: "skip-firebase")
+                .product(name: "SkipFirebasePerformance", package: "skip-firebase"),
+                .product(name: "GoogleSignIn", package: "GoogleSignIn-iOS", condition: .when(platforms: [.iOS]))
             ]
         ),
         .testTarget(
