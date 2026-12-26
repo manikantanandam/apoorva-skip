@@ -108,6 +108,11 @@ jobs:
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      # The restored build cache keeps the generated swiftui-imports-package, and `skip android build` fails
+      # saving its Package.resolved over the stale copy (NSCocoaErrorDomain 516, "file already exists").
+      - name: Clear stale swiftui-imports package
+        run: rm -rf app/.build/plugins/outputs/app/Apoorva/destination/skipstone/Apoorva/src/main/swift/.build/swiftui-imports-package
+
       # Pull requests build debug (no R8, line-table debug info) to catch Android compile errors faster;
       # pushes to main and manual runs build the full release APK.
       - name: Build APK
