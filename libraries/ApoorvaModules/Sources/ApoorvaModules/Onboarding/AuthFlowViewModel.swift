@@ -123,7 +123,12 @@ public final class AuthFlowViewModel {
         do {
             let isNewUser = try await authService.signInWithGoogle()
             if isNewUser && !registrationsOpen {
-                try? authService.logout()
+                // Signing out alone would leave the account behind, and the retry would no longer look new.
+                do {
+                    try await authService.deleteCurrentAccount()
+                } catch {
+                    try? authService.logout()
+                }
                 errorMessage = "New sign-ups are paused right now. Please try again later."
             }
         } catch AuthServiceError.cancelled {

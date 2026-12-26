@@ -52,6 +52,12 @@ public protocol AuthServicing: Sendable {
     func linkEmail(email: String, password: String) async throws
     func updatePassword(_ password: String) async throws
     func linkedProviders() -> [String]
+    /// Deletes the signed-in Firebase account (used to discard a sign-up that was refused).
+    func deleteCurrentAccount() async throws
+}
+
+extension AuthServicing {
+    public func deleteCurrentAccount() async throws { throw AuthServiceError.unsupported }
 }
 
 public extension AuthServicing {
@@ -101,8 +107,13 @@ protocol AuthBackend: Sendable {
     func sendPasswordReset(email: String) async throws
     func link(email: String, password: String) async throws
     func updatePassword(_ password: String) async throws
+    func deleteCurrentUser() async throws
     /// Calls `handler` now and on every auth change; the returned closure removes the listener.
     func observe(_ handler: @escaping @Sendable (AuthUserInfo?) -> Void) -> @Sendable () -> Void
+}
+
+extension AuthBackend {
+    func deleteCurrentUser() async throws { throw AuthServiceError.unsupported }
 }
 
 public final class AuthService: AuthServicing {
@@ -127,6 +138,11 @@ public final class AuthService: AuthServicing {
 
     public func logout() throws {
         try backend.signOut()
+    }
+
+    public func deleteCurrentAccount() async throws {
+        try await backend.deleteCurrentUser()
+        try? backend.signOut()
     }
 
     public func signInWithGoogle() async throws -> Bool {
@@ -385,6 +401,10 @@ struct FirebaseAuthBackend: AuthBackend {
     func link(email: String, password: String) async throws {
         let credential = EmailAuthProvider.credential(withEmail: email, password: password)
         try await Auth.auth().currentUser?.link(with: credential)
+    }
+
+    func deleteCurrentUser() async throws {
+        try await Auth.auth().currentUser?.delete()
     }
 
     func updatePassword(_ password: String) async throws {
