@@ -122,7 +122,8 @@ public actor SyncEngine {
             await sync(repository, force: force)
         }
         analyticsService.log(.syncCompleted(durationMs: Int(Date().timeIntervalSince(start) * 1000),
-                                            collectionCount: repositories.count, failedCount: failedCount))
+                                            collectionCount: repositories.count, failedCount: failedCount,
+                                            force: force, completedAt: Date(), lastSuccessAt: lastSuccessfulSync))
         usageFlusher?.flushUsage()
         return allStatuses()
     }

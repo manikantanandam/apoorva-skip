@@ -158,18 +158,22 @@ public final actor SaleRepository: SaleRepositoryProtocol {
         let sales: [Sale]
 
         let lastUpdatedDate = try? await syncStorage.getLastSyncTimestamp(for: Sale.table.name)
-        logger.info("sales.sync: org=\(orgId) force=\(force) cursor=\(String(describing: lastUpdatedDate))")
         if let lastUpdatedDate, !force {
-            sales = try await service.getSales(since: SyncCursor.queryStart(from: lastUpdatedDate), for: orgId)
+            let queryStart = SyncCursor.queryStart(from: lastUpdatedDate)
+            logger.info("sales.sync: org=\(orgId) mode=delta force=\(force) storedCursor=\(SyncCursor.describe(lastUpdatedDate)) queryStart=\(SyncCursor.describe(queryStart.timeIntervalSince1970))")
+            sales = try await service.getSales(since: queryStart, for: orgId)
         } else {
+            logger.info("sales.sync: org=\(orgId) mode=full force=\(force) storedCursor=\(SyncCursor.describe(lastUpdatedDate)) queryStart=none")
             sales = try await service.getSales(for: orgId)
         }
-        logger.info("sales.sync: fetched \(sales.count) sales from Firestore")
+        // New sales match on `timestamp`, edits/cancellations on `updatedAt` — track whichever is newest.
+        let latest = SyncCursor.latest(sales.flatMap { [$0.timestamp, $0.updatedAt] })
+        logger.info("sales.sync: fetched \(sales.count) sales from Firestore newestFetched=\(SyncCursor.describe(latest?.timeIntervalSince1970))")
         try await storage.saveSales(sales: sales)
 
-        // New sales match on `timestamp`, edits/cancellations on `updatedAt` — track whichever is newest.
-        guard let latest = SyncCursor.latest(sales.flatMap { [$0.timestamp, $0.updatedAt] }) else { return }
+        guard let latest else { return }
         try await syncStorage.updateSyncTimestamp(for: Sale.table.name, timestamp: latest.timeIntervalSince1970)
+        logger.info("sales.sync: cursor advanced to \(SyncCursor.describe(latest.timeIntervalSince1970))")
     }
 
     public func pendingWriteCount() async -> Int {

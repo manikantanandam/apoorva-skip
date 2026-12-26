@@ -96,7 +96,16 @@ public class AppContainer {
         LogSinks.shared.add(CrashReportingLogSink(crashReportingService: servicesContainer.crashReportingService))
         logger.info("App launched: environment=\(environment) version=\(appVersion) session=\(LogSinks.shared.sessionId)")
         servicesContainer.crashReportingService.setLaunchContext(appVersion: appVersion, buildFlavor: environment.rawValue)
-        servicesContainer.analyticsService.setAnalyticsCollectionEnabled(environment == .production)
+        let cursorKeys = SyncCursorCrashKeys(crashReporting: servicesContainer.crashReportingService)
+        let syncStorage = offlineStorageContainer.syncStorage
+        Task {
+            await syncStorage.setCursorObserver { entity, timestamp, isWrite in
+                cursorKeys.record(entity: entity, timestamp: timestamp, isWrite: isWrite)
+            }
+        }
+        // Both environments collect: debug events go to the debug Firebase project (plist is per environment),
+        // so they can be checked in DebugView without touching production stats.
+        servicesContainer.analyticsService.setAnalyticsCollectionEnabled(true)
         #if !os(Android) && !DEBUG
         // Debug builds are excluded: a paused debugger looks like a hang.
         if !UITestingConfig.isEnabled {

@@ -16,6 +16,12 @@ enum SyncCursor {
         Date(timeIntervalSince1970: max(stored - overlap, 0))
     }
 
+    /// Human-readable cursor/cutoff for sync logs: `nil` prints as "none" so a missing cursor is obvious.
+    static func describe(_ epoch: TimeInterval?) -> String {
+        guard let epoch else { return "none" }
+        return ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: epoch))
+    }
+
     /// The newest of every candidate date across the fetched records, or nil if there are none.
     static func latest(_ dates: [Date?]) -> Date? {
         dates.compactMap { $0 }.max()

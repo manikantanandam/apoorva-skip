@@ -214,10 +214,21 @@ public extension AnalyticsEvent {
 
 public extension AnalyticsEvent {
     /// One event per full sync pass, never per collection.
-    static func syncCompleted(durationMs: Int, collectionCount: Int, failedCount: Int) -> AnalyticsEvent {
-        AnalyticsEvent(name: "sync_completed", parameters: [
-            "duration_ms": .int(durationMs), "collection_count": .int(collectionCount), "failed_count": .int(failedCount)
-        ])
+    /// `completedAt` is when this pass finished; `lastSuccessAt` is the newest per-collection success (nil if none yet).
+    /// Both are sent as epoch ms and ISO-8601 so they can be checked against Firestore/Analytics in the portal.
+    static func syncCompleted(durationMs: Int, collectionCount: Int, failedCount: Int,
+                              force: Bool = false, completedAt: Date = Date(), lastSuccessAt: Date? = nil) -> AnalyticsEvent {
+        var parameters: [String: AnalyticsParameterValue] = [
+            "duration_ms": .int(durationMs), "collection_count": .int(collectionCount), "failed_count": .int(failedCount),
+            "force": .bool(force),
+            "completed_at_ms": .int(Int(completedAt.timeIntervalSince1970 * 1000)),
+            "completed_at": .string(ISO8601DateFormatter().string(from: completedAt))
+        ]
+        if let lastSuccessAt {
+            parameters["last_success_at_ms"] = .int(Int(lastSuccessAt.timeIntervalSince1970 * 1000))
+            parameters["last_success_at"] = .string(ISO8601DateFormatter().string(from: lastSuccessAt))
+        }
+        return AnalyticsEvent(name: "sync_completed", parameters: parameters)
     }
 
     /// `collection` is the sync key; `reason` is the error type name, never its message (which can carry data).
