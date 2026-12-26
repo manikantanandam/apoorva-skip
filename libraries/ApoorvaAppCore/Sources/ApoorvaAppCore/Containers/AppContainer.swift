@@ -96,7 +96,7 @@ public class AppContainer {
         LogSinks.shared.add(CrashReportingLogSink(crashReportingService: servicesContainer.crashReportingService))
         logger.info("App launched: environment=\(environment) version=\(appVersion) session=\(LogSinks.shared.sessionId)")
         servicesContainer.crashReportingService.setLaunchContext(appVersion: appVersion, buildFlavor: environment.rawValue)
-        let cursorKeys = SyncCursorCrashKeys(crashReporting: servicesContainer.crashReportingService)
+        let cursorKeys = servicesContainer.syncCursorTracker
         let syncStorage = offlineStorageContainer.syncStorage
         Task {
             await syncStorage.setCursorObserver { entity, timestamp, isWrite in

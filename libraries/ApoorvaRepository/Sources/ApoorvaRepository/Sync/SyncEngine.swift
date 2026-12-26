@@ -48,14 +48,19 @@ public actor SyncEngine {
     /// surfaces anywhere — `syncCompleted`/`syncFailed` only fire on return or throw, and Performance
     /// Monitoring's trace-stopping `defer` never runs either.
     private let timeoutSeconds: Double
+    /// Called once at the end of every pass (after `syncCompleted`), so the app can report freshness it tracked
+    /// elsewhere (cursor reads/advances) without the engine knowing about storage.
+    private let passObserver: (@Sendable () -> Void)?
 
     public init(repositories: [any SyncableRepository] = [],
                 performanceMonitoringService: PerformanceMonitoringServicing = NoOpPerformanceMonitoringService(),
                 crashReportingService: CrashReportingServicing = NoOpCrashReportingService(),
                 analyticsService: AnalyticsServicing = NoOpAnalyticsService(),
                 timeoutSeconds: Double = 45,
-                usageFlusher: UsageFlushing? = nil) {
+                usageFlusher: UsageFlushing? = nil,
+                passObserver: (@Sendable () -> Void)? = nil) {
         self.usageFlusher = usageFlusher
+        self.passObserver = passObserver
         self.performanceMonitoringService = performanceMonitoringService
         self.crashReportingService = crashReportingService
         self.analyticsService = analyticsService
@@ -124,6 +129,7 @@ public actor SyncEngine {
         analyticsService.log(.syncCompleted(durationMs: Int(Date().timeIntervalSince(start) * 1000),
                                             collectionCount: repositories.count, failedCount: failedCount,
                                             force: force, completedAt: Date(), lastSuccessAt: lastSuccessfulSync))
+        passObserver?()
         usageFlusher?.flushUsage()
         return allStatuses()
     }

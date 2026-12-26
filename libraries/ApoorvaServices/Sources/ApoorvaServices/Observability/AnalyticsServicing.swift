@@ -231,6 +231,20 @@ public extension AnalyticsEvent {
         return AnalyticsEvent(name: "sync_completed", parameters: parameters)
     }
 
+    /// One event per full sync pass, answering "did the pass actually bring in new data, and how old is what we have?".
+    /// `advancedCount`: collections whose cursor moved (they fetched something). `emptyCount`: delta pulls that fetched
+    /// nothing. Ages are whole hours since the newest record each empty collection already holds; `staleCount` is how many
+    /// of those exceed the stale threshold. `watchedCursorAgeHours` is the same age for the collections we alert on (sales).
+    static func syncFreshness(advancedCount: Int, emptyCount: Int, oldestEmptyCursorAgeHours: Int,
+                              staleCount: Int, watchedCursorAgeHours: Int?) -> AnalyticsEvent {
+        var parameters: [String: AnalyticsParameterValue] = [
+            "advanced_count": .int(advancedCount), "empty_count": .int(emptyCount),
+            "oldest_empty_cursor_age_h": .int(oldestEmptyCursorAgeHours), "stale_count": .int(staleCount)
+        ]
+        if let watchedCursorAgeHours { parameters["watched_cursor_age_h"] = .int(watchedCursorAgeHours) }
+        return AnalyticsEvent(name: "sync_freshness", parameters: parameters)
+    }
+
     /// `collection` is the sync key; `reason` is the error type name, never its message (which can carry data).
     static func syncFailed(collection: String, reason: String) -> AnalyticsEvent {
         AnalyticsEvent(name: "sync_failed", parameters: ["collection": .string(collection), "reason": .string(reason)])

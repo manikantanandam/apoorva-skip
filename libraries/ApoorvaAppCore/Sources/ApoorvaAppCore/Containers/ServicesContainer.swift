@@ -60,5 +60,8 @@ public class ServicesContainer {
 
     public lazy var performanceMonitoringService: PerformanceMonitoringServicing = UITestingConfig.isEnabled ? NoOpPerformanceMonitoringService() : FirebasePerformanceMonitoringService()
 
+    /// Shared by `AppContainer` (feeds it cursor reads/advances) and the sync engine (closes each pass).
+    lazy var syncCursorTracker = SyncCursorCrashKeys(crashReporting: crashReportingService, analytics: analyticsService)
+
     public init() {}
 }

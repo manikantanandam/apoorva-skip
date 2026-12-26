@@ -185,7 +185,8 @@ public class RepositoryContainer {
         ], performanceMonitoringService: servicesContainer.performanceMonitoringService,
            crashReportingService: servicesContainer.crashReportingService,
            analyticsService: servicesContainer.analyticsService,
-           usageFlusher: servicesContainer.firestoreStore as? UsageFlushing)
+           usageFlusher: servicesContainer.firestoreStore as? UsageFlushing,
+           passObserver: { [tracker = servicesContainer.syncCursorTracker] in tracker.endPass() })
     }()
 
     /// Clears all local SQLite tables and the cached-user UserDefaults keys, in place, no restart needed.
