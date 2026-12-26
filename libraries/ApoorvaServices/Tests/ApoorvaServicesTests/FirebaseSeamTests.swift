@@ -18,6 +18,7 @@ private final class MockAuthBackend: AuthBackend, @unchecked Sendable {
     var calls: [String] = []
     var handler: (@Sendable (AuthUserInfo?) -> Void)?
     var removeCount = 0
+    var isNewGoogleUser = false
 
     private func record(_ call: String) throws {
         calls.append(call)
@@ -26,6 +27,10 @@ private final class MockAuthBackend: AuthBackend, @unchecked Sendable {
 
     func signIn(email: String, password: String) async throws { try record("signIn") }
     func signOut() throws { try record("signOut") }
+    func signInWithGoogle() async throws -> Bool {
+        try record("signInWithGoogle")
+        return isNewGoogleUser
+    }
     func createUser(name: String, email: String, password: String) async throws { try record("createUser") }
     func sendEmailVerification() async throws { try record("sendEmailVerification") }
     func reloadUser() async throws { try record("reloadUser") }
@@ -65,6 +70,25 @@ struct AuthServiceTests {
         await #expect(throws: expected) { try await service.register(name: "n", email: "e", password: "p") }
         await #expect(throws: expected) { try await service.sendPasswordReset(email: "e") }
         await #expect(throws: expected) { try await service.linkEmail(email: "e", password: "p") }
+    }
+
+    @Test func googleSignInReportsNewAccounts() async throws {
+        let backend = MockAuthBackend()
+        backend.isNewGoogleUser = true
+        let service = AuthService(backend: backend)
+        #expect(try await service.signInWithGoogle())
+        #expect(backend.calls == ["signInWithGoogle"])
+    }
+
+    @Test func googleSignInMapsCollisionAndCancel() async {
+        let backend = MockAuthBackend()
+        let service = AuthService(backend: backend)
+        backend.error = NSError(domain: AuthErrorDomain, code: AuthErrorCode.accountExistsWithDifferentCredential.rawValue)
+        await #expect(throws: AuthServiceError.accountExistsWithDifferentCredential(email: "")) {
+            try await service.signInWithGoogle()
+        }
+        backend.error = NSError(domain: "com.google.GIDSignIn", code: -5)
+        await #expect(throws: AuthServiceError.cancelled) { try await service.signInWithGoogle() }
     }
 
     @Test func logoutPropagatesBackendError() {

@@ -278,26 +278,6 @@ public struct ForgotPasswordView: View {
     }
 }
 
-// MARK: - 11 Google account chooser
-
-public struct GoogleChooserView: View {
-    private let onUseEmail: () -> Void
-
-    public init(onUseEmail: @escaping () -> Void) {
-        self.onUseEmail = onUseEmail
-    }
-
-    public var body: some View {
-        ScreenScroll {
-            ManiEmptyState(icon: .globe, title: "Choose an account",
-                           message: "Google sign-in opens your Google accounts here once it's switched on for this app.")
-            ManiNote("Google sign-in isn't set up for this app yet. Use email for now.", kind: .warning)
-            ManiButton("Use email instead", action: onUseEmail)
-        }
-        .navigationTitle("Google")
-    }
-}
-
 // MARK: - 12 Link accounts
 
 public struct LinkAccountsView: View {

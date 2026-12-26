@@ -1,7 +1,8 @@
 name: Android APK
 
-# Every push to main builds a release APK (debug-signed) with Skip and
-# publishes it as a rolling GitHub pre-release tagged android-<sha7>.
+# Every push to main builds a release APK signed with the release keystore, pointed at the production
+# Firebase project, and publishes it as a rolling GitHub pre-release tagged android-<sha7>.
+# Pull requests build a debug APK against the debug project (no publish). A manual run can pick either.
 on:
   push:
     branches: [ "main" ]
@@ -17,7 +18,14 @@ on:
       - "docs/**"
       - "designs/**"
       - "**/*.md"
+  # Run manually with environment=production for a production-Firebase APK (needs the release keystore secrets).
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Firebase environment baked into the APK"
+        type: choice
+        options: [ debug, production ]
+        default: production
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -30,6 +38,9 @@ jobs:
   build-apk:
     name: Build APK
     runs-on: macos-15
+    env:
+      # Pull requests only need to compile, so they use the debug project; main and manual runs follow the input.
+      FIREBASE_ENV: ${{ github.event_name == 'pull_request' && 'debug' || github.event.inputs.environment || 'production' }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -82,14 +93,14 @@ jobs:
 
       - name: Write Android Firebase config
         env:
-          # The debug-signed CI APK uses the debug Firebase project; set to production for a prod build.
-          GOOGLE_SERVICE_JSON_ENV: debug
+          GOOGLE_SERVICE_JSON_ENV: ${{ env.FIREBASE_ENV }}
           GOOGLE_SERVICE_JSON_DEBUG_B64: ${{ secrets.GOOGLE_SERVICE_JSON_DEBUG_B64 }}
           GOOGLE_SERVICE_JSON_PRODUCTION_B64: ${{ secrets.GOOGLE_SERVICE_JSON_PRODUCTION_B64 }}
         run: |
-          if [ -z "$GOOGLE_SERVICE_JSON_DEBUG_B64" ]; then
-            echo "::error::GOOGLE_SERVICE_JSON_DEBUG_B64 not set; an APK without google-services.json crashes at launch"
-            exit 1
+          if [ "$GOOGLE_SERVICE_JSON_ENV" = "production" ]; then
+            [ -n "$GOOGLE_SERVICE_JSON_PRODUCTION_B64" ] || { echo "::error::GOOGLE_SERVICE_JSON_PRODUCTION_B64 not set; an APK without google-services.json crashes at launch"; exit 1; }
+          else
+            [ -n "$GOOGLE_SERVICE_JSON_DEBUG_B64" ] || { echo "::error::GOOGLE_SERVICE_JSON_DEBUG_B64 not set; an APK without google-services.json crashes at launch"; exit 1; }
           fi
           scripts/setup-firebase-config.sh
 
@@ -99,15 +110,35 @@ jobs:
           sed -i '' '/^SKIP_NO_ANDROID/d' app/Skip.env
           sed -i '' "s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = ${GITHUB_RUN_NUMBER}/" app/Skip.env
 
-      # The release build falls back to the debug signing config, which expects this keystore.
-      # It must be the same on every run: Android refuses to update an app signed with a different key.
-      # So published builds restore it from a secret; only PR builds (never published) may generate one.
-      - name: Set up debug keystore
+      # Android refuses to update an app signed with a different key, and Google sign-in only works when the
+      # signing SHA-1 is registered on the Firebase Android app. So the key must be the same on every run:
+      #   release keystore (ANDROID_KEYSTORE_B64 + _PASSWORD, _KEY_ALIAS, _KEY_PASSWORD): main and manual runs.
+      #   debug keystore (ANDROID_DEBUG_KEYSTORE_B64): the fallback for the debug environment.
+      # Only PR builds (never published) may generate a throwaway key.
+      - name: Set up signing keystore
         env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           KEYSTORE="$HOME/.android/debug.keystore"
           mkdir -p "$HOME/.android"
+          if [ "$FIREBASE_ENV" = "production" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ -z "$ANDROID_KEYSTORE_B64" ]; then
+            echo "::error::A production build must be signed with the release keystore (ANDROID_KEYSTORE_B64 not set)"
+            exit 1
+          fi
+          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$RUNNER_TEMP/release.keystore" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" \
+              > app/Android/app/keystore.properties
+            echo "Signing with the release keystore"
+            # Fail now, not after the hour-long build, if the keystore, alias or password is wrong.
+            keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -E 'SHA1:|SHA256:'
+            exit 0
+          fi
           if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
             printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
           elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
@@ -118,8 +149,7 @@ jobs:
             echo "::error::ANDROID_DEBUG_KEYSTORE_B64 not set; a generated key would make this APK unable to update earlier installs"
             exit 1
           fi
-          # Fail now, not after the hour-long build, if the keystore, alias or password is wrong.
-          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey | grep 'SHA256:'
+          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:'
 
       # The restored build cache keeps the generated swiftui-imports-package, and `skip android build` fails
       # saving its Package.resolved over the stale copy (NSCocoaErrorDomain 516, "file already exists").
@@ -171,7 +201,7 @@ jobs:
           gh release create "${{ steps.apk.outputs.tag }}" "${{ steps.apk.outputs.file }}" \
             --target "$GITHUB_SHA" --prerelease \
             --title "Android ${{ steps.apk.outputs.tag }}" \
-            --notes "Debug-signed release APK for commit $GITHUB_SHA"
+            --notes "Release APK ($FIREBASE_ENV Firebase) for commit $GITHUB_SHA"
 
       - name: Prune old Android pre-releases (keep 10)
         if: github.ref == 'refs/heads/main'

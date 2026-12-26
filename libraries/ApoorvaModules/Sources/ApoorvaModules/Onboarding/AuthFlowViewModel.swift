@@ -112,6 +112,24 @@ public final class AuthFlowViewModel {
         }
     }
 
+    /// Opens the Google account sheet. A dismissed sheet is not an error, so nothing is shown for it.
+    /// The session listener opens the app once Firebase reports the signed-in account.
+    public func signInWithGoogle() async {
+        clearMessages()
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await authService.signInWithGoogle()
+        } catch AuthServiceError.cancelled {
+            return
+        } catch AuthServiceError.accountExistsWithDifferentCredential {
+            errorMessage = "An account already exists with this email. Sign in with your password instead."
+        } catch {
+            errorMessage = UserFacingError.message(for: error)
+            crashReportingService.recordNonFatal(error, context: "auth.google")
+        }
+    }
+
     public func sendOTP() async -> Bool {
         guard isPhoneValid else {
             errorMessage = "Enter a 10-digit phone number."
