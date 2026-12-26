@@ -46,7 +46,7 @@ struct OnboardingCoordinatorView: View {
             SplashView(onGetStarted: { coordinator.push(.signInHub) })
         case .signInHub, .emailSignIn:
             SignInHubView(session: session, viewModel: authFlow, login: login,
-                          onGoogle: { Task { await authFlow.signInWithGoogle() } },
+                          onGoogle: { Task { await authFlow.signInWithGoogle(registrationsOpen: session.authFlags.registrationsOpen) } },
                           onPhoneOTP: { phone in coordinator.push(.otp(phone: phone)) },
                           onForgot: {
                               authFlow.email = login.username
@@ -58,7 +58,7 @@ struct OnboardingCoordinatorView: View {
         case .register:
             RegisterView(session: session, viewModel: authFlow,
                          onRegistered: { coordinator.push(.verifyEmail) },
-                         onGoogle: { Task { await authFlow.signInWithGoogle() } })
+                         onGoogle: { Task { await authFlow.signInWithGoogle(registrationsOpen: session.authFlags.registrationsOpen) } })
         case .verifyEmail:
             VerifyEmailView(viewModel: authFlow,
                             email: container.servicesContainer.authService.currentAccount?.email ?? authFlow.email,

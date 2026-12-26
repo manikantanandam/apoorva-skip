@@ -131,8 +131,11 @@ jobs:
           fi
           if [ -n "$ANDROID_KEYSTORE_B64" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
             printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            # Gradle reads this with java.util.Properties, which treats backslashes and leading spaces specially.
+            prop_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/^ /\\ /'; }
             printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$RUNNER_TEMP/release.keystore" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" \
+              "$(prop_escape "$RUNNER_TEMP/release.keystore")" "$(prop_escape "$ANDROID_KEYSTORE_PASSWORD")" \
+              "$(prop_escape "$ANDROID_KEY_ALIAS")" "$(prop_escape "$ANDROID_KEY_PASSWORD")" \
               > app/Android/app/keystore.properties
             echo "Signing with the release keystore"
             # Fail now, not after the hour-long build, if the keystore, alias or password is wrong.

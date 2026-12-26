@@ -10,7 +10,7 @@
 ## Environments (lessons from apoorva-gym-maintenance PRs #3, #5, #6)
 - Debug and production share bundle ID / package `com.apoorva.app`. Both iOS plists and `google-services.json` must be registered for that same ID, or Google's redirect fails silently on a blank page.
 - `Info.plist` lists the `REVERSED_CLIENT_ID` of both plists as URL schemes.
-- Android production needs the release keystore SHA-1 (and the CI APK signing SHA-1) on the Firebase Android app, then a re-downloaded `google-services.json` (update `GOOGLE_SERVICE_JSON_B64`).
+- Android production needs the release keystore SHA-1 (and the CI APK signing SHA-1) on the Firebase Android app, then a re-downloaded `google-services.json` (update `GOOGLE_SERVICE_JSON_PRODUCTION_B64`; the debug-Firebase CI APK reads `GOOGLE_SERVICE_JSON_DEBUG_B64`).
 - Android has no runtime environment switch: one `google-services.json` per build.
 - Android release fix: `android-apk.yml` used to generate a new debug keystore on every run, so each APK had a different SHA-1 and Google sign-in failed. It now restores a fixed keystore from secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` for release; `ANDROID_DEBUG_KEYSTORE_B64` for the debug-Firebase CI APK) and logs the SHA-1. The SHA-1 of the keystore that signs a build must be on the Firebase Android app for that build's `google-services.json`.
 - `proguard-rules.pro` keeps `com.google.firebase.auth.**` and `com.google.android.gms.auth.**` since release builds use R8.
@@ -23,4 +23,5 @@
 
 ## Not done
 - Sign in with Apple (App Store requires it when Google is offered on iOS; flag `auth.apple` stays off).
+- Closed registrations (`auth.registrations_open` off): a first-time Google account is signed out right after sign-in (`AuthFlowViewModel.signInWithGoogle`), so the Firebase account may still exist; returning users are unaffected.
 - Same-email collisions show a message to use the password; no automatic linking.

@@ -114,12 +114,18 @@ public final class AuthFlowViewModel {
 
     /// Opens the Google account sheet. A dismissed sheet is not an error, so nothing is shown for it.
     /// The session listener opens the app once Firebase reports the signed-in account.
-    public func signInWithGoogle() async {
+    /// When registrations are closed, a first-time Google account is signed straight back out.
+    public func signInWithGoogle(registrationsOpen: Bool = true) async {
+        guard !isWorking else { return }
         clearMessages()
         isWorking = true
         defer { isWorking = false }
         do {
-            try await authService.signInWithGoogle()
+            let isNewUser = try await authService.signInWithGoogle()
+            if isNewUser && !registrationsOpen {
+                try? authService.logout()
+                errorMessage = "New sign-ups are paused right now. Please try again later."
+            }
         } catch AuthServiceError.cancelled {
             return
         } catch AuthServiceError.accountExistsWithDifferentCredential {
