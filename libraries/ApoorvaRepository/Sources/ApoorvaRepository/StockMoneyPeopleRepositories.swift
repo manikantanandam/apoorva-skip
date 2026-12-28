@@ -234,11 +234,13 @@ public final actor StockRepository: StockRepositoryProtocol {
 
 public protocol MoneyRepositoryProtocol: Sendable {
     /// `account` is the account the money goes to (cash in) or comes from (cash out); nil uses the cash account.
+    /// `date` is the day the entry belongs to.
     func addCashEntry(isIn: Bool, amount: Double, category: CashflowCategory, subCategory: CashflowSubCategory?,
-                      account: Account?, particulars: String, by actorId: String) async throws
+                      account: Account?, particulars: String, at date: Date, by actorId: String) async throws
     /// Moves money between two accounts, saved as a single entry (not a debit and a credit). `id` is the entry's id;
     /// reuse it when retrying a failed save so the transfer is written at most once.
-    func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, by actorId: String) async throws
+    func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, at date: Date,
+                     by actorId: String) async throws
     func saveExpense(_ expense: Expense) async throws
     func closeDay(_ close: DayClose) async throws
     func reopenDay(_ day: Date, by actorId: String) async throws
@@ -265,15 +267,16 @@ public final actor MoneyRepository: MoneyRepositoryProtocol {
     }
 
     public func addCashEntry(isIn: Bool, amount: Double, category: CashflowCategory, subCategory: CashflowSubCategory?,
-                             account: Account?, particulars: String, by actorId: String) async throws {
+                             account: Account?, particulars: String, at date: Date = Date(), by actorId: String) async throws {
         try await cashBook.record(isIn ? .credit : .debit, amount: amount, mode: "cash", category: category,
-                                  subCategory: subCategory, particulars: particulars, account: account)
+                                  subCategory: subCategory, particulars: particulars, at: date, account: account)
         await audit?.log(.money, action: isIn ? "cash.in" : "cash.out", summary: "\(particulars) · ₹\(Int(amount))", targetId: nil)
     }
 
-    public func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, by actorId: String) async throws {
+    public func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, at date: Date = Date(),
+                            by actorId: String) async throws {
         guard amount > 0, from.id != to.id else { return }
-        try await cashBook.recordTransfer(id: id, amount: amount, from: from, to: to, particulars: particulars)
+        try await cashBook.recordTransfer(id: id, amount: amount, from: from, to: to, particulars: particulars, at: date)
         await audit?.log(.money, action: "cash.transfer", summary: "\(from.name) → \(to.name) · ₹\(Int(amount))", targetId: nil)
     }
 
