@@ -8,6 +8,17 @@
 	<string>Scan item barcodes to add them to the bill.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Pick contacts to add as customers. Only names and numbers are imported.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google sign-in return URLs: REVERSED_CLIENT_ID of the debug and production plists. -->
+				<string>com.googleusercontent.apps.719122164711-kmvm7eeq16nnghgld73999je7hu7jsfj</string>
+				<string>com.googleusercontent.apps.838267045796-sg2k3s052851emsgf4mp0e3g4pn1hvs9</string>
+			</array>
+		</dict>
+	</array>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
 	<false/>
 </dict>

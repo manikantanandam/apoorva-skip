@@ -7,6 +7,7 @@
 
 import SwiftUI
 import ApoorvaModules
+import ApoorvaServices
 import ManiSwiftUIComponents
 
 /// The one `AppCoordinator` per process. `@State`'s initial value is evaluated every time `MainView` is
@@ -38,6 +39,10 @@ public struct MainView: View {
             }
         }
         .environment(coordinator)
+        .onOpenURL { url in
+            // Google sign-in returns to the app through its reversed-client-ID URL scheme.
+            _ = AuthService.handleOpenURL(url)
+        }
         .environment(coordinator.appContainer.appSession)
         .overlay(alignment: .topTrailing) {
             EnvironmentBadgeView(environment: coordinator.appContainer.environment)

@@ -5,12 +5,19 @@
 
 import Foundation
 import ApoorvaModels
+import SkipFirebaseCore
 import SkipFirebaseAuth
 import ManiLogger
+#if os(iOS)
+import UIKit
+import GoogleSignIn
+#endif
 
 public enum AuthServiceError: Error, LocalizedError, Equatable {
     case notSignedIn
     case unsupported
+    /// The user dismissed the Google account sheet; callers show nothing.
+    case cancelled
     /// The email belongs to an account created with another sign-in method.
     case accountExistsWithDifferentCredential(email: String)
     case message(String)
@@ -19,6 +26,7 @@ public enum AuthServiceError: Error, LocalizedError, Equatable {
         switch self {
         case .notSignedIn: "You're not signed in."
         case .unsupported: "This sign-in method isn't available yet."
+        case .cancelled: "Sign-in was cancelled."
         case .accountExistsWithDifferentCredential: "An account already exists with this email."
         case .message(let text): text
         }
@@ -32,6 +40,9 @@ public protocol AuthServicing: Sendable {
     var currentAccount: AuthAccount? { get }
     func login(email: String, password: String) async throws
     func logout() throws
+    /// Interactive Google sign-in. Returns true when the account was just created (first sign-in).
+    /// Throws `AuthServiceError.cancelled` when the user dismisses the account sheet.
+    @discardableResult func signInWithGoogle() async throws -> Bool
     func register(name: String, email: String, password: String) async throws
     func sendEmailVerification() async throws
     /// Re-reads the account from the server (e.g. after the user taps the verify link).
@@ -41,6 +52,12 @@ public protocol AuthServicing: Sendable {
     func linkEmail(email: String, password: String) async throws
     func updatePassword(_ password: String) async throws
     func linkedProviders() -> [String]
+    /// Deletes the signed-in Firebase account (used to discard a sign-up that was refused).
+    func deleteCurrentAccount() async throws
+}
+
+extension AuthServicing {
+    public func deleteCurrentAccount() async throws { throw AuthServiceError.unsupported }
 }
 
 public extension AuthServicing {
@@ -57,6 +74,7 @@ public extension AuthServicing {
         }
     }
     var currentAccount: AuthAccount? { nil }
+    func signInWithGoogle() async throws -> Bool { throw AuthServiceError.unsupported }
     func register(name: String, email: String, password: String) async throws { throw AuthServiceError.unsupported }
     func sendEmailVerification() async throws { throw AuthServiceError.unsupported }
     func reloadAccount() async throws -> AuthAccount? { nil }
@@ -80,6 +98,8 @@ protocol AuthBackend: Sendable {
     var currentUser: AuthUserInfo? { get }
     func signIn(email: String, password: String) async throws
     func signOut() throws
+    /// Runs the interactive Google flow; returns true when Firebase created a new account.
+    func signInWithGoogle() async throws -> Bool
     /// Creates the account, sets its display name and sends the verification email.
     func createUser(name: String, email: String, password: String) async throws
     func sendEmailVerification() async throws
@@ -87,8 +107,13 @@ protocol AuthBackend: Sendable {
     func sendPasswordReset(email: String) async throws
     func link(email: String, password: String) async throws
     func updatePassword(_ password: String) async throws
+    func deleteCurrentUser() async throws
     /// Calls `handler` now and on every auth change; the returned closure removes the listener.
     func observe(_ handler: @escaping @Sendable (AuthUserInfo?) -> Void) -> @Sendable () -> Void
+}
+
+extension AuthBackend {
+    func deleteCurrentUser() async throws { throw AuthServiceError.unsupported }
 }
 
 public final class AuthService: AuthServicing {
@@ -113,6 +138,29 @@ public final class AuthService: AuthServicing {
 
     public func logout() throws {
         try backend.signOut()
+    }
+
+    public func deleteCurrentAccount() async throws {
+        try await backend.deleteCurrentUser()
+        try? backend.signOut()
+    }
+
+    public func signInWithGoogle() async throws -> Bool {
+        do {
+            return try await backend.signInWithGoogle()
+        } catch {
+            throw Self.mapped(error, email: "")
+        }
+    }
+
+    /// Hands a redirect URL (Google sign-in coming back to the app) to the SDKs. iOS only: Android's flow
+    /// returns through the activity result, so there is no URL to handle.
+    public static func handleOpenURL(_ url: URL) -> Bool {
+        #if os(iOS)
+        return GIDSignIn.sharedInstance.handle(url) || Auth.auth().canHandle(url)
+        #else
+        return false
+        #endif
     }
 
     public func register(name: String, email: String, password: String) async throws {
@@ -202,6 +250,8 @@ public final class AuthService: AuthServicing {
         return androidMapped(error, email: email)
         #else
         let nsError = error as NSError
+        // GIDSignIn reports a dismissed sheet as kGIDSignInErrorCodeCanceled (-5).
+        if nsError.domain == "com.google.GIDSignIn", nsError.code == -5 { return AuthServiceError.cancelled }
         let code = nsError.domain == AuthErrorDomain ? AuthErrorCode(rawValue: nsError.code) : nil
         switch code {
         case .accountExistsWithDifferentCredential, .credentialAlreadyInUse:
@@ -233,6 +283,7 @@ public final class AuthService: AuthServicing {
         let description = String(describing: error)
         logger.warning("Auth error: \(description)")
         let checks: [(needles: [String], mapped: Error)] = [
+            (["canceled", "cancelled", "WEB_CONTEXT_CANCELED"], AuthServiceError.cancelled),
             (["UserCollisionException: An account already exists with the same email", "ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL", "CREDENTIAL_ALREADY_IN_USE"],
              AuthServiceError.accountExistsWithDifferentCredential(email: email)),
             (["UserCollisionException", "EMAIL_ALREADY_IN_USE"],
@@ -273,8 +324,59 @@ struct FirebaseAuthBackend: AuthBackend {
     }
 
     func signOut() throws {
+        #if os(iOS)
+        // Forget the Google account too, so the next sign-in shows the account chooser.
+        GIDSignIn.sharedInstance.signOut()
+        #endif
         try Auth.auth().signOut()
     }
+
+    func signInWithGoogle() async throws -> Bool {
+        #if os(Android)
+        let provider = OAuthProvider(providerID: "google.com")
+        provider.scopes = ["email", "profile"]
+        provider.customParameters = ["prompt": "select_account"]
+        let result = try await Auth.auth().signIn(with: provider)
+        return result.additionalUserInfo?.isNewUser ?? false
+        #elseif os(iOS)
+        // Native account sheet: no browser redirect, so nothing is lost between the app and Safari.
+        let tokens = try await Self.googleTokens()
+        let credential = GoogleAuthProvider.credential(withIDToken: tokens.idToken, accessToken: tokens.accessToken)
+        let result = try await Auth.auth().signIn(with: credential)
+        return result.additionalUserInfo?.isNewUser ?? false
+        #else
+        throw AuthServiceError.unsupported
+        #endif
+    }
+
+    #if os(iOS)
+    /// The client ID comes from the active `FirebaseApp`, so the debug/production plist choice drives it.
+    @MainActor
+    private static func googleTokens() async throws -> (idToken: String, accessToken: String) {
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            throw AuthServiceError.message("Google sign-in isn't set up for this build.")
+        }
+        guard let presenter = topViewController() else {
+            throw AuthServiceError.message("Couldn't open Google sign-in. Try again.")
+        }
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+        guard let idToken = result.user.idToken?.tokenString else {
+            throw AuthServiceError.message("Google didn't return a sign-in token. Try again.")
+        }
+        return (idToken, result.user.accessToken.tokenString)
+    }
+
+    @MainActor
+    private static func topViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+        var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        return top
+    }
+    #endif
 
     func createUser(name: String, email: String, password: String) async throws {
         let result = try await Auth.auth().createUser(withEmail: email, password: password)
@@ -299,6 +401,10 @@ struct FirebaseAuthBackend: AuthBackend {
     func link(email: String, password: String) async throws {
         let credential = EmailAuthProvider.credential(withEmail: email, password: password)
         try await Auth.auth().currentUser?.link(with: credential)
+    }
+
+    func deleteCurrentUser() async throws {
+        try await Auth.auth().currentUser?.delete()
     }
 
     func updatePassword(_ password: String) async throws {

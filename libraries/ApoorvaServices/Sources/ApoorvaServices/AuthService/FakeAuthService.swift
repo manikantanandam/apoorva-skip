@@ -58,6 +58,11 @@ public final class FakeAuthService: AuthServicing, @unchecked Sendable {
         publish(AuthAccount(uid: "uitest-uid", email: email, isEmailVerified: true))
     }
 
+    public func signInWithGoogle() async throws -> Bool {
+        publish(AuthAccount(uid: "uitest-google-uid", email: Self.validEmail, isEmailVerified: true))
+        return false
+    }
+
     public func logout() throws {
         publish(nil)
     }

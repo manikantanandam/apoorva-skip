@@ -23,6 +23,6 @@ public struct AuthConfig: Codable, Sendable, Equatable, FeatureFlagDefaultValue 
         case registrationsOpen = "registrations_open"
     }
 
-    public static let defaultValue = AuthConfig(phoneOTP: false, emailPassword: true, google: false,
+    public static let defaultValue = AuthConfig(phoneOTP: false, emailPassword: true, google: true,
                                                  apple: false, emailVerificationRequired: true, registrationsOpen: true)
 }

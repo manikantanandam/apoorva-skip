@@ -8,7 +8,6 @@ enum OnboardingRoute: Hashable, Identifiable {
     case register
     case verifyEmail
     case forgotPassword
-    case googleChooser
     case linkAccounts(email: String)
     case chooseVertical
     case shopSetup
