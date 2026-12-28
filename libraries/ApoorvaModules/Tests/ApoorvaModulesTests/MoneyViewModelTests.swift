@@ -67,6 +67,26 @@ private final class FixedCashflowRepository: CashflowTransactionRepositoryProtoc
     func sync(force: Bool) async throws {}
 }
 
+/// Behaves like the real store: saving an id twice keeps one row, soft delete flags the row. `onSave` runs before each save.
+private final class StoringCashflowRepository: CashflowTransactionRepositoryProtocol, @unchecked Sendable {
+    var items: [CashflowTransaction] = []
+    var onSave: (@Sendable () -> Void)?
+    func getCashflowTransactions() async throws -> [CashflowTransaction] { items }
+    func saveCashflowTransaction(transaction: CashflowTransaction) async throws {
+        onSave?()
+        await Task.yield()
+        items.removeAll { $0.id == transaction.id }
+        items.append(transaction)
+    }
+    func updateCashflowTransaction(_ transaction: CashflowTransaction) async throws {
+        items.removeAll { $0.id == transaction.id }
+        items.append(transaction)
+    }
+    func deleteCashflowTransaction(id: String) async throws {}
+    func markAsDeleted(id: String) async throws {}
+    func sync(force: Bool) async throws {}
+}
+
 private final class FixedInventory: InventoryItemRepositoryProtocol, @unchecked Sendable {
     func getInventoryItems() async throws -> [InventoryItem] { [InventoryItem(id: "pen", name: "Pen")] }
     func saveInventoryItem(item: InventoryItem) async throws {}
@@ -147,6 +167,9 @@ struct CashDayViewModelTests {
             // Legacy day with a saved closing balance.
             DailyCashflowSummary(date: twoDaysAgo, openingBalances: [], closingBalances: [AccountBalance(id: cash, name: "Cash", balance: 900)],
                                  updatedAt: 0, locked: true),
+            // Legacy days hold closing balances without being closed (locked false); they must not count as closed.
+            DailyCashflowSummary(date: calendar.date(byAdding: .day, value: -4, to: Date())!, openingBalances: [],
+                                 closingBalances: [AccountBalance(id: cash, name: "Cash", balance: 800)], updatedAt: 0, locked: false),
             // Open day: no closing balance saved yet.
             DailyCashflowSummary(date: threeDaysAgo, openingBalances: [AccountBalance(id: cash, name: "Cash", balance: 100)],
                                  closingBalances: [], updatedAt: 0, locked: false)
@@ -161,6 +184,13 @@ struct CashDayViewModelTests {
                                      cashflowRepository: FixedCashflowRepository(), dayCloses: closes)
         await model.load()
         #expect(model.closedDayKeys == [Date().dayKey, twoDaysAgo.dayKey])
+    }
+
+    @Test func daysWithDataButNoCloseAreMarkedOpen() async {
+        let (model, _, day) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        #expect(model.openDayKeys == [day.dayKey])
+        #expect(model.closedDayKeys.isEmpty)
     }
 
     @Test func goToJumpsToAPastDayAndIgnoresTheFuture() async {
@@ -179,6 +209,107 @@ struct CashDayViewModelTests {
         #expect(model.isToday)
         await model.step(-1)
         #expect(!model.isToday)
+    }
+
+    // MARK: Bill sales saved as entries
+
+    private func makeSalesDay(daysAgo: Int) -> (CashDayViewModel, StoringCashflowRepository, Date) {
+        let sales = StubSaleRepository()
+        sales.sales = [makeSale(902, daysAgo: daysAgo), makeSale(1120, mode: .upi, daysAgo: daysAgo)]
+        let cashflow = StoringCashflowRepository()
+        let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date())!
+        let model = CashDayViewModel(date: day, summaries: StubDailyCashflowRepository(), saleRepository: sales,
+                                     cashflowRepository: cashflow, dayCloses: StubOrgRepository<DayClose>())
+        return (model, cashflow, day)
+    }
+
+    private func liveSalesEntries(_ cashflow: StoringCashflowRepository, mode: CashflowTransaction.PaymentMode, on day: Date) -> [CashflowTransaction] {
+        cashflow.items.filter { !$0.isDeleted && CashDay.isSalesEntry($0, mode: mode, on: day) }
+    }
+
+    @Test func loadingOnlySuggestsSalesAndSavesNothing() async {
+        let (model, cashflow, _) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        await model.load()
+        #expect(cashflow.items.isEmpty)
+        #expect(model.day?.pendingSales.map(\.mode) == [.cash, .upi])
+        #expect(model.day?.pendingSales.map(\.amount) == [902, 1120])
+        #expect(model.day?.cashIn == 902)          // still counted from the bills until verified
+        #expect(model.day?.entries.isEmpty == true)
+    }
+
+    @Test func totalInCountsEveryModeButDrawerCashStaysCashOnly() async {
+        let (model, _, _) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        #expect(model.day?.totalIn == 902 + 1120)
+        #expect(model.day?.cashIn == 902)
+        #expect(model.day?.expectedClosing == (model.day?.opening ?? 0) + 902)
+        _ = await model.verifySales(model.day!.pendingSales[1], amount: 1120)   // verifying UPI doesn't double count
+        #expect(model.day?.totalIn == 902 + 1120)
+        #expect(model.day?.totalOut == 0)
+    }
+
+    @Test func aHandAddedSalesRevenueEntryReplacesTheSuggestionAndIsNotCountedTwice() async {
+        let (model, cashflow, day) = makeSalesDay(daysAgo: 3)
+        let stamp = Calendar.current.date(byAdding: .hour, value: 10, to: Calendar.current.startOfDay(for: day))!
+        cashflow.items = [CashflowTransaction(timestamp: stamp, particulars: "Sales", amount: 900, transactionType: .credit,
+                                              paymentMode: .cash, category: .salesRevenue, subCategory: .salesRevenue,
+                                              fromAccountId: "", toAccountId: "cash", timestampInMs: 0, updatedAtInMs: 0)]
+        await model.load()
+        #expect(model.day?.pendingSales.map(\.mode) == [.upi])     // cash is covered by the entry
+        #expect(model.day?.cashIn == 900)
+        #expect(model.day?.totalIn == 900 + 1120)
+    }
+
+    @Test func verifyingSavesOneEntryWithTheConfirmedAmountAndCountsItOnce() async {
+        let (model, cashflow, day) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        let cash = model.day!.pendingSales[0]
+        #expect(await model.verifySales(cash, amount: 900))          // the person corrected 902 to 900
+        let saved = liveSalesEntries(cashflow, mode: .cash, on: day)
+        #expect(saved.map(\.amount) == [900])
+        #expect(saved.first?.category == .salesRevenue)
+        #expect(saved.first?.transactionType == .credit)
+        #expect(model.day?.pendingSales.map(\.mode) == [.upi])       // only the unverified one is still a suggestion
+        #expect(model.day?.cashIn == 900)                            // the entry replaces the bill total
+    }
+
+    @Test func verifyingTwiceRewritesTheSameEntry() async {
+        let (model, cashflow, day) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        let upi = model.day!.pendingSales[1]
+        _ = await model.verifySales(upi, amount: 1120)
+        _ = await model.verifySales(upi, amount: 1100)
+        #expect(liveSalesEntries(cashflow, mode: .upi, on: day).map(\.amount) == [1100])
+    }
+
+    @Test func aDeletedVerifiedEntryIsNotSuggestedAgain() async {
+        let (model, cashflow, day) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        _ = await model.verifySales(model.day!.pendingSales[0], amount: 902)
+        var cash = liveSalesEntries(cashflow, mode: .cash, on: day)[0]
+        cash.isDeleted = true
+        try? await cashflow.updateCashflowTransaction(cash)
+        await model.load()
+        #expect(model.day?.pendingSales.map(\.mode) == [.upi])
+        #expect(model.day?.cashIn == 0)
+    }
+
+    @Test func aZeroAmountCannotBeVerified() async {
+        let (model, cashflow, _) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        #expect(await model.verifySales(model.day!.pendingSales[0], amount: 0) == false)
+        #expect(cashflow.items.isEmpty)
+    }
+
+    @Test func steppingToAnotherDayMidLoadKeepsTheNewerDayOnScreen() async {
+        let (model, _, day) = makeSalesDay(daysAgo: 3)
+        let other = Calendar.current.date(byAdding: .day, value: -1, to: day)!
+        let loading = Task { await model.load() }
+        model.date = other                    // the user steps on before the first load finishes
+        await loading.value
+        await model.load()
+        #expect(Calendar.current.isDate(model.day?.date ?? Date.distantPast, inSameDayAs: other))
     }
 
     @Test func saleSignHelpers() {

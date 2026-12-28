@@ -372,7 +372,8 @@ struct MoreCoordinatorView: View {
         switch route {
         case .cashflowDay(let date):
             Retained(container.modulesContainer.makeCashDayViewModel(date: date)) { viewModel in
-                CashDayView(viewModel: viewModel, canClose: session.can(.dayClose),
+                // Closing is open to everyone for now (the dayClose permission isn't enforced here); restrictions come back later.
+                CashDayView(viewModel: viewModel, canClose: true,
                             onAdd: { coordinator.push(.money(.cashflowAdd(date: viewModel.date))) },
                             onClose: { coordinator.push(.money(.cashflowClose(date: viewModel.date))) },
                             onHistory: { coordinator.push(.money(.cashflowHistory)) },

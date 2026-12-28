@@ -36,15 +36,18 @@ public struct CashCalendarView: View {
     @Environment(\.maniTheme) var theme
     private let selected: Date
     private let closedDayKeys: Set<String>
+    /// Days with data that aren't closed yet; drawn amber.
+    private let openDayKeys: Set<String>
     private let onPick: (Date) -> Void
     @State var month: Date
 
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
-    public init(selected: Date, closedDayKeys: Set<String>, onPick: @escaping (Date) -> Void) {
+    public init(selected: Date, closedDayKeys: Set<String>, openDayKeys: Set<String> = [], onPick: @escaping (Date) -> Void) {
         self.selected = selected
         self.closedDayKeys = closedDayKeys
+        self.openDayKeys = openDayKeys
         self.onPick = onPick
         _month = State(initialValue: CashCalendarGrid.startOfMonth(selected))
     }
@@ -76,7 +79,8 @@ public struct CashCalendarView: View {
             }
 
             HStack(spacing: ManiSpacing.lg) {
-                legend(color: theme.base.success, text: "Day closed")
+                legend(color: theme.base.success, text: "Closed")
+                legend(color: theme.base.warning, text: "Not closed")
                 legend(color: nil, text: "Selected")
                 Spacer()
                 Button("Today") { onPick(Date()) }
@@ -88,19 +92,20 @@ public struct CashCalendarView: View {
     private func dayCell(_ day: Date) -> some View {
         let isFuture = calendar.startOfDay(for: day) > calendar.startOfDay(for: Date())
         let isClosed = closedDayKeys.contains(day.dayKey)
+        let isOpenWithData = !isClosed && openDayKeys.contains(day.dayKey)
         let isSelected = calendar.isDate(day, inSameDayAs: selected)
         let isToday = calendar.isDateInToday(day)
         return Button { onPick(day) } label: {
             Text("\(calendar.component(.day, from: day))")
                 .font(isToday ? .body.weight(.bold) : .body)
-                .foregroundStyle(isClosed ? Color.white : (isFuture ? theme.base.textSecondary.opacity(0.5) : theme.base.text))
+                .foregroundStyle(isClosed || isOpenWithData ? Color.white : (isFuture ? theme.base.textSecondary.opacity(0.5) : theme.base.text))
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .background(Circle().fill(isClosed ? theme.base.success : Color.clear))
+                .background(Circle().fill(isClosed ? theme.base.success : (isOpenWithData ? theme.base.warning : Color.clear)))
                 .overlay(Circle().stroke(isSelected ? theme.accent.accent : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
         .disabled(isFuture)
-        .accessibilityLabel(Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (isClosed ? ", closed" : "")))
+        .accessibilityLabel(Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)) + (isClosed ? ", closed" : (isOpenWithData ? ", not closed" : ""))))
     }
 
     private func legend(color: Color?, text: String) -> some View {
