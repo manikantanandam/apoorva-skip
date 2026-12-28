@@ -83,6 +83,17 @@ public struct CashDay: Sendable {
             && Calendar.current.isDate(entry.timestamp, inSameDayAs: date)
     }
 
+    /// Whether the day's sales for this mode are already entered: the automatic entry (even if deleted), or any live
+    /// Sales Revenue cash-in for that mode added by hand or by the Admin app. Either one replaces the bill total, so
+    /// the same sales aren't suggested again or counted twice.
+    static func coversSales(_ entry: CashflowTransaction, mode: CashflowTransaction.PaymentMode, on date: Date) -> Bool {
+        if isSalesEntry(entry, mode: mode, on: date) { return true }
+        let bank = mode != .cash
+        return !entry.isDeleted && entry.category == .salesRevenue && entry.transactionType == .credit
+            && (bank ? entry.paymentMode != .cash : entry.paymentMode == .cash)
+            && Calendar.current.isDate(entry.timestamp, inSameDayAs: date)
+    }
+
     public init(date: Date, summaries: [DailyCashflowSummary], sales: [Sale], transactions: [CashflowTransaction],
                 cashAccountIds: Set<String> = [CashflowTransaction.PaymentMode.cash.accountId]) {
         let calendar = Calendar.current
@@ -109,14 +120,14 @@ public struct CashDay: Sendable {
             .sorted { $0.timestamp > $1.timestamp }
         let effects = entries.map { $0.cashEffect(cashAccountIds: cashAccountIds) }
         // Once the day's cash sales are saved as a normal entry (even if later deleted), the entry replaces the bill total.
-        let cashSalesSaved = transactions.contains { Self.isSalesEntry($0, mode: .cash, on: date) }
+        let cashSalesSaved = transactions.contains { Self.coversSales($0, mode: .cash, on: date) }
         hasCashSalesEntry = cashSalesSaved
         cashIn = (cashSalesSaved ? 0 : cashSales) + effects.filter { $0 > 0 }.reduce(0, +)
         let bankSales = daySales.reduce(0) { total, sale in
             total + PaymentMode.allCases.filter { $0 != .cash && $0 != .credit }.reduce(0) { $0 + sale.paid($1) }
         }
         // Cashflow in the accounting sense: every mode counts (cash, UPI, card), transfers move money but aren't in or out.
-        let bankSalesSaved = transactions.contains { Self.isSalesEntry($0, mode: .upi, on: date) }
+        let bankSalesSaved = transactions.contains { Self.coversSales($0, mode: .upi, on: date) }
         let moving = entries.filter { !$0.isTransfer }
         totalIn = (cashSalesSaved ? 0 : cashSales) + (bankSalesSaved ? 0 : bankSales)
             + moving.filter { $0.transactionType == .credit }.reduce(0) { $0 + $1.amount }
@@ -126,7 +137,7 @@ public struct CashDay: Sendable {
             (.cash, cashSales, "Bill sales (cash)"), (.upi, bankSales, "Bill sales (UPI)")
         ]
         pendingSales = candidates.compactMap { mode, amount, title in
-            amount > 0 && !transactions.contains { Self.isSalesEntry($0, mode: mode, on: day) }
+            amount > 0 && !transactions.contains { Self.coversSales($0, mode: mode, on: day) }
                 ? PendingSales(date: day, mode: mode, amount: amount, title: title) : nil
         }
         cashOut = effects.filter { $0 < 0 }.reduce(0) { $0 - $1 }
@@ -146,6 +157,8 @@ public final class CashDayViewModel {
     /// `dayKey`s of days whose closing balance is saved: a day close from this app, or a legacy daily summary that
     /// has closing balances. The calendar marks these green.
     public private(set) var closedDayKeys: Set<String> = []
+    /// `dayKey`s of days that have bills or entries but aren't closed. The calendar marks these amber.
+    public private(set) var openDayKeys: Set<String> = []
     /// The organization's accounts, so entry rows can name the account they touched.
     public private(set) var accounts: [Account] = []
     /// Set when the accounts couldn't be read. The day's totals are left out (`day` stays nil) rather than worked out
@@ -175,7 +188,8 @@ public final class CashDayViewModel {
         let closes = ((try? await dayCloses.all()) ?? []).filter { !$0.isDeleted }
         close = closes.first { $0.id == loadDate.dayKey }
         closedDayKeys = Set(closes.map(\.id))
-            .union(allSummaries.filter { !$0.closingBalances.isEmpty }.map(\.id))
+            // Legacy summaries carry closing balances every day (even with locked false), so only locked ones count.
+            .union(allSummaries.filter { $0.locked && !$0.closingBalances.isEmpty }.map(\.id))
         // Transfers move money by account id, so the day needs to know which accounts are cash. Without the
         // accounts a transfer from a cash account would count as zero, so show no totals instead of wrong ones.
         let allAccounts: [Account]
@@ -196,6 +210,10 @@ public final class CashDayViewModel {
         let dayTransactions = (try? await cashflowRepository.getCashflowTransactions()) ?? []
         // The user moved to another day while this load ran; a newer load owns the screen.
         guard date == loadDate else { return }
+        // Days with bills or entries that aren't closed yet; the calendar marks these amber.
+        openDayKeys = Set(daySales.filter { !$0.isCancelled }.map { $0.timestamp.dayKey })
+            .union(dayTransactions.filter { !$0.isDeleted && $0.category != .shopSetup }.map { $0.timestamp.dayKey })
+            .subtracting(closedDayKeys)
         day = CashDay(date: loadDate, summaries: allSummaries, sales: daySales, transactions: dayTransactions,
                       cashAccountIds: cashAccountIds)
     }

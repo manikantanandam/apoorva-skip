@@ -167,6 +167,9 @@ struct CashDayViewModelTests {
             // Legacy day with a saved closing balance.
             DailyCashflowSummary(date: twoDaysAgo, openingBalances: [], closingBalances: [AccountBalance(id: cash, name: "Cash", balance: 900)],
                                  updatedAt: 0, locked: true),
+            // Legacy days hold closing balances without being closed (locked false); they must not count as closed.
+            DailyCashflowSummary(date: calendar.date(byAdding: .day, value: -4, to: Date())!, openingBalances: [],
+                                 closingBalances: [AccountBalance(id: cash, name: "Cash", balance: 800)], updatedAt: 0, locked: false),
             // Open day: no closing balance saved yet.
             DailyCashflowSummary(date: threeDaysAgo, openingBalances: [AccountBalance(id: cash, name: "Cash", balance: 100)],
                                  closingBalances: [], updatedAt: 0, locked: false)
@@ -181,6 +184,13 @@ struct CashDayViewModelTests {
                                      cashflowRepository: FixedCashflowRepository(), dayCloses: closes)
         await model.load()
         #expect(model.closedDayKeys == [Date().dayKey, twoDaysAgo.dayKey])
+    }
+
+    @Test func daysWithDataButNoCloseAreMarkedOpen() async {
+        let (model, _, day) = makeSalesDay(daysAgo: 3)
+        await model.load()
+        #expect(model.openDayKeys == [day.dayKey])
+        #expect(model.closedDayKeys.isEmpty)
     }
 
     @Test func goToJumpsToAPastDayAndIgnoresTheFuture() async {
@@ -237,6 +247,18 @@ struct CashDayViewModelTests {
         _ = await model.verifySales(model.day!.pendingSales[1], amount: 1120)   // verifying UPI doesn't double count
         #expect(model.day?.totalIn == 902 + 1120)
         #expect(model.day?.totalOut == 0)
+    }
+
+    @Test func aHandAddedSalesRevenueEntryReplacesTheSuggestionAndIsNotCountedTwice() async {
+        let (model, cashflow, day) = makeSalesDay(daysAgo: 3)
+        let stamp = Calendar.current.date(byAdding: .hour, value: 10, to: Calendar.current.startOfDay(for: day))!
+        cashflow.items = [CashflowTransaction(timestamp: stamp, particulars: "Sales", amount: 900, transactionType: .credit,
+                                              paymentMode: .cash, category: .salesRevenue, subCategory: .salesRevenue,
+                                              fromAccountId: "", toAccountId: "cash", timestampInMs: 0, updatedAtInMs: 0)]
+        await model.load()
+        #expect(model.day?.pendingSales.map(\.mode) == [.upi])     // cash is covered by the entry
+        #expect(model.day?.cashIn == 900)
+        #expect(model.day?.totalIn == 900 + 1120)
     }
 
     @Test func verifyingSavesOneEntryWithTheConfirmedAmountAndCountsItOnce() async {

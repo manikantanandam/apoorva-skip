@@ -63,7 +63,8 @@ public struct HomeView: View {
                     ManiChip("Collect due", icon: .cashIn) { onAction(.collectDue) }
                     if session.cashflowFlags.enabled { ManiChip("Cash entry", icon: .wallet) { onAction(.cashEntry) } }
                     if session.can(.editInventory) { ManiChip("Add item", icon: .plus) { onAction(.addItem) } }
-                    if session.cashflowFlags.enabled && session.can(.dayClose) { ManiChip("Day close", icon: .lock) { onAction(.dayClose) } }
+                    // The dayClose permission isn't enforced for now.
+                    if session.cashflowFlags.enabled { ManiChip("Day close", icon: .lock) { onAction(.dayClose) } }
                 }
                 verticalSection
                 SectionHeader(title: "Recent bills", actionTitle: "See all") { onAction(.seeAllBills) }

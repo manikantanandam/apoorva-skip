@@ -58,6 +58,11 @@ public struct CashDayView: View {
                     .disabled(viewModel.isToday)
             }
             .buttonStyle(.plain)
+            if let close = viewModel.close {
+                ManiNote("Day closed by \(close.closedByName) · counted \(Money.format(close.countedCash))", kind: .info)
+            } else if viewModel.day != nil {
+                ManiNote("Day not closed", kind: .warning)
+            }
             if let day = viewModel.day {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: ManiSpacing.sm), GridItem(.flexible())], spacing: ManiSpacing.sm) {
                     ManiKPITile(title: viewModel.isClosed ? "Counted" : "Expected closing",
@@ -78,7 +83,7 @@ public struct CashDayView: View {
                     // Suggestions from the day's bills. Nothing is saved until a person verifies the amount.
                     ForEach(day.pendingSales) { pending in
                         ManiListRow(title: pending.title, subtitle: "In · auto · needs verification",
-                                    value: "+" + Money.format(pending.amount),
+                                    value: "+" + Money.format(pending.amount), status: ("Not saved", .warning),
                                     action: viewModel.isClosed ? nil : { verifying = pending })
                     }
                     ForEach(day.entries, id: \.id) { entry in
@@ -86,6 +91,8 @@ public struct CashDayView: View {
                                     subtitle: entry.rowSubtitle(accounts: viewModel.accounts),
                                     // A transfer is neither in nor out of the shop, so it carries no sign.
                                     value: (entry.isTransfer ? "" : (entry.transactionType == .credit ? "+" : "−")) + Money.format(entry.amount),
+                                    // Only saved entries are listed here; unsaved bill sales show above as "Not saved".
+                                    status: ("Saved", .success),
                                     action: viewModel.isClosed ? nil : onEdit.map { edit in { edit(entry) } })
                     }
                     if day.pendingSales.isEmpty && day.entries.isEmpty {
@@ -99,7 +106,9 @@ public struct CashDayView: View {
                 ProgressView()
             }
         } bottom: {
-            if viewModel.isToday && !viewModel.isClosed && canClose && viewModel.day != nil {
+            // Any day can be closed by anyone for now (no today or permission check). Only closed days and days
+            // without totals (nothing to close against) are left out.
+            if !viewModel.isClosed && viewModel.day != nil {
                 ManiButton("Close day", icon: .lock, action: onClose)
             }
         }
@@ -122,7 +131,7 @@ public struct CashDayView: View {
         .sheet(isPresented: $showsCalendar) {
             ScreenScroll {
                 ManiAppBar(title: "Pick a date")
-                CashCalendarView(selected: viewModel.date, closedDayKeys: viewModel.closedDayKeys) { picked in
+                CashCalendarView(selected: viewModel.date, closedDayKeys: viewModel.closedDayKeys, openDayKeys: viewModel.openDayKeys) { picked in
                     showsCalendar = false
                     Task { await viewModel.go(to: picked) }
                 }
