@@ -23,10 +23,14 @@ private let configureFirebase: Void = {
 
 @Suite(.serialized)
 struct FirebaseRemoteConfigSmokeTests {
-    @Test func remoteConfigAdapterReadsDefaults() {
+    @Test func remoteConfigAdapterReadsDefaults() async throws {
         _ = configureFirebase
         let service = FirebaseRemoteConfigService(minimumFetchInterval: 0)
         service.setDefaults(["b": .bool(true), "s": .string("x"), "n": .number(2)])
+        // The SDK applies defaults on its own queue, so a read right after the call can still see the old values.
+        for _ in 0..<50 where service.stringValue(forKey: "s") != "x" {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
         #expect(service.boolValue(forKey: "b"))
         #expect(service.stringValue(forKey: "s") == "x")
         #expect(service.numberValue(forKey: "n") == 2)

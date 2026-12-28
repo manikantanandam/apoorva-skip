@@ -22,7 +22,9 @@ let package = Package(
         .package(path: "../ApoorvaFeatureFlags"),
         .package(url: "https://github.com/firebase/firebase-ios-sdk.git", exact: "12.19.2"),
         .package(url: "https://github.com/skiptools/skip.git", from: "1.9.13"),
-        .package(url: "https://github.com/skiptools/skip-fuse-ui.git", from: "1.0.0")
+        .package(url: "https://github.com/skiptools/skip-fuse-ui.git", from: "1.0.0"),
+        // Newer skip-ui releases fail to type-check ScrollPhase.swift on CI; keep in step with app/Package.resolved.
+        .package(url: "https://github.com/skiptools/skip-ui.git", exact: "1.66.3")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
