@@ -43,6 +43,16 @@ extension CashflowTransaction {
     }
 }
 
+/// A day's bill sales for one mode that nobody has verified yet, so it isn't saved as an entry.
+public struct PendingSales: Sendable, Identifiable {
+    public let date: Date
+    public let mode: CashflowTransaction.PaymentMode
+    /// What the day's bills add up to for this mode; the person can change it when verifying.
+    public let amount: Double
+    public let title: String
+    public var id: String { CashDay.salesEntryId(on: date, mode: mode) }
+}
+
 /// Cash drawer maths for one day, shared by the day screen, close and summary.
 public struct CashDay: Sendable {
     public let date: Date
@@ -50,8 +60,28 @@ public struct CashDay: Sendable {
     public let cashSales: Double
     public let cashIn: Double
     public let cashOut: Double
+    /// All money in and out across every mode (cash, UPI, card), for the day screen's tiles. `cashIn`/`cashOut` stay
+    /// drawer-only because expected closing is compared with the cash counted.
+    public let totalIn: Double
+    public let totalOut: Double
     public let byMode: [PaymentMode: Double]
     public let entries: [CashflowTransaction]
+    /// True once the day's cash sales exist as a normal cash-in entry, so the automatic bill row is no longer shown.
+    public let hasCashSalesEntry: Bool
+    /// Bill sales not yet saved as an entry, one per mode (cash, UPI/bank). A person verifies each before it is saved.
+    public let pendingSales: [PendingSales]
+
+    /// Fixed id of the entry that carries a day's bill sales for one payment mode, so it is created at most once.
+    public static func salesEntryId(on date: Date, mode: CashflowTransaction.PaymentMode) -> String {
+        "sales-\(date.dayKey)-\(mode == .cash ? "cash" : "upi")"
+    }
+
+    /// Whether `entry` is the automatic bill-sales entry for this mode and day: judged by id prefix and mode plus the
+    /// day it is stamped on, so it is found even if its id carries another day's key.
+    static func isSalesEntry(_ entry: CashflowTransaction, mode: CashflowTransaction.PaymentMode, on date: Date) -> Bool {
+        entry.id.hasPrefix("sales-") && entry.id.hasSuffix(mode == .cash ? "-cash" : "-upi")
+            && Calendar.current.isDate(entry.timestamp, inSameDayAs: date)
+    }
 
     public init(date: Date, summaries: [DailyCashflowSummary], sales: [Sale], transactions: [CashflowTransaction],
                 cashAccountIds: Set<String> = [CashflowTransaction.PaymentMode.cash.accountId]) {
@@ -78,7 +108,27 @@ public struct CashDay: Sendable {
         entries = transactions.filter { !$0.isDeleted && calendar.isDate($0.timestamp, inSameDayAs: date) && $0.category != .shopSetup }
             .sorted { $0.timestamp > $1.timestamp }
         let effects = entries.map { $0.cashEffect(cashAccountIds: cashAccountIds) }
-        cashIn = cashSales + effects.filter { $0 > 0 }.reduce(0, +)
+        // Once the day's cash sales are saved as a normal entry (even if later deleted), the entry replaces the bill total.
+        let cashSalesSaved = transactions.contains { Self.isSalesEntry($0, mode: .cash, on: date) }
+        hasCashSalesEntry = cashSalesSaved
+        cashIn = (cashSalesSaved ? 0 : cashSales) + effects.filter { $0 > 0 }.reduce(0, +)
+        let bankSales = daySales.reduce(0) { total, sale in
+            total + PaymentMode.allCases.filter { $0 != .cash && $0 != .credit }.reduce(0) { $0 + sale.paid($1) }
+        }
+        // Cashflow in the accounting sense: every mode counts (cash, UPI, card), transfers move money but aren't in or out.
+        let bankSalesSaved = transactions.contains { Self.isSalesEntry($0, mode: .upi, on: date) }
+        let moving = entries.filter { !$0.isTransfer }
+        totalIn = (cashSalesSaved ? 0 : cashSales) + (bankSalesSaved ? 0 : bankSales)
+            + moving.filter { $0.transactionType == .credit }.reduce(0) { $0 + $1.amount }
+        totalOut = moving.filter { $0.transactionType == .debit }.reduce(0) { $0 + $1.amount }
+        let day = calendar.startOfDay(for: date)
+        let candidates: [(CashflowTransaction.PaymentMode, Double, String)] = [
+            (.cash, cashSales, "Bill sales (cash)"), (.upi, bankSales, "Bill sales (UPI)")
+        ]
+        pendingSales = candidates.compactMap { mode, amount, title in
+            amount > 0 && !transactions.contains { Self.isSalesEntry($0, mode: mode, on: day) }
+                ? PendingSales(date: day, mode: mode, amount: amount, title: title) : nil
+        }
         cashOut = effects.filter { $0 < 0 }.reduce(0) { $0 - $1 }
     }
 
@@ -120,9 +170,10 @@ public final class CashDayViewModel {
     }
 
     public func load() async {
+        let loadDate = date
         let allSummaries = (try? await summaries.getDailyCashflowSummaries()) ?? []
         let closes = ((try? await dayCloses.all()) ?? []).filter { !$0.isDeleted }
-        close = closes.first { $0.id == date.dayKey }
+        close = closes.first { $0.id == loadDate.dayKey }
         closedDayKeys = Set(closes.map(\.id))
             .union(allSummaries.filter { !$0.closingBalances.isEmpty }.map(\.id))
         // Transfers move money by account id, so the day needs to know which accounts are cash. Without the
@@ -143,8 +194,36 @@ public final class CashDayViewModel {
             .union([CashflowTransaction.PaymentMode.cash.accountId])
         let daySales = (try? await saleRepository.getSales()) ?? []
         let dayTransactions = (try? await cashflowRepository.getCashflowTransactions()) ?? []
-        day = CashDay(date: date, summaries: allSummaries, sales: daySales, transactions: dayTransactions,
+        // The user moved to another day while this load ran; a newer load owns the screen.
+        guard date == loadDate else { return }
+        day = CashDay(date: loadDate, summaries: allSummaries, sales: daySales, transactions: dayTransactions,
                       cashAccountIds: cashAccountIds)
+    }
+
+    /// Saves a day's bill sales for one mode as a normal cash-in entry (Sales Revenue), after a person has checked the
+    /// amount. Nothing is saved until this is called, so the auto-populated rows stay suggestions. The fixed id means
+    /// verifying twice rewrites the same entry instead of adding another. Returns whether it was saved.
+    public func verifySales(_ pending: PendingSales, amount: Double) async -> Bool {
+        guard amount > 0, !isClosed else { return false }
+        let calendar = Calendar.current
+        let day = pending.date
+        let stamp = calendar.isDateInToday(day) ? Date() : (calendar.date(byAdding: .hour, value: 12, to: calendar.startOfDay(for: day)) ?? day)
+        let accountId = pending.mode == .cash
+            ? accounts.first { $0.type == .cash }?.id ?? CashflowTransaction.PaymentMode.cash.accountId
+            : accounts.first { $0.type != .cash }?.id ?? CashflowTransaction.PaymentMode.upi.accountId
+        let entry = CashflowTransaction(
+            id: CashDay.salesEntryId(on: day, mode: pending.mode), timestamp: stamp, particulars: pending.title, amount: amount,
+            transactionType: .credit, paymentMode: pending.mode, category: .salesRevenue, subCategory: .salesRevenue,
+            fromAccountId: "", toAccountId: accountId, timestampInMs: stamp.timeIntervalSince1970,
+            updatedAtInMs: Date().timeIntervalSince1970)
+        do {
+            try await cashflowRepository.saveCashflowTransaction(transaction: entry)
+        } catch {
+            errorMessage = "Couldn't save the sales entry. Try again."
+            return false
+        }
+        await load()
+        return true
     }
 
     public var isClosed: Bool { close != nil }

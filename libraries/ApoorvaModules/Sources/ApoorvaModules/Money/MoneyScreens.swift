@@ -22,6 +22,7 @@ public struct CashDayView: View {
     /// Opens an entry for editing. Entries of a closed day are read-only, so reopen the day first.
     private let onEdit: ((CashflowTransaction) -> Void)?
     @State var showsCalendar = false
+    @State var verifying: PendingSales?
 
     public init(viewModel: CashDayViewModel, canClose: Bool, onAdd: @escaping () -> Void, onClose: @escaping () -> Void,
                 onHistory: @escaping () -> Void, onEdit: ((CashflowTransaction) -> Void)? = nil) {
@@ -62,8 +63,8 @@ public struct CashDayView: View {
                     ManiKPITile(title: viewModel.isClosed ? "Counted" : "Expected closing",
                                 value: Money.format(viewModel.close?.countedCash ?? day.expectedClosing), isHighlighted: true)
                     ManiKPITile(title: "Opening", value: Money.format(day.opening))
-                    ManiKPITile(title: "Cash in", value: Money.format(day.cashIn))
-                    ManiKPITile(title: "Cash out", value: Money.format(day.cashOut))
+                    ManiKPITile(title: "Cash in", value: Money.format(day.totalIn))
+                    ManiKPITile(title: "Cash out", value: Money.format(day.totalOut))
                 }
                 let modes = [PaymentMode.cash, .upi, .card].compactMap { mode in
                     (day.byMode[mode] ?? 0) > 0 ? ManiSplitSegment(mode.title, day.byMode[mode] ?? 0) : nil
@@ -74,8 +75,11 @@ public struct CashDayView: View {
                     ScreenSubtitle(text: "Tap an entry to edit or delete it.")
                 }
                 RowsCard {
-                    if day.cashSales != 0 {
-                        ManiListRow(title: "Bill sales (cash)", subtitle: "In · auto", value: "+" + Money.format(day.cashSales))
+                    // Suggestions from the day's bills. Nothing is saved until a person verifies the amount.
+                    ForEach(day.pendingSales) { pending in
+                        ManiListRow(title: pending.title, subtitle: "In · auto · needs verification",
+                                    value: "+" + Money.format(pending.amount),
+                                    action: viewModel.isClosed ? nil : { verifying = pending })
                     }
                     ForEach(day.entries, id: \.id) { entry in
                         ManiListRow(title: entry.rowTitle,
@@ -84,7 +88,7 @@ public struct CashDayView: View {
                                     value: (entry.isTransfer ? "" : (entry.transactionType == .credit ? "+" : "−")) + Money.format(entry.amount),
                                     action: viewModel.isClosed ? nil : onEdit.map { edit in { edit(entry) } })
                     }
-                    if day.cashSales == 0 && day.entries.isEmpty {
+                    if day.pendingSales.isEmpty && day.entries.isEmpty {
                         ManiListRow(title: "No entries yet", subtitle: "Bills and cash in/out show here")
                     }
                 }
@@ -109,6 +113,12 @@ public struct CashDayView: View {
             }
         }
         .task { await viewModel.load() }
+        .sheet(item: $verifying) { pending in
+            VerifySalesView(pending: pending, errorMessage: viewModel.errorMessage) { amount in
+                let saved = await viewModel.verifySales(pending, amount: amount)
+                if saved { verifying = nil }
+            }
+        }
         .sheet(isPresented: $showsCalendar) {
             ScreenScroll {
                 ManiAppBar(title: "Pick a date")
@@ -622,6 +632,47 @@ public struct ExpenseFormView: View {
         .navigationTitle(viewModel.expenseId == nil ? "New expense" : "Edit expense")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+    }
+}
+
+// MARK: - Verify bill sales
+
+/// Confirms a day's auto-populated bill sales for one mode. The amount starts at the bills' total and can be corrected
+/// (for example to what was really counted); only "Verify and save" writes the entry.
+struct VerifySalesView: View {
+    let pending: PendingSales
+    let errorMessage: String?
+    let onSave: (Double) async -> Void
+    @State var amountText: String
+    @State var isSaving = false
+
+    init(pending: PendingSales, errorMessage: String?, onSave: @escaping (Double) async -> Void) {
+        self.pending = pending
+        self.errorMessage = errorMessage
+        self.onSave = onSave
+        let whole = pending.amount.rounded() == pending.amount
+        _amountText = State(initialValue: whole ? String(Int(pending.amount)) : String(pending.amount))
+    }
+
+    private var amount: Double { Double(amountText) ?? 0 }
+
+    var body: some View {
+        ScreenScroll {
+            ManiAppBar(title: "Verify sales")
+            ManiHeroAmount("₹" + (amountText.isEmpty ? "0" : amountText), caption: "\(pending.title) · bills total \(Money.format(pending.amount))")
+            ManiNote("Check this against the bills, change it if it's different, then save. It is added as a normal cash-in entry you can edit or delete later.",
+                     kind: .info)
+            ManiKeypad { key in amountText = key.apply(to: amountText) }
+            if let errorMessage { ManiNote(errorMessage, kind: .error) }
+        } bottom: {
+            ManiButton("Verify and save", isLoading: isSaving, isEnabled: amount > 0 && !isSaving) {
+                isSaving = true
+                Task {
+                    await onSave(amount)
+                    isSaving = false
+                }
+            }
+        }
     }
 }
 
