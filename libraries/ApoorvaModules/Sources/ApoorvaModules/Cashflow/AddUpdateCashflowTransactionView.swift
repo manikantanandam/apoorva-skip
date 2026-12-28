@@ -48,10 +48,24 @@ public struct AddUpdateCashflowTransactionView: View {
                                     ManiSwiftUIComponents.IconView(.calendar, size: 14, color: theme.accent.accent)
                                 }
 
-                                DatePicker("Date", selection: $viewModel.timestamp)
-                                    .labelsHidden()
+                                DatePicker("Date", selection: $viewModel.timestamp, displayedComponents: .date)
                                     .font(.body) // Prevents cascading large fonts
-                                Spacer()
+                            }
+
+                            Divider().opacity(0.5)
+
+                            HStack {
+                                ZStack {
+                                    Circle()
+                                        .fill(theme.accent.soft)
+                                        .frame(width: 32, height: 32)
+                                    Image(systemName: ManiSymbol.name("clock"))
+                                        .font(.system(size: 14))
+                                        .foregroundColor(theme.accent.accent)
+                                }
+
+                                DatePicker("Time", selection: $viewModel.timestamp, displayedComponents: .hourAndMinute)
+                                    .font(.body)
                             }
                         }
                     }
