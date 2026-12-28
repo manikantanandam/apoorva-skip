@@ -12,6 +12,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/skiptools/skip.git", from: "1.9.13"),
         .package(url: "https://github.com/skiptools/skip-fuse-ui.git", from: "1.0.0"),
+        // Newer skip-ui releases fail to type-check ScrollPhase.swift on CI; this matches Package.resolved.
+        .package(url: "https://github.com/skiptools/skip-ui.git", exact: "1.66.3"),
         .package(url: "https://source.skip.tools/skip-firebase.git", "0.21.0"..<"2.0.0"),
         .package(path: "../libraries/ApoorvaAppCore")
     ],
