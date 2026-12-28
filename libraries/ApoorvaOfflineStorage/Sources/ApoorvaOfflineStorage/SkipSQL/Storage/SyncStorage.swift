@@ -13,8 +13,18 @@ private let logger = AppLogger(category: .storage)
 public final actor SyncStorage {
     private let db: SkipSqlDatabase
 
+    /// Called on every cursor read (`isWrite == false`) and write (`true`), so the app can mirror
+    /// cursors into remote diagnostics without this module depending on any observability service.
+    public typealias CursorObserver = @Sendable (_ entity: String, _ timestamp: TimeInterval?, _ isWrite: Bool) -> Void
+
+    private var cursorObserver: CursorObserver?
+
     public init(db: SkipSqlDatabase) {
         self.db = db
+    }
+
+    public func setCursorObserver(_ observer: CursorObserver?) {
+        cursorObserver = observer
     }
 
     /// Fetches the last successful sync timestamp for a given entity collection (e.g., "InventoryItem").
@@ -24,6 +34,8 @@ public final actor SyncStorage {
         let entity = try await db.withContext { context in
             try context.fetch(SyncState.self, primaryKeys: [.text(entityName)])
         }
+        logger.info("sync cursor read entity=\(entityName) cursor=\(Self.describe(entity?.lastSyncTimestamp)) (delta pulls query from cursor - 10 min)")
+        cursorObserver?(entityName, entity?.lastSyncTimestamp, false)
         return entity?.lastSyncTimestamp
     }
 
@@ -44,6 +56,13 @@ public final actor SyncStorage {
                               ]
             )
         }
+        logger.info("sync cursor advanced entity=\(entityName) cursor=\(Self.describe(timestamp))")
+        cursorObserver?(entityName, timestamp, true)
+    }
+
+    private static func describe(_ epoch: TimeInterval?) -> String {
+        guard let epoch else { return "none" }
+        return ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: epoch))
     }
 
     /// Clears the sync state for a specific entity, forcing a full fetch on the next sync.
