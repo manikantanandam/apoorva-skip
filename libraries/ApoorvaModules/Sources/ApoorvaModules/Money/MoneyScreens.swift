@@ -340,6 +340,11 @@ public struct CashEntryView: View {
 
     public var body: some View {
         ScreenScroll {
+            #if os(Android)  // SkipSwiftUI's DatePicker has no date range, so future dates aren't blocked here.
+            DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
+            #else
+            DatePicker("Date", selection: $viewModel.date, in: ...Date(), displayedComponents: .date)
+            #endif
             ManiSegmentedControl(selection: Binding(get: { viewModel.kind }, set: { viewModel.setKind($0) }),
                                  options: CashEntryViewModel.Kind.allCases.map { ($0, $0.title) })
             ManiHeroAmount("₹" + (viewModel.amountText.isEmpty ? "0" : viewModel.amountText), caption: viewModel.particulars)

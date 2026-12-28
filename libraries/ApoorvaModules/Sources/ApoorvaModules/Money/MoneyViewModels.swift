@@ -190,6 +190,8 @@ public final class CashEntryViewModel {
     public private(set) var category: CashflowCategory = .miscellaneous
     public private(set) var subCategory: CashflowSubCategory = .general
     public var note = ""
+    /// The day the entry belongs to. Defaults to today.
+    public var date = Date()
     public var errorMessage: String?
     /// The organization's accounts. Empty until loaded, or if they can't be read (the cash account is used then).
     public private(set) var accounts: [Account] = []
@@ -302,11 +304,11 @@ public final class CashEntryViewModel {
             if isTransfer, let from = fromAccount, let to = toAccount {
                 // One entry for the whole transfer, with both account ids.
                 try await money.addTransfer(id: pendingTransferId, amount: amount, from: from, to: to,
-                                            particulars: particulars, by: actorId)
+                                            particulars: particulars, at: date, by: actorId)
                 pendingTransferId = UUID().uuidString
             } else {
                 try await money.addCashEntry(isIn: isIn, amount: amount, category: category, subCategory: subCategory,
-                                             account: selectedAccount, particulars: particulars, by: actorId)
+                                             account: selectedAccount, particulars: particulars, at: date, by: actorId)
             }
             analyticsService.log(.cashEntryAdded(kind: kind.rawValue, category: category.rawValue, value: amount))
             return true

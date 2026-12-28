@@ -15,8 +15,11 @@ private final class RecordingMoney: MoneyRepositoryProtocol, @unchecked Sendable
     var cashEntryAccounts: [Account?] = []
     var transfers: [(amount: Double, from: Account, to: Account, particulars: String)] = []
     var transferIds: [String] = []
-    func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, by actorId: String) async throws {
+    var entryDates: [Date] = []
+    func addTransfer(id: String, amount: Double, from: Account, to: Account, particulars: String, at date: Date,
+                     by actorId: String) async throws {
         transferIds.append(id)
+        entryDates.append(date)
         if fail { throw NSError(domain: "test", code: 1) }
         transfers.append((amount, from, to, particulars))
     }
@@ -26,8 +29,9 @@ private final class RecordingMoney: MoneyRepositoryProtocol, @unchecked Sendable
     var fail = false
 
     func addCashEntry(isIn: Bool, amount: Double, category: CashflowCategory, subCategory: CashflowSubCategory?,
-                      account: Account?, particulars: String, by actorId: String) async throws {
+                      account: Account?, particulars: String, at date: Date, by actorId: String) async throws {
         if fail { throw NSError(domain: "test", code: 1) }
+        entryDates.append(date)
         cashEntries.append((isIn, amount, particulars))
         cashEntryCategories.append((category, subCategory))
         cashEntryAccounts.append(account)
